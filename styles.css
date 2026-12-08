@@ -250,3 +250,18 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .fwhen small { display: block; color: var(--muted); font-size: 12px; }
 .flog b { font-weight: 400; font-size: 14px; white-space: nowrap; }
 .flog .del { border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 4px; cursor: pointer; }
+
+/* ---------- To Do ---------- */
+.tlists { display: grid; gap: 10px; margin-bottom: 14px; }
+.tlist { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; }
+.tname { font-family: 'Archivo Black', sans-serif; color: var(--tan); text-transform: uppercase; font-size: 20px; }
+.tcount { color: var(--muted); font-size: 14px; }
+.todocard .thead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ttitle { margin: 0 0 8px; font-family: 'Archivo Black', sans-serif; font-weight: 400; color: var(--tan); text-transform: uppercase; font-size: 24px; }
+.todocard .addrow { margin: 4px 0 8px; }
+.todocard .addrow .btn { width: auto; }
+.todocard .ticklist li { align-items: center; }
+.todocard .del { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 6px; cursor: pointer; }
+.todocard #doneList { margin-top: 4px; }
+.empty.small { padding: 16px 0; }
+.ticklist li.undone .tick { background: rgba(255,255,255,0.6); color: inherit; }

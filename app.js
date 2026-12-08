@@ -45,6 +45,10 @@
   var fasting = load('fasting', { plan: 16, active: null, history: [] });
   if (!Array.isArray(fasting.history)) fasting.history = [];
   var tickTimer = null;
+  // todos: { lists: [{ id, name, items: [{ id, text, done }] }] }
+  var todos = load('todos', null);
+  if (!todos || !Array.isArray(todos.lists)) todos = { lists: [{ id: 'todo', name: 'To Do', items: [] }] };
+  var showDone = load('todoShowDone', false);
 
   // ---------- Helpers ----------
   function esc(s) {
@@ -112,7 +116,8 @@
         '<a class="tile c-meals" href="#/recipes"><div class="big-title">Kook</div><div class="script">Recipes</div></a>' +
         '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +
         '<a class="tile c-nommies" href="#/fast" id="fastTile"></a>' +
-        '<div class="tile soon">More things coming later…</div>' +
+        '<a class="tile c-meals" href="#/todo"><div class="big-title">Doen</div><div class="script">' + todoLeftLabel() + '</div></a>' +
+        '<div class="tile wide soon">More things coming later…</div>' +
       '</div>';
     var tile = document.getElementById('fastTile');
     function paintTile() {
@@ -355,6 +360,11 @@
     }
     app.innerHTML = html;
 
+    onMultiPaste(document.getElementById('newItem'), function (items) {
+      items.forEach(function (t) { grocery.push({ id: uid(), text: t, recipe: 'Other', done: false }); });
+      save('grocery', grocery); updateCartBadge(); viewList();
+      toast(items.length + ' items added');
+    });
     document.getElementById('addForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var inp = document.getElementById('newItem'), t = inp.value.trim();
@@ -636,11 +646,169 @@
     });
   }
 
+  // Turn pasted multi-line text (e.g. a list copied from WhatsApp) into separate items.
+  function splitPasted(text) {
+    var lines = String(text).replace(/\r/g, '').split('\n');
+    // Skip a header line like "🛒 Grocery list" or "✅ Huis" followed by a blank line
+    if (lines.length > 2 && /^\s*(🛒|✅)/.test(lines[0]) && !lines[1].trim()) lines = lines.slice(2);
+    return lines.map(function (l) {
+      l = l.trim();
+      if (/^\*[^*]+\*$/.test(l)) return '';               // a *bold* line on its own is a heading
+      l = l.replace(/^(?:[-*•·◦▪▫‣⁃–—>]|\[[ xX✓]?\]|[☐☑☒✅✔✓□■▢⬜]|\d{1,3}[.)]|\(\d{1,3}\))\s*/, '');
+      l = l.replace(/^[*_~]+(.*?)[*_~]+$/, '$1').trim();   // WhatsApp *bold* / _italic_
+      return l;
+    }).filter(function (l) { return l.length > 0; });
+  }
+  function onMultiPaste(input, addMany) {
+    input.addEventListener('paste', function (e) {
+      var t = (e.clipboardData || window.clipboardData);
+      t = t && t.getData('text');
+      if (!t || !/\n/.test(t.trim())) return;   // single line: normal paste
+      e.preventDefault();
+      var items = splitPasted(t);
+      if (items.length) addMany(items);
+    });
+  }
+
+  // ---------- To Do lists ----------
+  function saveTodos() { save('todos', todos); }
+  function todoLeft(list) {
+    var lists = list ? [list] : todos.lists, n = 0;
+    lists.forEach(function (l) { l.items.forEach(function (i) { if (!i.done) n++; }); });
+    return n;
+  }
+  function todoLeftLabel() { var n = todoLeft(); return n ? n + ' to do' : 'To Do'; }
+  function findList(id) { return todos.lists.filter(function (l) { return l.id === id; })[0]; }
+  function undoToast(msg, undo) {
+    toastEl.innerHTML = esc(msg) + ' · <u id="undo" style="cursor:pointer">Undo</u>';
+    toastEl.style.pointerEvents = 'auto'; toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('show'); toastEl.style.pointerEvents = ''; }, 5000);
+    document.getElementById('undo').addEventListener('click', function () {
+      undo(); toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
+    });
+  }
+  function todoText(l) {
+    var open = l.items.filter(function (i) { return !i.done; });
+    if (!open.length) return '';
+    return '✅ ' + l.name + '\n\n' + open.map(function (i) { return '• ' + i.text; }).join('\n');
+  }
+
+  function viewTodoLists() {
+    setTop('Doen', true, true);
+    var html = '<div class="tlists">' + todos.lists.map(function (l) {
+      var n = todoLeft(l);
+      return '<a class="card tlist c-meals" href="#/todo/' + encodeURIComponent(l.id) + '"><span class="tname">' + esc(l.name) + '</span>' +
+        '<span class="tcount">' + (n ? n + ' to do' : (l.items.length ? 'All done ✓' : 'Empty')) + '</span></a>';
+    }).join('') + '</div>' +
+      '<form class="addrow" id="newListForm"><input id="newListName" placeholder="New list name…" autocomplete="off"><button class="btn primary" type="submit">Add list</button></form>';
+    app.innerHTML = html;
+    document.getElementById('newListForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('newListName').value.trim();
+      if (!name) return;
+      var l = { id: uid(), name: name, items: [] };
+      todos.lists.push(l); saveTodos();
+      location.hash = '#/todo/' + encodeURIComponent(l.id);
+    });
+  }
+
+  function viewTodo(id) {
+    var l = findList(id);
+    if (!l) { location.hash = '#/todo'; return; }
+    setTop('Doen', true, true);
+    var open = l.items.filter(function (i) { return !i.done; });
+    var done = l.items.filter(function (i) { return i.done; });
+    function itemHtml(i) {
+      return '<li data-id="' + i.id + '" class="' + (i.done ? 'done' : '') + '"><span class="tick">' + (i.done ? '✓' : '') + '</span>' +
+        '<span class="txt">' + esc(i.text) + '</span><button class="del" data-del="' + i.id + '" aria-label="Remove">×</button></li>';
+    }
+    var html = '<div class="card panel c-meals todocard">' +
+      '<div class="thead"><h2 class="ttitle" id="ttitle">' + esc(l.name) + '</h2><button class="linkbtn" id="renameBtn">Rename</button></div>' +
+      '<div class="editstart" id="renameRow" hidden><input id="renameInput" value="' + esc(l.name) + '"><button class="btn" id="renameSave">Save</button></div>' +
+      '<form class="addrow" id="addItem"><input id="itemText" placeholder="Add something to do…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
+      (open.length ? '<ul class="ticklist" id="openList">' + open.map(itemHtml).join('') + '</ul>' :
+        '<div class="empty small">' + (l.items.length ? 'All done! 🎉' : 'Nothing here yet.') + '</div>') +
+      (done.length ? '<button class="linkbtn" id="toggleDone">' + (showDone ? 'Hide' : 'Show') + ' done (' + done.length + ')</button>' +
+        (showDone ? '<ul class="ticklist" id="doneList">' + done.map(itemHtml).join('') + '</ul>' +
+          '<button class="linkbtn" id="clearDone">Clear done items</button>' : '') : '') +
+      '</div>' +
+      '<div class="gactions">' +
+        '<button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>Send on WhatsApp</button>' +
+        '<button class="btn" id="copyBtn">Copy</button>' +
+        '<button class="btn" id="deleteList">Delete list</button>' +
+      '</div>';
+    app.innerHTML = html;
+
+    onMultiPaste(document.getElementById('itemText'), function (items) {
+      items.forEach(function (t) { l.items.push({ id: uid(), text: t, done: false }); });
+      saveTodos(); viewTodo(id);
+      toast(items.length + ' items added');
+    });
+    document.getElementById('addItem').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var t = document.getElementById('itemText').value.trim(); if (!t) return;
+      l.items.push({ id: uid(), text: t, done: false }); saveTodos(); viewTodo(id);
+      document.getElementById('itemText').focus();
+    });
+    app.querySelector('.todocard').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-del]');
+      if (del) {
+        var idx = -1;
+        l.items.forEach(function (x, k) { if (x.id === del.dataset.del) idx = k; });
+        if (idx < 0) return;
+        var removed = l.items.splice(idx, 1)[0]; saveTodos(); viewTodo(id);
+        undoToast('Item removed', function () { l.items.splice(idx, 0, removed); saveTodos(); viewTodo(id); });
+        return;
+      }
+      var li = e.target.closest('li[data-id]'); if (!li) return;
+      var it = l.items.filter(function (x) { return x.id === li.dataset.id; })[0]; if (!it) return;
+      it.done = !it.done; saveTodos();
+      li.classList.add(it.done ? 'done' : 'undone');
+      li.querySelector('.tick').textContent = it.done ? '✓' : '';
+      setTimeout(function () { viewTodo(id); }, 250);
+    });
+    var tg = document.getElementById('toggleDone');
+    if (tg) tg.addEventListener('click', function () { showDone = !showDone; save('todoShowDone', showDone); viewTodo(id); });
+    var cd = document.getElementById('clearDone');
+    if (cd) cd.addEventListener('click', function () {
+      var prev = l.items.slice();
+      l.items = l.items.filter(function (x) { return !x.done; }); saveTodos(); viewTodo(id);
+      undoToast('Done items cleared', function () { l.items = prev; saveTodos(); viewTodo(id); });
+    });
+    document.getElementById('renameBtn').addEventListener('click', function () {
+      var r = document.getElementById('renameRow'); r.hidden = !r.hidden;
+      if (!r.hidden) document.getElementById('renameInput').focus();
+    });
+    document.getElementById('renameSave').addEventListener('click', function () {
+      var v = document.getElementById('renameInput').value.trim(); if (!v) return;
+      l.name = v; saveTodos(); viewTodo(id); toast('List renamed');
+    });
+    document.getElementById('waBtn').addEventListener('click', function () {
+      var t = todoText(l); if (!t) { toast('Nothing left to do'); return; }
+      window.location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
+    });
+    document.getElementById('copyBtn').addEventListener('click', function () {
+      var t = todoText(l); if (!t) { toast('Nothing left to do'); return; }
+      copyText(t).then(function () { toast('List copied'); }, function () { toast('Could not copy'); });
+    });
+    document.getElementById('deleteList').addEventListener('click', function () {
+      var idx = todos.lists.indexOf(l);
+      todos.lists.splice(idx, 1); saveTodos();
+      location.hash = '#/todo';
+      setTimeout(function () {
+        undoToast('“' + l.name + '” deleted', function () {
+          todos.lists.splice(idx, 0, l); saveTodos(); location.hash = '#/todo/' + encodeURIComponent(l.id);
+        });
+      }, 50);
+    });
+  }
+
   // ---------- Settings: backup & restore ----------
   function backupData() {
     return {
       app: 'remmers', version: 1, exported: new Date().toISOString(),
-      notes: notes, grocery: grocery, fasting: fasting
+      notes: notes, grocery: grocery, fasting: fasting, todos: todos
     };
   }
   function backupFileName() {
@@ -697,9 +865,25 @@
         }
         saveFasting();
       }
+      var tAdded = 0;
+      if (data.todos && Array.isArray(data.todos.lists)) {
+        data.todos.lists.forEach(function (bl) {
+          if (!bl || typeof bl.name !== 'string' || !Array.isArray(bl.items)) return;
+          var mine = findList(bl.id) || todos.lists.filter(function (x) { return x.name === bl.name; })[0];
+          if (!mine) { mine = { id: typeof bl.id === 'string' ? bl.id : uid(), name: bl.name, items: [] }; todos.lists.push(mine); }
+          else if (!mine.items.length) mine.name = bl.name;
+          var have = {};
+          mine.items.forEach(function (i) { have[i.id] = 1; have['t|' + i.text] = 1; });
+          bl.items.forEach(function (i) {
+            if (!i || typeof i.text !== 'string' || have[i.id] || have['t|' + i.text]) return;
+            mine.items.push({ id: typeof i.id === 'string' ? i.id : uid(), text: i.text, done: !!i.done }); tAdded++;
+          });
+        });
+        saveTodos();
+      }
       save('notes', notes); save('grocery', grocery); updateCartBadge();
       viewSettings();
-      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ', ' + g + (g === 1 ? ' grocery item' : ' grocery items') + ' and ' + f + (f === 1 ? ' fast' : ' fasts'));
+      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ', ' + g + (g === 1 ? ' grocery item' : ' grocery items') + ', ' + f + (f === 1 ? ' fast' : ' fasts') + ' and ' + tAdded + (tAdded === 1 ? ' to-do' : ' to-dos'));
     };
     reader.onerror = function () { toast('Could not read that file'); };
     reader.readAsText(file);
@@ -708,15 +892,15 @@
     releaseWake();
     setTop('Settings', true, true, false);
     var nNotes = Object.keys(notes).length;
-    var nGroc = grocery.length, nFast = fasting.history.length;
+    var nGroc = grocery.length, nFast = fasting.history.length, nTodo = todoLeft();
     app.innerHTML =
-      '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + ' · ' + nFast + (nFast === 1 ? ' fast' : ' fasts') + '</div>' +
+      '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + ' · ' + nFast + (nFast === 1 ? ' fast' : ' fasts') + ' · ' + nTodo + ' to-dos</div>' +
       '<div class="card panel c-meals"><h3>Backup</h3>' +
-        '<p>Saves your recipe notes, grocery list and fasting history as a small file in your Downloads.</p>' +
+        '<p>Saves your recipe notes, grocery list, fasting history and to-do lists as a small file in your Downloads.</p>' +
         '<button class="btn primary" id="backupBtn">Make a backup</button>' +
         '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p></div>' +
       '<div class="card panel c-stuff"><h3>Restore</h3>' +
-        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items and fasts are added. Nothing else is deleted.</p>' +
+        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts and to-dos are added. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
         '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>';
     document.getElementById('backupBtn').addEventListener('click', doBackup);
@@ -739,12 +923,15 @@
     else if (parts[0] === 'list') viewList();
     else if (parts[0] === 'settings') viewSettings();
     else if (parts[0] === 'fast') viewFast();
+    else if (parts[0] === 'todo' && parts[1]) viewTodo(decodeURIComponent(parts[1]));
+    else if (parts[0] === 'todo') viewTodoLists();
     else viewHub();
     window.scrollTo(0, 0);
   }
   backBtn.addEventListener('click', function () {
     var h = location.hash;
     if (h.indexOf('#/r/') === 0) location.hash = '#/recipes';
+    else if (h.indexOf('#/todo/') === 0) location.hash = '#/todo';
     else location.hash = '#/';
   });
   window.addEventListener('hashchange', route);
