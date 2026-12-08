@@ -37,8 +37,10 @@ a { color: inherit; text-decoration: none; }
   background: rgba(244, 241, 236, 0.94);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
+.topbar .spacer { flex: 1; }
 .topbar-title {
-  flex: 1; text-align: center;
+  position: absolute; left: 0; right: 0; bottom: 8px; padding: 0 116px;
+  line-height: 44px; pointer-events: none; text-align: center;
   font-family: 'Archivo Black', sans-serif; font-size: 22px; letter-spacing: 0.5px;
   color: var(--tan); text-transform: uppercase;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -49,7 +51,6 @@ a { color: inherit; text-decoration: none; }
   border: 2px solid var(--border); border-radius: 14px; background: #fff;
   cursor: pointer; color: var(--ink);
 }
-.topbar .iconbtn[hidden] + .topbar-title { margin-left: 52px; }
 .badge {
   position: absolute; top: -6px; right: -6px;
   min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
@@ -188,3 +189,19 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: 90vw; text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Notes ---------- */
+.notes-box {
+  width: 100%; min-height: 110px; resize: vertical;
+  padding: 12px 14px; border: 2px solid var(--border); border-radius: 16px;
+  background: rgba(255,255,255,0.75); font: inherit; font-size: 16px; line-height: 1.5;
+}
+.saved { color: var(--muted); font-size: 12px; height: 16px; margin-top: 4px; text-align: right; }
+.note-flag { position: absolute; top: 14px; left: 14px; width: 22px; height: 22px; color: var(--muted); }
+
+/* ---------- Settings ---------- */
+.panel { padding: 18px 16px; margin-bottom: 12px; }
+.panel h3 { margin: 0 0 6px; font-weight: 400; font-size: 20px; }
+.panel p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.panel .btn { width: 100%; justify-content: center; }
+.stats { font-size: 14px; color: var(--muted); text-align: center; margin: 4px 0 16px; }
