@@ -1,0 +1,729 @@
+// Remmers Kook – recipe data.
+// cat: meals | stuff | nommies      method: stove | oven | airfryer | ferment
+// Section type: ing (ingredients, can go on the grocery list) | step (tickable) | note
+window.RECIPES = [
+  {
+    id: "kombucha", title: "Kombucha", sub: "", cat: "stuff", method: "ferment",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "200g natural cane sugar",
+        "2.5L brewed black tea (4 teabags)",
+        "500ml kombucha starter"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Steep the tea and then discard the teabags without squeezing them.",
+        "Let the tea cool completely.",
+        "Add the scoby and starter liquid. Leave 5cm space at the top.",
+        "Cover with muslin cloth.",
+        "Let ferment for 1–2 weeks away from direct light. Don't bump the jar. Needs air circulation.",
+        "Pour into bottles and keep a little aside with the scoby for the next batch."
+      ]},
+      { h: "Second Ferment", type: "step", items: [
+        "Add fruit and seal the bottle for flavour.",
+        "Burp every day, otherwise it will explode."
+      ]},
+      { h: "Lemon & Ginger", type: "step", items: [
+        "Add the zest and juice of 1 lemon and 1–2 tsp grated ginger to 750ml kombucha and mix well.",
+        "Pour into a flip-top bottle and seal.",
+        "Leave at room temperature for two to four days, tasting daily, until it has reached the desired level of carbonation and flavour.",
+        "Strain and chill to serve."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "Don't try to grow a new scoby when the weather is really hot. It will get mould. Always have a mature scoby in hot weather! This is my own observation.",
+        "Less sugar at the start.",
+        "More oxygen during the first fermentation: wide opening, not too dense cloth.",
+        "Whisk the mix before adding the scoby. This adds oxygen to the mix and should hopefully produce more carbonation."
+      ]}
+    ]
+  },
+  {
+    id: "lemon-poppy-muffins", title: "Lemon Poppy", sub: "Muffins", cat: "nommies", method: "airfryer",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "2 cups flour",
+        "2 teaspoons baking powder",
+        "Pinch of salt",
+        "2 eggs",
+        "3/4 cup (180 ml) lightly flavoured olive oil",
+        "1 cup (250 ml) sour cream (OR Greek yoghurt) or milk",
+        "1/2 cup (85 grams) brown sugar",
+        "1 teaspoon vanilla bean paste (OR extract)",
+        "Zest and juice of 2 lemons",
+        "1/3 cup (40 grams) poppy seeds, PLUS extra to decorate",
+        "OPTIONAL: 1 cup (100 grams) fresh or frozen blueberries, PLUS extra to decorate"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Place the eggs, oil, sour cream, sugar and vanilla into a large bowl and whisk to combine.",
+        "Add the flour, baking powder and salt and, using a wooden spoon, gently stir to combine. Do not over mix.",
+        "Fold in blueberries, lemon zest and juice and poppy seeds.",
+        "Bake for 15 minutes at 165°C (air fryer). Allow the muffins to cool for 5–10 minutes before placing on a wire rack to cool completely."
+      ]}
+    ]
+  },
+  {
+    id: "olywe", title: "Olywe", sub: "", cat: "stuff", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "250g sout",
+        "4,5l water",
+        "250ml bruin asyn",
+        "60ml olie"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Was die olywe deeglik.",
+        "Sny 'n gleuf (slit) in elke olyf met 'n skerp lem."
+      ]},
+      { h: "Week 1 & 2", type: "step", items: [
+        "Plaas olywe in water.",
+        "Spoel olywe elke oggend en aand met vars water af.",
+        "Herhaal vir 2 weke."
+      ]},
+      { h: "Week 3", type: "step", items: [
+        "Spoel olywe goed af.",
+        "Laat lê in pekelwater vir 1 week lank (500g sout per 5 liter water)."
+      ]},
+      { h: "Week 4", type: "step", items: [
+        "Spoel die olywe goed af; 3x.",
+        "Laat lê in bruin asyn vir 1 dag lank (gebruik net genoeg asyn om die olywe in die houer te bedek)."
+      ]},
+      { h: "Week 5", type: "step", items: [
+        "Haal olywe uit die houer en laat lê oop op die tafel vir ongeveer 3 uur lank.",
+        "Plaas piekel in kastrol; bring tot kookpunt.",
+        "Plaas olywe in bottels saam met wat ookal jy wil ingooi en gooi warm mengsel oor.",
+        "Verseël.",
+        "Laat staan 4 maande."
+      ]}
+    ]
+  },
+  {
+    id: "savory-muffins", title: "Savory", sub: "Muffins", cat: "nommies", method: "airfryer",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "1.5 cup flour",
+        "5ml baking powder",
+        "Half cup grated cheese (or more if you like)",
+        "3 ml salt",
+        "2 eggs",
+        "1/2 cup creamed spinach OR blanched broccoli",
+        "1/3 cup plain yoghurt",
+        "Garlic powder",
+        "1 cup chopped up bits of chicken or ham or whatever is in the fridge",
+        "1/2 cup milk"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Beat the eggs.",
+        "Add everything else and mix together.",
+        "Scoop into muffin moulds (1/3 full, else it will overflow).",
+        "Air fry at 175°C for 14 minutes."
+      ]}
+    ]
+  },
+  {
+    id: "pannekoek", title: "Pannekoek", sub: "Dis al", cat: "nommies", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "240g (500ml) meel (2k)",
+        "10ml bakpoeier (2tlp)",
+        "2 ml sout",
+        "2 eiers",
+        "250 ml melk (1k)",
+        "250 ml water (1k)",
+        "12,5 ml suurlemoensap of asyn (1etlp)",
+        "25 ml olie (2etlp)"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Sif droë bestanddele saam.",
+        "Klits eiers lig en skuimerig en roer vloeistof en olie in.",
+        "Maak 'n holte in die droë bestanddele, gooi die nattes in en roer met 'n houtlepel.",
+        "Bak die pannekoeke."
+      ]}
+    ]
+  },
+  {
+    id: "liver-pate", title: "Liver", sub: "Pate", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "4 large onions, diced",
+        "7 cloves garlic, chopped",
+        "8 celery stalks with leaves and all, diced",
+        "3g ground cloves",
+        "5g ground coriander seeds",
+        "4 chicken stock cubes",
+        "± 2 cups boiled water",
+        "750g salted butter",
+        "1 whole liver from a large buck like kudu or eland, cubed"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Fry up the onions, garlic and celery in a large pot.",
+        "Sear the liver cubes in a hot pan and add to the onion mix.",
+        "Add boiling water until everything is just covered.",
+        "Add all the spices and stock cubes.",
+        "Simmer for 1–2 hours uncovered. Stir occasionally to avoid burning. The water should evaporate somewhat.",
+        "Use a stick blender to pulverise everything.",
+        "Add butter and stir until melted.",
+        "Decant into smaller containers before it cools down.",
+        "Can be frozen."
+      ]}
+    ]
+  },
+  {
+    id: "apple-cinnamon-muffins", title: "Apple Cinnamon", sub: "Muffins", cat: "nommies", method: "airfryer",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "2 cups flour",
+        "2 teaspoons baking powder",
+        "Pinch of salt",
+        "2 eggs",
+        "3/4 cup (180 ml) lightly flavoured olive oil",
+        "1 cup (250 ml) sour cream (OR Greek yoghurt) or milk",
+        "1/2 cup (85 grams) brown sugar",
+        "1 teaspoon vanilla essence",
+        "1 tsp lemon zest",
+        "1 tbsp lemon juice",
+        "2 apples, grated"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Mix the dry ingredients together.",
+        "In a separate bowl, whisk the wet ingredients and add the dry ones to the mix.",
+        "Fold in apple, zest and lemon juice.",
+        "Bake for 15 minutes at 165°C (air fryer). Allow the muffins to cool for 5–10 minutes before placing on a wire rack to cool completely."
+      ]}
+    ]
+  },
+  {
+    id: "cheesy-carrot-mash", title: "Cheesy Carrot", sub: "Mash", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "2 potatoes, diced",
+        "6 carrots, diced",
+        "1 tsp unsalted butter",
+        "1/4 teaspoon nutmeg",
+        "Handful grated cheese"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Boil carrots and potatoes until tender.",
+        "Stir in butter, cheese and nutmeg.",
+        "Mash, cool, serve."
+      ]}
+    ]
+  },
+  {
+    id: "onion-pickles", title: "Onion", sub: "Pickles", cat: "stuff", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "Onions",
+        "1 cup water",
+        "1 cup vinegar",
+        "1 1/2 teaspoon salt",
+        "2 tablespoons sugar",
+        "Peppercorns"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Slice onions thin.",
+        "Add to boiled water and stand for 20 minutes.",
+        "Add water, vinegar, salt and sugar to a pot, bring to the boil and remove from heat.",
+        "Throw everything together.",
+        "Store in the fridge.",
+        "3 days later, eat 'em up."
+      ]}
+    ]
+  },
+  {
+    id: "plaatkoekies", title: "Plaat", sub: "Koekies", cat: "nommies", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "500 ml koekmeel",
+        "45 ml suiker",
+        "2 ml sout",
+        "20 ml bakpoeier",
+        "2 eiers",
+        "250 ml melk",
+        "125 ml water",
+        "15 ml stroop",
+        "30 ml olie"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Gooi als saam, meng goed dat al die klonte uit is.",
+        "In 'n pannekoekpan, baie warm, klein bietjie olie.",
+        "Skep lepels vol in en wag tot hulle begin borrels wys aan die bokant. Draai om.",
+        "Wag tot hulle begin opblaas en haal af.",
+        "Bedien met stroop of bovrol."
+      ]}
+    ]
+  },
+  {
+    id: "egg-salad", title: "Egg Salad", sub: "Keto", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "7 large whole eggs (hard boiled, peeled, finely chopped)",
+        "1/2 cup mayonnaise",
+        "1 tsp lemon juice",
+        "1 teaspoon mustard",
+        "1/4 cup green onions (thinly sliced)",
+        "2 stalks celery (finely chopped)",
+        "1/2 teaspoon salt",
+        "1/4 teaspoon pepper"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Add all ingredients to a medium sized bowl and mix until thoroughly combined.",
+        "Adjust seasoning as desired.",
+        "Refrigerate or serve immediately.",
+        "Garnish with extra green onions if desired."
+      ]}
+    ]
+  },
+  {
+    id: "piesangbrood", title: "Piesang", sub: "Brood", cat: "nommies", method: "oven",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "125 g margarien",
+        "1 1/2 k suiker",
+        "3 eiers",
+        "5 ml vanilla geursel",
+        "1 k piesangpulp",
+        "2 k meelblom",
+        "2 t bakpoeier",
+        "1/4 t koeksoda",
+        "1/4 t sout",
+        "2 e melk"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Klits margarien en suiker tot mooi lig van kleur.",
+        "Gooi eiers een vir een by en vou piesangpulp in.",
+        "Voeg droë bestanddele om die beurt met melk by.",
+        "Bak by 180°C vir ongeveer een uur."
+      ]}
+    ]
+  },
+  {
+    id: "hawermoutkoekies", title: "Hawermout", sub: "Koekies", cat: "nommies", method: "oven",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "250 ml margarien (1k)",
+        "1 L hawermout (4 x 250 ml / 4k)",
+        "5 ml kaneel (1t)",
+        "3 ml sout",
+        "50 ml goue stroop (4e)",
+        "10 ml koeksoda opgelos in 80 ml melk (halwe koppie melk)",
+        "250 ml meelblom (1k)",
+        "375 ml suiker (1 1/2 k)"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Meng droë bestanddele en suiker.",
+        "Smelt botter en stroop saam en voeg by.",
+        "Voeg koeksoda en melk by.",
+        "Meng goed.",
+        "Druk mengsel vas in 'n rolkoekpan (wit bak, nie staal nie).",
+        "Bak 15–20 minute teen 180°C (175°C in my simpel oond).",
+        "Sny in blokkies terwyl nog warm en natterig.",
+        "Laat staan 10 tot 15 minute in die pan tot dit hard is en haal dan uit."
+      ]}
+    ]
+  },
+  {
+    id: "butternut-sop", title: "Butternut", sub: "Sop", cat: "meals", method: "oven",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "1 butternut squash (1.5kg / 3-pound), halved lengthwise",
+        "2 tablespoons olive oil",
+        "3/4 teaspoon salt, or to taste",
+        "1/2 tsp ginger (coarsely chopped)",
+        "1 can coconut milk/cream, or to taste"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Preheat oven to 180°C (350°F).",
+        "Place butternut squash cut side up on a baking tray. Drizzle with oil, sprinkle with salt and pepper. Bake for 70 to 90 minutes, or until it is very tender and the surface is caramelised.",
+        "Scoop out seeds and discard. Scoop out the squash flesh and transfer to a food processor or blender. You can use a pot and an immersion blender as well.",
+        "Add ginger and coconut milk. Blend until smooth. Adjust consistency and flavour with water and/or coconut milk until it has the texture you want.",
+        "Heat in a pot before serving."
+      ]}
+    ]
+  },
+  {
+    id: "pork-banger-pasta", title: "Pork Banger Pasta", sub: "With Basil Pesto", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "1 packet Eskort pork bangers",
+        "1 packet Ina Paarman's Basil Pesto",
+        "Half onion",
+        "Half red pepper",
+        "Freshly ground black pepper",
+        "Pasta",
+        "2 slices of bread, ground into crumbs (food processor)",
+        "125ml fresh cream / milk",
+        "2 cups boiling water",
+        "Olive oil",
+        "OPTIONAL: 1 cup grated Parmesan cheese"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Squeeze the meat out of the sausages and discard the casings.",
+        "Add the breadcrumbs and make into small balls.",
+        "In a pan, heat olive oil, add finely diced onion and red pepper. Fry until cooked.",
+        "Add boiling water, cream and basil pesto and stir through.",
+        "Put on medium heat and add the pork balls, turning them occasionally and making sure they don't stick.",
+        "Cook pasta on the side.",
+        "Once the pasta is done, the sauce should be a bit thicker and the balls should be done. Break one open to be sure: we don't want to eat underdone pork!",
+        "Add Parmesan and sauce to the noodles and mix everything together."
+      ]}
+    ]
+  },
+  {
+    id: "chocolate-muffins", title: "Chocolate", sub: "Muffins", cat: "nommies", method: "airfryer",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "2 cups flour",
+        "2 teaspoons baking powder",
+        "Pinch of salt",
+        "2 eggs",
+        "3/4 cup (180 ml) lightly flavoured olive oil",
+        "1 cup (250 ml) sour cream (OR Greek yoghurt) or milk",
+        "1/2 cup (85 grams) brown sugar",
+        "1 teaspoon vanilla bean paste (OR extract)",
+        "Chocolate chips (optional)",
+        "2 Tbsp cacao powder"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Place the eggs, oil, sour cream, sugar, cacao and vanilla into a large bowl and whisk to combine.",
+        "Add the flour, baking powder and salt and, using a wooden spoon, gently stir to combine. Do not over mix.",
+        "Fold in chocolate chips.",
+        "Bake for 15 minutes at 165°C (air fryer). Allow the muffins to cool for 5–10 minutes before placing on a wire rack to cool completely."
+      ]}
+    ]
+  },
+  {
+    id: "frikadelle", title: "Frikadelle", sub: "Met Sous", cat: "meals", method: "stove",
+    sections: [
+      { h: "Frikadelle", type: "ing", items: [
+        "1 pakkie mince",
+        "2 snye witbrood",
+        "1 ui",
+        "1 blokkie chicken stock cube",
+        "5ml tiemie",
+        "Knippie chili flakes",
+        "10ml brown onion soup poeier",
+        "Olie"
+      ]},
+      { h: "Sous", type: "ing", items: [
+        "1 blik coconut milk",
+        "1 blokkie chicken stock cube",
+        "Knippie naeltjies",
+        "Knippie chili flakes",
+        "Knippie cumin",
+        "Sout"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Blend die volgende saam: brood, ui, 1 blokkie chicken stock cube, tiemie, chilli, sop poeier.",
+        "Gooi by mince en maak bolle.",
+        "Sit in die yskas om styf te word, so 30 min.",
+        "Sit pan op hoë hitte en maak die bodem toe met olie. Sit bolle in en braai aan altwee kante bruin."
+      ]},
+      { h: "Sous", type: "step", items: [
+        "Rangskik bolle in 'n sirkel met spasie in die middel.",
+        "Gooi die res van die bestanddele by, en ook sout tot die sous nie meer so vreeslik soet is nie.",
+        "Laat kook en sit plaat op medium.",
+        "Druk/skep sous van die middel af oor die bolle sodat dit kan meng met die sous aan die buitekant van die sirkel.",
+        "As die sous begin dikker en minder raak, sit plaat op laag tot opskeptyd."
+      ]}
+    ]
+  },
+  {
+    id: "appeltert", title: "Appeltert", sub: "Ouma Nelia", cat: "nommies", method: "oven",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "37.5 ml (3e) botter",
+        "2 eiers",
+        "250 ml (1k) meelblom",
+        "Sout",
+        "Melk",
+        "Appels, fyngekap"
+      ]},
+      { h: "Sous", type: "ing", items: [
+        "250 ml (1k) suiker",
+        "250 ml (1k) room"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Klop botter en suiker tot romerig.",
+        "Voeg droë bestanddele, eiers en melk by.",
+        "Gooi in 'n gesmeerde bak en skep fyngekapte appels bo-oor.",
+        "Bak teen 180°C tot gaar.",
+        "Kook sousbestanddele saam en gooi oor die warm tert."
+      ]}
+    ]
+  },
+  {
+    id: "mixed-veggies", title: "Mixed Veggies", sub: "a la Mamma", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "Chopped cabbage",
+        "Grated carrot",
+        "Chopped onion",
+        "5ml soy sauce",
+        "2 tbsp butter",
+        "Olive oil",
+        "Salt & black pepper to taste"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "In a large pan, add olive oil, cabbage, carrot, onion, soy sauce, pepper and butter.",
+        "Add a little water to steam the veggies on medium heat.",
+        "When the water has evaporated and the veggies are tender, add butter and fry some more on high heat until done.",
+        "Salt to taste."
+      ]}
+    ]
+  },
+  {
+    id: "hoender-pasta-sous", title: "Hoender Pasta", sub: "Sous", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "Pasta",
+        "Hoender, in blokkies gekap",
+        "Uie",
+        "Olie",
+        "2 opgehoopte eetlepels meel",
+        "300 ml melk of room",
+        "1 chicken stock cube",
+        "Swart peper",
+        "5 ml tiemie (thyme)"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Begin die pasta dieselfde tyd as die sous sodat dit gelyk gaar is.",
+        "Kap uie, gooi in pan saam met olie, braai saam met swart peper en tiemie.",
+        "Gooi hoender by en braai tot gaar.",
+        "Gooi 'n bietjie melk by en die hoenderblokkie en roer tot hy gesmelt het.",
+        "Gooi die meel en 'n klein bietjie melk/room in 'n maatbeker. Roer wild tot dit 'n paste vorm. Maak seker al die klonte is uit.",
+        "Gooi bietjies-bietjies die res van die melk by tot dit als by is.",
+        "Gooi die sous by die res van die goed in die pan.",
+        "Roer aanhoudend tot dit dik genoeg raak.",
+        "Gooi dit oor die klaar gekookte pasta en meng in."
+      ]}
+    ]
+  },
+  {
+    id: "brood", title: "Brood", sub: "Met Kits Gis", cat: "stuff", method: "oven",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "3 cups (450g) flour",
+        "2 tsp instant or rapid rise yeast",
+        "2 tsp cooking / kosher salt",
+        "1 1/2 cups (375 ml) very warm tap water"
+      ]},
+      { h: "Dough Shaping", type: "ing", items: [
+        "1 1/2 tbsp flour"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Mix flour, yeast and salt in a large bowl. Add water, then use the handle of a wooden spoon to mix until all the flour is incorporated.",
+        "Cover and leave on the counter for 2–3 hours until it doubles in volume.",
+        "Optional – refrigerate for flavour development: at this stage you can either bake immediately (skip to Preheat oven) or refrigerate for up to 3 days.",
+        "Take the chill out of refrigerated dough: if you refrigerated the dough, leave the bowl on the counter for 45–60 minutes while the oven is preheating. Cold dough does not rise as well.",
+        "Preheat oven: put a dutch oven (26cm/10\" or larger) in the oven with the lid on. Preheat to 230°C/450°F (220°C fan) 30 minutes before baking.",
+        "Shape dough: sprinkle the work surface with 1 tbsp flour and scrape the dough out of the bowl. Sprinkle the top with 1/2 tbsp flour.",
+        "Using a dough scraper or anything of similar shape (cake server, large knife, spatula), fold the sides inwards (about 6 folds) to roughly form a roundish shape. Don't be too meticulous here. It's more about deflating the bubbles in the dough and forming a shape you can move.",
+        "Transfer to paper: slide a large piece of baking paper (not wax paper) next to the dough, then flip the dough upside down onto the paper (seam side down, smooth side up). Slide it towards the middle, then reshape it into a round(ish) shape. Lopsided = more ridges = more crunchy bits!",
+        "Dough in pot: remove the piping hot dutch oven from the oven. Use the paper to place the dough into the pot and put the lid on.",
+        "Bake 30 minutes covered, then 12 minutes uncovered or until deep golden and crispy.",
+        "Cool on a rack for 10 minutes before slicing."
+      ]}
+    ]
+  },
+  {
+    id: "apple-cider-vinegar", title: "Apple Cider", sub: "Vinegar", cat: "stuff", method: "ferment",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "6 cups water",
+        "6 tbsp sugar",
+        "6 apples"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Mix sugar with some warm water to dissolve. Add apples and the rest of the water to a jar and weigh down the apples somehow (use the mother to do this if you have one!).",
+        "Cover with cheesecloth and stir once or twice a day for the first week or two. Put the jar in a warm dark place, no direct sunlight. Two weeks to a month.",
+        "Keep an eye out for stuff growing on top. Scoop it off and throw it away.",
+        "When the apples sink to the bottom, strain, discard the apples and put the liquid in a jar. Cover with cheesecloth. This is the second fermentation: 3–6 weeks.",
+        "Stir every 3–4 days. Taste test after 3 weeks. A mother should start forming somewhere during this time.",
+        "When it's done, cover with a lid to stop the fermentation. Done."
+      ]}
+    ]
+  },
+  {
+    id: "korean-mayak-eggs", title: "Korean", sub: "Mayak Eggs", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "½ cup water",
+        "½ cup soya sauce",
+        "¼ cup rice wine vinegar",
+        "2 tbsp fresh ginger",
+        "3 tbsp fresh garlic",
+        "1 shallot (optional)",
+        "3 green onions",
+        "1 tbsp sesame oil",
+        "3 tbsp sesame seeds (optional)",
+        "7 soft boiled eggs"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Mince, chop and crush everything and pour it together in a container that can seal properly.",
+        "Shake or stir well.",
+        "Add the eggs.",
+        "Into the fridge overnight.",
+        "Eat with rice!"
+      ]}
+    ]
+  },
+  {
+    id: "koek-in-n-koppie", title: "Koek", sub: "In 'n Koppie", cat: "nommies", method: "oven",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "3 eetlepels meel",
+        "3 eetlepels suiker",
+        "1.5 eetlepels kakao",
+        "Knippie sout",
+        "Knippie bakpoeier",
+        "1 eier",
+        "2 eetlepels olie",
+        "2 eetlepels melk",
+        "Bietjie vanilla-essens"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Meng al die nat en droë bestanddele apart.",
+        "Gooi nat en droog bymekaar.",
+        "Mikrogolf 2 min."
+      ]}
+    ]
+  },
+  {
+    id: "wortelslaai", title: "Wortel", sub: "Slaai", cat: "meals", method: "ferment",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "4 groot wortels",
+        "1 ui",
+        "1 tbsp sesame oil",
+        "2 tbsp soy sauce",
+        "1 tbsp rice vinegar",
+        "1 lemon (juiced)",
+        "1 tbsp sesame seeds",
+        "2–3 tbsp chopped fresh cilantro (optional)",
+        "'n Paar druppels chili oil"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Shred die wortels met 'n peeler tot jy nie meer kan nie.",
+        "Chop die ui baie fyn.",
+        "Gooi als saam en meng."
+      ]}
+    ]
+  },
+  {
+    id: "melktert", title: "Melktert", sub: "Celeste", cat: "nommies", method: "oven",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "1 litre milk",
+        "1 tablespoon butter (can be salted)",
+        "2.5 tablespoons maizena",
+        "2.5 tablespoons flour",
+        "Pinch salt (unless you use salted butter)",
+        "3 eggs",
+        "1 cup sugar (gulp), but I personally use a bit less, like ¾ cup",
+        "Packet Tennis biscuits",
+        "Cinnamon"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Heat the milk and butter.",
+        "Tennis biscuits in the bottom of the dish for the crust.",
+        "Mix together the eggs, salt, flour, maizena and sugar (until creamy).",
+        "When the milk is hot (not boiling), add the egg mixture.",
+        "Stir continuously to avoid lumps.",
+        "Mixture will become thick & creamy (± 8 min).",
+        "Add to your Tennis biscuits.",
+        "Sprinkle cinnamon and refrigerate at least 2 to 3 hours."
+      ]}
+    ]
+  },
+  {
+    id: "blomkoolrys", title: "Blomkool", sub: "Rys", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "1/2 klein blomkoolkop",
+        "1 ui, opgechop",
+        "2 groot knoffelhuisies, opgechop (of 2 teelepels knoffel uit 'n blikkie)",
+        "Sout",
+        "Swart peper",
+        "1 eetlepel botter (NIE MARGARIEN NIE)",
+        "Olyfolie"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Gooi die blomkool in die food processor en pulse tot dit ongeveer couscous se tekstuur het.",
+        "Braai die uie en knoffel in die pan in olie en botter tot die ui gaar is.",
+        "Gooi die blomkool, sout en peper by en braai nog so 5 minute op medium."
+      ]}
+    ]
+  },
+  {
+    id: "bread-rolls", title: "Bread Rolls", sub: "Air Fryer Pull Apart", cat: "nommies", method: "airfryer",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "450 g plain flour",
+        "75 g butter",
+        "277 ml whole milk",
+        "1 tbsp olive oil",
+        "1 tbsp coconut oil",
+        "5.5 g yeast",
+        "Salt & pepper",
+        "Egg wash (optional)"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Rub butter into flour with your fingers.",
+        "Heat oil & butter on the stove until lukewarm.",
+        "Add oils & yeast to the dough.",
+        "Knead for 5 minutes.",
+        "Proof in the air fryer for 10 minutes at 60°C.",
+        "Make balls and pack into the basket.",
+        "Brush the tops of the rolls with egg wash and air fry for 15 minutes at 180°C/360°F."
+      ]}
+    ]
+  },
+  {
+    id: "broccoli-slaai", title: "Broccoli", sub: "Slaai", cat: "meals", method: "ferment",
+    sections: [
+      { h: "Slaai", type: "ing", items: [
+        "1 kop broccoli",
+        "1 kop blomkool",
+        "1 pakkie spek",
+        "½ pakkie cranberries",
+        "½ pakkie sade (pampoen, pekan, whatever)",
+        "Wit peper & Aromat"
+      ]},
+      { h: "Sous", type: "ing", items: [
+        "1 koppie mayonnaise",
+        "3 eetlepels wit asyn",
+        "3 eetlepels wit suiker"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Veggies: spoel af, maak droog, chop fyn.",
+        "Braai spek, meng saam met die broccoli en blomkool terwyl warm. Laat dan afkoel.",
+        "Meng sous, maak bietjie warm op die stoof.",
+        "Gooi als saam en meng.",
+        "Wit peper & Aromat na smaak."
+      ]}
+    ]
+  },
+  {
+    id: "coconut-chicken-rice", title: "Coconut", sub: "Chicken & Rice", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "4 chicken breasts or 8 deboned chicken thighs",
+        "2 onions, chopped",
+        "4 chicken stock cubes",
+        "2 cans coconut milk",
+        "2 x 3/4 cans boiling water",
+        "Chili paste to taste (optional)",
+        "Chili flakes to taste (optional)",
+        "2 cups rice (washed)",
+        "Oil"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Heat some oil in the pan. Fry the chicken until golden brown on both sides. Remove and chop into bite size pieces.",
+        "Add the onions to the pan and fry until done.",
+        "Add 1/2 a tin of coconut milk to the pan as well as the chicken stock cubes, chili paste and flakes. Stir until combined.",
+        "Add the rest of the coconut milk, water, rice and chopped up chicken and stir.",
+        "Wait for it to boil, then put on low heat, cover and let cook for 10 minutes.",
+        "Give it a stir and cook covered for 5 more minutes."
+      ]}
+    ]
+  }
+];

@@ -1,0 +1,190 @@
+:root {
+  --cream: #fbf6ea;
+  --sage: #dce3de;
+  --mauve: #ddd5d8;
+  --border: #b5b5b5;
+  --tan: #b29d7b;
+  --ink: #2b2522;
+  --muted: #6f6763;
+  --teal: #85beb7;
+  --slate: #426470;
+  --arrow: #8f7880;
+  --bg: #f4f1ec;
+  --radius: 22px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Libre Baskerville', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+button, input { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(var(--safe-top) + 8px) 12px 8px;
+  background: rgba(244, 241, 236, 0.94);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.topbar-title {
+  flex: 1; text-align: center;
+  font-family: 'Archivo Black', sans-serif; font-size: 22px; letter-spacing: 0.5px;
+  color: var(--tan); text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.iconbtn {
+  position: relative; width: 44px; height: 44px; flex: 0 0 44px;
+  display: grid; place-items: center;
+  border: 2px solid var(--border); border-radius: 14px; background: #fff;
+  cursor: pointer; color: var(--ink);
+}
+.topbar .iconbtn[hidden] + .topbar-title { margin-left: 52px; }
+.badge {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--slate); color: #fff; font: 700 12px/20px system-ui, sans-serif; text-align: center;
+}
+
+main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; margin: 0 auto; }
+
+/* ---------- Shared card look ---------- */
+.card {
+  border: 2px solid var(--border); border-radius: var(--radius);
+  background: var(--cream); position: relative;
+}
+.c-meals { background: var(--cream); }
+.c-stuff { background: var(--sage); }
+.c-nommies { background: var(--mauve); }
+
+.title-block { text-align: center; padding: 0 44px; }
+.big-title {
+  font-family: 'Archivo Black', sans-serif; text-transform: uppercase;
+  color: var(--tan); line-height: 1; letter-spacing: 0.5px;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.13);
+}
+.script {
+  font-family: 'Mr Dafoe', cursive; color: var(--ink);
+  line-height: 1; transform: rotate(-3deg); display: inline-block;
+}
+.method-icon { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; opacity: 0.9; }
+
+/* ---------- Hub ---------- */
+.cover {
+  display: block; width: 100%; border-radius: var(--radius);
+  border: 2px solid var(--border); aspect-ratio: 800 / 566; object-fit: cover;
+}
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.tile {
+  border: 2px solid var(--border); border-radius: var(--radius);
+  padding: 18px 14px; min-height: 120px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+}
+.tile .big-title { font-size: 26px; }
+.tile .script { font-size: 26px; margin-top: -4px; }
+.tile.wide { grid-column: 1 / -1; }
+.tile.soon { border-style: dashed; color: var(--muted); background: transparent; font-style: italic; min-height: 70px; }
+
+/* ---------- Recipe list ---------- */
+.search {
+  width: 100%; padding: 12px 16px; margin: 6px 0 12px;
+  border: 2px solid var(--border); border-radius: 16px; background: #fff; font-size: 16px;
+}
+.pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.pills::-webkit-scrollbar { display: none; }
+.pill {
+  flex: 0 0 auto; padding: 8px 16px; border-radius: 14px;
+  border: 2px solid var(--border); background: #fff; cursor: pointer; font-size: 15px;
+}
+.pill.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pill.p-meals { background: var(--cream); }
+.pill.p-stuff { background: var(--sage); }
+.pill.p-nommies { background: var(--mauve); }
+.methods { margin-top: 8px; }
+.mchip { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; font-size: 14px; }
+.mchip img { width: 24px; height: 24px; }
+
+.count { color: var(--muted); font-size: 13px; margin: 12px 4px 8px; }
+.rlist { display: grid; gap: 12px; }
+.rcard { display: block; padding: 18px 12px 16px; }
+.rcard .big-title { font-size: 28px; }
+.rcard .script { font-size: 26px; margin-top: -8px; }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+/* ---------- Recipe detail ---------- */
+.rdetail { padding: 22px 18px 18px; }
+.rdetail .big-title { font-size: 36px; }
+.rdetail .script { font-size: 34px; margin-top: -10px; }
+.rdetail .method-icon { width: 38px; height: 38px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 14px; border: 2px solid var(--border);
+  background: #fff; cursor: pointer; font-size: 14px;
+}
+.btn.primary { background: var(--slate); border-color: var(--slate); color: #fff; }
+.btn.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn svg { flex: 0 0 auto; }
+.section h3 {
+  font-family: 'Libre Baskerville', serif; font-weight: 400; font-size: 22px;
+  margin: 20px 0 6px;
+}
+.ticklist { list-style: none; margin: 0; padding: 0; }
+.ticklist li {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 9px 4px; border-bottom: 1px solid rgba(0, 0, 0, 0.07); cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+}
+.ticklist li:last-child { border-bottom: 0; }
+.tick {
+  flex: 0 0 24px; height: 24px; margin-top: 1px; border-radius: 50%;
+  border: 2px solid var(--ink); display: grid; place-items: center; background: rgba(255,255,255,0.6);
+  font: 700 12px/1 system-ui, sans-serif;
+}
+.ticklist.steps .tick { border-radius: 8px; }
+.ticklist li.done { color: var(--muted); }
+.ticklist li.done .txt { text-decoration: line-through; text-decoration-color: rgba(0,0,0,0.35); }
+.ticklist li.done .tick { background: var(--ink); color: #fff; }
+.notes { margin: 0; padding-left: 20px; }
+.notes li { margin: 6px 0; font-style: italic; }
+.hint { color: var(--muted); font-size: 13px; margin-top: 16px; text-align: center; }
+
+/* ---------- Grocery list ---------- */
+.glist .group { padding: 14px 16px 8px; margin-bottom: 12px; }
+.glist .group h3 { margin: 0 0 4px; font-family: 'Archivo Black', sans-serif; color: var(--tan); text-transform: uppercase; font-size: 18px; font-weight: 400; }
+.glist .ticklist li { align-items: center; }
+.glist .del { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 6px; cursor: pointer; }
+.addrow { display: flex; gap: 8px; margin: 6px 0 14px; }
+.addrow input { flex: 1; padding: 10px 14px; border: 2px solid var(--border); border-radius: 14px; background: #fff; font-size: 16px; }
+.gactions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.wa { background: #25d366; border-color: #25d366; color: #fff; }
+
+/* ---------- Sheet (add to list) ---------- */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: 100%; max-width: 720px; max-height: 85vh; overflow: auto;
+  background: var(--bg); border-radius: 24px 24px 0 0; border: 2px solid var(--border); border-bottom: 0;
+  padding: 18px 16px calc(var(--safe-bottom) + 16px);
+}
+.sheet h2 { margin: 0 0 4px; font-weight: 400; font-size: 22px; }
+.sheet p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.sheet .row { display: flex; gap: 8px; margin-top: 14px; }
+.sheet .row .btn { flex: 1; justify-content: center; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 20px); transform: translate(-50%, 20px);
+  background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
