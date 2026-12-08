@@ -731,6 +731,53 @@
     return '✅ ' + l.name + '\n\n' + open.map(function (i) { return '• ' + i.text; }).join('\n');
   }
 
+  var CART_SVG = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.4" fill="currentColor"/><circle cx="17" cy="19.5" r="1.4" fill="currentColor"/></svg>';
+
+  // Copy or move a to-do item to the grocery list, under "From <list name>".
+  function openShopMenu(l, it, done) {
+    var bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Send to grocery list">' +
+      '<h2>' + esc(it.text) + '</h2><p>Send to your grocery list:</p>' +
+      '<div class="shopopts">' +
+        '<button class="btn" id="shCopy"><b>Copy to shopping</b><small>Stays on “' + esc(l.name) + '” with a 🛒 mark, so you can still pack it.</small></button>' +
+        '<button class="btn" id="shMove"><b>Move to shopping</b><small>Taken off “' + esc(l.name) + '”, so you can buy it later.</small></button>' +
+      '</div><div class="row"><button class="btn" id="shCancel">Cancel</button></div></div>';
+    document.body.appendChild(bg);
+    function close() { bg.remove(); }
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    bg.querySelector('#shCancel').addEventListener('click', close);
+    var group = 'From ' + l.name;
+    function addToGrocery() {
+      var exists = grocery.some(function (g) { return !g.done && g.recipe === group && g.text === it.text; });
+      if (exists) return null;
+      var g = { id: uid(), text: it.text, recipe: group, done: false };
+      grocery.push(g); save('grocery', grocery); updateCartBadge();
+      return g;
+    }
+    function removeGrocery(g) {
+      if (!g) return;
+      grocery = grocery.filter(function (x) { return x.id !== g.id; }); save('grocery', grocery); updateCartBadge();
+    }
+    bg.querySelector('#shCopy').addEventListener('click', function () {
+      close();
+      var hadMark = !!it.shop, g = addToGrocery();
+      it.shop = true; saveTodos(); done();
+      undoToast(g ? 'Copied to grocery list' : 'Already on grocery list', function () {
+        removeGrocery(g); it.shop = hadMark; saveTodos(); done();
+      });
+    });
+    bg.querySelector('#shMove').addEventListener('click', function () {
+      close();
+      var idx = l.items.indexOf(it), g = addToGrocery();
+      if (idx > -1) l.items.splice(idx, 1);
+      saveTodos(); done();
+      undoToast('Moved to grocery list', function () {
+        removeGrocery(g); if (idx > -1) l.items.splice(idx, 0, it); saveTodos(); done();
+      });
+    });
+  }
+
   function viewTodoLists() {
     setTop('Doen', true, true);
     var html = '<div class="tlists">' + todos.lists.map(function (l) {
@@ -758,7 +805,9 @@
     var done = l.items.filter(function (i) { return i.done; });
     function itemHtml(i) {
       return '<li data-id="' + i.id + '" class="' + (i.done ? 'done' : '') + '"><span class="tick">' + (i.done ? '✓' : '') + '</span>' +
-        '<span class="txt">' + esc(i.text) + '</span><button class="del" data-del="' + i.id + '" aria-label="Remove">×</button></li>';
+        '<span class="txt">' + esc(i.text) + (i.shop ? ' <span class="shopmark" title="On the grocery list">🛒</span>' : '') + '</span>' +
+        '<button class="shopbtn" data-shop="' + i.id + '" aria-label="Send to grocery list">' + CART_SVG + '</button>' +
+        '<button class="del" data-del="' + i.id + '" aria-label="Remove">×</button></li>';
     }
     var html = '<div class="card panel c-meals todocard">' +
       '<div class="thead"><h2 class="ttitle" id="ttitle">' + esc(l.name) + '</h2><button class="linkbtn" id="renameBtn">Rename</button></div>' +
@@ -789,6 +838,12 @@
       document.getElementById('itemText').focus();
     });
     app.querySelector('.todocard').addEventListener('click', function (e) {
+      var sb = e.target.closest('[data-shop]');
+      if (sb) {
+        var it0 = l.items.filter(function (x) { return x.id === sb.dataset.shop; })[0];
+        if (it0) openShopMenu(l, it0, function () { viewTodo(id); });
+        return;
+      }
       var del = e.target.closest('[data-del]');
       if (del) {
         var idx = -1;

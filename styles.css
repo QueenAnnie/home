@@ -298,3 +298,12 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .viewtoggle .slottoggle button { padding: 6px 14px; font-size: 13px; }
 .glist .from { color: var(--muted); font-size: 12px; }
 .glist .times { color: var(--slate); font-size: 16px; }
+
+/* ---------- To Do -> shopping ---------- */
+.todocard .shopbtn { margin-left: auto; border: 0; background: none; color: var(--muted); padding: 4px 6px; cursor: pointer; display: grid; place-items: center; }
+.todocard .shopbtn + .del { margin-left: 0; }
+.shopmark { font-size: 13px; }
+.shopopts { display: grid; gap: 8px; }
+.shopopts .btn { flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 12px 14px; }
+.shopopts .btn b { font-weight: 700; font-size: 15px; }
+.shopopts .btn small { color: var(--muted); font-size: 13px; }
