@@ -415,26 +415,15 @@
     return 'remmers-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
   }
   function doBackup() {
-    var json = JSON.stringify(backupData(), null, 2);
-    var name = backupFileName();
-    var file;
-    try { file = new File([json], name, { type: 'application/json' }); } catch (e) { file = null; }
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Remmers backup' }).then(function () {
-        toast('Backup shared');
-      }).catch(function (err) {
-        if (err && err.name !== 'AbortError') downloadFile(json, name);
-      });
-    } else {
-      downloadFile(json, name);
-    }
+    downloadFile(JSON.stringify(backupData(), null, 2), backupFileName());
   }
   function downloadFile(text, name) {
     var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     var a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    toast('Backup saved');
+    var where = document.getElementById('backupWhere');
+    if (where) where.hidden = false;
   }
   function doRestore(file) {
     var reader = new FileReader();
@@ -475,10 +464,11 @@
     app.innerHTML =
       '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + '</div>' +
       '<div class="card panel c-meals"><h3>Backup</h3>' +
-        '<p>Saves your recipe notes and grocery list as a small file. Keep it in Files, or send it to yourself on WhatsApp.</p>' +
-        '<button class="btn primary" id="backupBtn">Make a backup</button></div>' +
+        '<p>Saves your recipe notes and grocery list as a small file in your Downloads.</p>' +
+        '<button class="btn primary" id="backupBtn">Make a backup</button>' +
+        '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p></div>' +
       '<div class="card panel c-stuff"><h3>Restore</h3>' +
-        '<p>Loads a backup file back in. Notes from the file replace notes for the same recipe. Grocery items are added to your list. Nothing else is deleted.</p>' +
+        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items are added to your list. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
         '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>';
     document.getElementById('backupBtn').addEventListener('click', doBackup);

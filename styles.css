@@ -205,3 +205,4 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .panel p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
 .panel .btn { width: 100%; justify-content: center; }
 .stats { font-size: 14px; color: var(--muted); text-align: center; margin: 4px 0 16px; }
+.panel .where { margin: 12px 0 0; color: var(--ink); background: rgba(255,255,255,0.7); padding: 10px 12px; border-radius: 12px; }
