@@ -29,6 +29,7 @@
   var toastEl = document.getElementById('toast');
 
   // ---------- Storage ----------
+  // Note: keys keep the old 'remmers:' prefix on purpose, so nobody's saved data is lost.
   function load(key, fallback) {
     try { var v = localStorage.getItem('remmers:' + key); return v ? JSON.parse(v) : fallback; }
     catch (e) { return fallback; }
@@ -116,7 +117,7 @@
   function viewHub() {
     setTop('', false, true);
     app.innerHTML =
-      '<img class="cover" src="img/cover.jpg" alt="Remmers Kook">' +
+      '<img class="cover" src="img/cover-home.jpg" alt="Home">' +
       '<div class="tiles">' +
         '<a class="tile c-meals" href="#/recipes"><div class="big-title">Kook</div><div class="script">Recipes</div></a>' +
         '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +
@@ -1040,14 +1041,14 @@
   // ---------- Settings: backup & restore ----------
   function backupData() {
     return {
-      app: 'remmers', version: 1, exported: new Date().toISOString(),
+      app: 'home', version: 1, exported: new Date().toISOString(),
       notes: notes, grocery: grocery, fasting: fasting, todos: todos, plan: plan
     };
   }
   function backupFileName() {
     var d = new Date();
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    return 'remmers-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+    return 'home-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
   }
   function doBackup() {
     downloadFile(JSON.stringify(backupData(), null, 2), backupFileName());
@@ -1065,8 +1066,8 @@
     reader.onload = function () {
       var data;
       try { data = JSON.parse(reader.result); } catch (e) { data = null; }
-      if (!data || data.app !== 'remmers' || typeof data.notes !== 'object' || !Array.isArray(data.grocery)) {
-        toast('That file is not a Remmers backup'); return;
+      if (!data || (data.app !== 'home' && data.app !== 'remmers') || typeof data.notes !== 'object' || !Array.isArray(data.grocery)) {
+        toast('That file is not a Home backup'); return;
       }
       var n = 0, g = 0;
       Object.keys(data.notes || {}).forEach(function (k) {

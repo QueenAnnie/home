@@ -1,4 +1,4 @@
-// Remmers Kook – recipe data.
+// Home – recipe data.
 // cat: meals | stuff | nommies      method: stove | oven | airfryer | ferment
 // Section type: ing (ingredients, can go on the grocery list) | step (tickable) | note
 window.RECIPES = [
