@@ -1,6 +1,6 @@
 {
-  "name": "Remmers",
-  "short_name": "Remmers",
+  "name": "Home",
+  "short_name": "Home",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
