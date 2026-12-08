@@ -930,7 +930,8 @@
         }
       }
       save('grocery', grocery); updateCartBadge();
-      toast(meals ? 'Added ' + items + ' items from ' + meals + (meals === 1 ? ' meal' : ' meals') : 'No recipes planned this week');
+      toast(!meals ? 'No recipes planned this week' : !items ? 'Already on your list' :
+        'Added ' + items + ' items from ' + meals + (meals === 1 ? ' meal' : ' meals'));
     });
   }
 
