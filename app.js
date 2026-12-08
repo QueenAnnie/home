@@ -121,7 +121,7 @@
         return;
       }
       var el = Date.now() - fasting.active.start, goal = fasting.active.goal * HOUR;
-      tile.innerHTML = '<div class="mini-ring">' + ringSvg(el / goal, 64, 7) +
+      tile.innerHTML = '<div class="mini-ring">' + ringSvg(el / goal, 64, 12) +
         '<span>' + fmtHM(el) + '</span></div><div class="script small">Fasting</div>';
     }
     paintTile();
@@ -427,8 +427,10 @@
   ];
   function planLabel(h) {
     for (var i = 0; i < PLANS.length; i++) if (PLANS[i].h === h) return PLANS[i].label;
-    return h + 'h';
+    var m = Math.round(h * 60);
+    return Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + pad2(m % 60) + 'm' : '');
   }
+  function fromLocalInput(v) { var t = v ? new Date(v).getTime() : NaN; return isNaN(t) ? null : t; }
   function startTick(fn) {
     stopTick();
     tickTimer = setInterval(fn, 1000);
@@ -470,7 +472,7 @@
     return '<svg class="ring" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '">' +
       '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="rgba(0,0,0,0.09)" stroke-width="' + stroke + '"/>' +
       '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (done ? 'var(--teal)' : 'var(--slate)') + '" stroke-width="' + stroke + '"' +
-      ' stroke-linecap="round" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(2) + '"' +
+      ' stroke-linecap="' + (f > 0.94 ? 'butt' : 'round') + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(2) + '"' +
       ' transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
   }
   function saveFasting() { save('fasting', fasting); }
@@ -498,21 +500,20 @@
         '<div class="plans">' + PLANS.map(function (p) {
           return '<button class="pill' + (fasting.plan === p.h ? ' on' : '') + '" data-plan="' + p.h + '">' + p.label + '</button>';
         }).join('') + '</div>' +
-        '<div class="bigring">' + ringSvg(0, 200, 14) + '<div class="ringtxt"><b>0:00:00</b><span>Goal ' + fasting.plan + 'h</span></div></div>' +
+        '<div class="bigring">' + ringSvg(0, 200, 28) + '<div class="ringtxt"><b>0:00:00</b><span>Goal ' + fasting.plan + 'h</span></div></div>' +
         '<button class="btn primary bigbtn" id="startFast">Start fast</button>';
     } else {
       var goalEnd = a.start + a.goal * HOUR;
       html += '<h3>' + planLabel(a.goal) + ' fast</h3>' +
         '<div class="bigring" id="bigRing"></div>' +
         '<div class="fastmeta">' +
-          '<div><span>Started</span><b>' + fmtWhen(a.start) + '</b></div>' +
-          '<div><span>Goal</span><b>' + fmtWhen(goalEnd) + '</b></div>' +
+          '<button id="editStartBtn"><span>Started ✎</span><b>' + fmtWhen(a.start) + '</b></button>' +
+          '<button id="editGoalBtn"><span>Goal ✎</span><b>' + fmtWhen(goalEnd) + '</b></button>' +
         '</div>' +
+        '<div class="editstart" id="editRow" hidden><label id="editLabel"></label><input type="datetime-local" id="timeInput">' +
+        '<button class="btn" id="saveTime">Save</button></div>' +
         '<button class="btn primary bigbtn" id="stopFast">End fast</button>' +
-        '<div class="fastlinks"><button class="linkbtn" id="editStart">Change start time</button>' +
-        '<button class="linkbtn" id="cancelFast">Cancel without saving</button></div>' +
-        '<div class="editstart" id="editRow" hidden><input type="datetime-local" id="startInput" value="' + toLocalInput(a.start) + '" max="' + toLocalInput(Date.now()) + '">' +
-        '<button class="btn" id="saveStart">Save</button></div>';
+        '<div class="fastlinks"><span></span><button class="linkbtn" id="cancelFast">Cancel without saving</button></div>';
     }
     html += '</div>';
 
@@ -526,9 +527,12 @@
         '<div><b>' + st.reached + '/' + st.list.length + '</b><span>goals reached</span></div>' +
         '</div><ul class="flog">' + st.list.slice(0, 30).map(function (x) {
           var dur = x.end - x.start, ok = dur >= x.goal * HOUR;
-          return '<li><span class="fok' + (ok ? ' yes' : '') + '">' + (ok ? '✓' : '') + '</span>' +
-            '<span class="fwhen">' + fmtWhen(x.start) + '<small>' + planLabel(x.goal) + ' · ended ' + fmtTime(x.end) + '</small></span>' +
-            '<b>' + fmtDur(dur) + '</b><button class="del" data-start="' + x.start + '" aria-label="Delete">×</button></li>';
+          return '<li><div class="frow"><span class="fok' + (ok ? ' yes' : '') + '">' + (ok ? '✓' : '') + '</span>' +
+            '<button class="fwhen" data-edit="' + x.start + '">' + fmtWhen(x.start) + ' ✎<small>' + planLabel(x.goal) + ' · ended ' + fmtWhen(x.end) + '</small></button>' +
+            '<b>' + fmtDur(dur) + '</b><button class="del" data-start="' + x.start + '" aria-label="Delete">×</button></div>' +
+            '<div class="hedit" hidden><label>Started<input type="datetime-local" class="hs" value="' + toLocalInput(x.start) + '"></label>' +
+            '<label>Ended<input type="datetime-local" class="he" value="' + toLocalInput(x.end) + '"></label>' +
+            '<button class="btn" data-save="' + x.start + '">Save</button></div></li>';
         }).join('') + '</ul>';
     }
     html += '</div>';
@@ -548,7 +552,7 @@
       var ringEl = document.getElementById('bigRing');
       var paint = function () {
         var el = Date.now() - a.start, goal = a.goal * HOUR, left = goal - el;
-        ringEl.innerHTML = ringSvg(el / goal, 200, 14) + '<div class="ringtxt"><b>' + fmtHMS(el) + '</b><span>' +
+        ringEl.innerHTML = ringSvg(el / goal, 200, 28) + '<div class="ringtxt"><b>' + fmtHMS(el) + '</b><span>' +
           (left > 0 ? fmtHM(left) + ' to go' : 'Goal reached! +' + fmtHM(-left)) + '</span></div>';
       };
       paint(); startTick(paint);
@@ -571,19 +575,51 @@
           toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
         });
       });
-      document.getElementById('editStart').addEventListener('click', function () {
-        var row = document.getElementById('editRow'); row.hidden = !row.hidden;
-      });
-      document.getElementById('saveStart').addEventListener('click', function () {
-        var v = document.getElementById('startInput').value;
-        var t = v ? new Date(v).getTime() : NaN;
-        if (isNaN(t)) { toast('Pick a date and time'); return; }
-        if (t > Date.now()) { toast('Start time can’t be in the future'); return; }
-        fasting.active.start = t; saveFasting(); viewFast(); toast('Start time updated');
+      var editing = null, row = document.getElementById('editRow'), inp = document.getElementById('timeInput');
+      var openEdit = function (which) {
+        if (editing === which && !row.hidden) { row.hidden = true; editing = null; return; }
+        editing = which; row.hidden = false;
+        document.getElementById('editLabel').textContent = which === 'start' ? 'Started at' : 'Goal at';
+        inp.value = toLocalInput(which === 'start' ? a.start : a.start + a.goal * HOUR);
+        inp.removeAttribute('max');
+        if (which === 'start') inp.max = toLocalInput(Date.now());
+      };
+      document.getElementById('editStartBtn').addEventListener('click', function () { openEdit('start'); });
+      document.getElementById('editGoalBtn').addEventListener('click', function () { openEdit('goal'); });
+      document.getElementById('saveTime').addEventListener('click', function () {
+        var t = fromLocalInput(inp.value);
+        if (t === null) { toast('Pick a date and time'); return; }
+        if (editing === 'start') {
+          if (t > Date.now()) { toast('Start time can’t be in the future'); return; }
+          var goalEnd = a.start + a.goal * HOUR;
+          if (goalEnd - t < 60000) { toast('Start must be before the goal time'); return; }
+          fasting.active.goal = Math.round((goalEnd - t) / 60000) / 60;
+          fasting.active.start = t;
+          toast('Start time updated');
+        } else {
+          if (t - a.start < 60000) { toast('Goal must be after the start time'); return; }
+          fasting.active.goal = Math.round((t - a.start) / 60000) / 60;
+          toast('Goal time updated');
+        }
+        saveFasting(); viewFast();
       });
     }
     var log = app.querySelector('.flog');
     if (log) log.addEventListener('click', function (e) {
+      var ed = e.target.closest('[data-edit]');
+      if (ed) { var box = ed.closest('li').querySelector('.hedit'); box.hidden = !box.hidden; return; }
+      var sv = e.target.closest('[data-save]');
+      if (sv) {
+        var li = sv.closest('li');
+        var ns = fromLocalInput(li.querySelector('.hs').value), ne = fromLocalInput(li.querySelector('.he').value);
+        if (ns === null || ne === null) { toast('Pick both dates and times'); return; }
+        if (ne - ns < 60000) { toast('End must be after the start'); return; }
+        if (ne > Date.now()) { toast('End time can’t be in the future'); return; }
+        var key = +sv.dataset.save;
+        fasting.history.forEach(function (x) { if (x.start === key) { x.start = ns; x.end = ne; } });
+        saveFasting(); viewFast(); toast('Fast updated');
+        return;
+      }
       var b = e.target.closest('[data-start]'); if (!b) return;
       var s0 = +b.dataset.start;
       var removed = fasting.history.filter(function (x) { return x.start === s0; });

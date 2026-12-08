@@ -211,7 +211,7 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .tile .script.small { font-size: 22px; margin-top: 4px; }
 .mini-ring { position: relative; width: 64px; height: 64px; display: grid; place-items: center; }
 .mini-ring .ring { position: absolute; inset: 0; }
-.mini-ring span { font: 700 14px/1 system-ui, sans-serif; color: var(--ink); }
+.mini-ring span { font: 700 12px/1 system-ui, sans-serif; color: var(--ink); }
 .fastcard { text-align: center; }
 .fastcard .plans { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 6px; }
 .fastcard .plans .pill { background: #fff; }
@@ -222,12 +222,13 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .ringtxt span { font-size: 13px; color: var(--muted); }
 .panel .bigbtn { font-size: 16px; padding: 14px; }
 .fastmeta { display: flex; gap: 10px; margin: 0 0 14px; }
-.fastmeta div { flex: 1; background: rgba(255,255,255,0.6); border-radius: 12px; padding: 8px; }
+.fastmeta button { flex: 1; background: rgba(255,255,255,0.75); border: 2px solid var(--border); border-radius: 12px; padding: 8px; cursor: pointer; }
 .fastmeta span { display: block; font-size: 12px; color: var(--muted); }
 .fastmeta b { font-weight: 400; font-size: 14px; }
 .fastlinks { display: flex; justify-content: space-between; margin-top: 10px; }
 .linkbtn { background: none; border: 0; color: var(--slate); text-decoration: underline; font-size: 13px; cursor: pointer; padding: 6px 2px; }
-.editstart { display: flex; gap: 8px; margin-top: 8px; }
+.editstart { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.editstart label { width: 100%; text-align: left; font-size: 13px; color: var(--muted); }
 .editstart input { flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 12px; background: #fff; font-size: 16px; }
 .panel .editstart .btn { width: auto; }
 .fstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; text-align: center; }
@@ -235,7 +236,13 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .fstats b { display: block; font: 700 18px/1.2 system-ui, sans-serif; }
 .fstats span { font-size: 11px; color: var(--muted); }
 .flog { list-style: none; margin: 0; padding: 0; }
-.flog li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(0,0,0,0.07); }
+.flog li { padding: 9px 0; border-bottom: 1px solid rgba(0,0,0,0.07); }
+.frow { display: flex; align-items: center; gap: 10px; }
+.fwhen { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.hedit { display: grid; gap: 8px; margin-top: 8px; }
+.hedit label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
+.hedit input { padding: 8px 10px; border: 2px solid var(--border); border-radius: 12px; background: #fff; font-size: 16px; }
+.hedit .btn { justify-content: center; }
 .flog li:last-child { border-bottom: 0; }
 .fok { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font: 700 11px/1 system-ui, sans-serif; }
 .fok.yes { background: var(--teal); border-color: var(--teal); color: #fff; }
