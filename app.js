@@ -24,6 +24,7 @@
   var backBtn = document.getElementById('backBtn');
   var topTitle = document.getElementById('topTitle');
   var cartBtn = document.getElementById('cartBtn');
+  var settingsBtn = document.getElementById('settingsBtn');
   var cartCount = document.getElementById('cartCount');
   var toastEl = document.getElementById('toast');
 
@@ -39,6 +40,7 @@
   var filters = load('filters', { cat: 'all', methods: [], q: '' });
   var grocery = load('grocery', []); // [{id, text, recipe, done}]
   var keepAwake = load('keepAwake', true);
+  var notes = load('notes', {}); // { recipeId: "text" }
 
   // ---------- Helpers ----------
   function esc(s) {
@@ -70,11 +72,13 @@
     cartCount.textContent = open;
     cartCount.hidden = open === 0;
   }
-  function setTop(title, showBack, showCart) {
+  function setTop(title, showBack, showCart, showSettings) {
     topTitle.textContent = title || '';
     backBtn.hidden = !showBack;
     cartBtn.style.visibility = showCart === false ? 'hidden' : 'visible';
+    settingsBtn.style.visibility = showSettings === false ? 'hidden' : 'visible';
   }
+  var noteIcon = '<svg class="note-flag" viewBox="0 0 24 24" aria-label="Has notes"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
   // ---------- Wake lock (keep screen on) ----------
   var wakeLock = null;
@@ -156,7 +160,7 @@
     });
     document.getElementById('count').textContent = list.length + (list.length === 1 ? ' recipe' : ' recipes');
     document.getElementById('rlist').innerHTML = list.length ? list.map(function (r) {
-      return '<a class="card rcard c-' + r.cat + '" href="#/r/' + r.id + '">' + methodIcon(r.method) + titleHtml(r) + '</a>';
+      return '<a class="card rcard c-' + r.cat + '" href="#/r/' + r.id + '">' + (notes[r.id] ? noteIcon : '') + methodIcon(r.method) + titleHtml(r) + '</a>';
     }).join('') : '<div class="empty">No recipes match. Try another search or filter.</div>';
   }
 
@@ -187,8 +191,20 @@
       }
       html += '</section>';
     });
+    html += '<section class="section"><h3>My Notes:</h3>' +
+      '<textarea class="notes-box" id="noteBox" placeholder="Your own tips, changes or reminders for this recipe…">' + esc(notes[id] || '') + '</textarea>' +
+      '<div class="saved" id="savedMsg"></div></section>';
     html += '<div class="hint">Tap an ingredient or step to tick it off.</div></article>';
     app.innerHTML = html;
+
+    var noteBox = document.getElementById('noteBox'), savedMsg = document.getElementById('savedMsg'), noteT;
+    noteBox.addEventListener('input', function () {
+      var v = noteBox.value;
+      if (v.trim()) notes[id] = v; else delete notes[id];
+      save('notes', notes);
+      savedMsg.textContent = 'Saved';
+      clearTimeout(noteT); noteT = setTimeout(function () { savedMsg.textContent = ''; }, 1500);
+    });
 
     app.querySelectorAll('.ticklist').forEach(function (ul) {
       var isStep = ul.classList.contains('steps');
@@ -386,6 +402,84 @@
     });
   }
 
+  // ---------- Settings: backup & restore ----------
+  function backupData() {
+    return {
+      app: 'remmers', version: 1, exported: new Date().toISOString(),
+      notes: notes, grocery: grocery
+    };
+  }
+  function backupFileName() {
+    var d = new Date();
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return 'remmers-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+  }
+  function doBackup() {
+    downloadFile(JSON.stringify(backupData(), null, 2), backupFileName());
+  }
+  function downloadFile(text, name) {
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    var where = document.getElementById('backupWhere');
+    if (where) where.hidden = false;
+  }
+  function doRestore(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(reader.result); } catch (e) { data = null; }
+      if (!data || data.app !== 'remmers' || typeof data.notes !== 'object' || !Array.isArray(data.grocery)) {
+        toast('That file is not a Remmers backup'); return;
+      }
+      var n = 0, g = 0;
+      Object.keys(data.notes || {}).forEach(function (k) {
+        if (byId[k] && typeof data.notes[k] === 'string' && data.notes[k].trim()) {
+          if (notes[k] !== data.notes[k]) n++;
+          notes[k] = data.notes[k];
+        }
+      });
+      var have = {};
+      grocery.forEach(function (x) { have[x.recipe + '|' + x.text] = 1; });
+      data.grocery.forEach(function (x) {
+        if (!x || typeof x.text !== 'string') return;
+        var key = (x.recipe || 'Other') + '|' + x.text;
+        if (have[key]) return;
+        have[key] = 1; g++;
+        grocery.push({ id: uid(), text: x.text, recipe: x.recipe || 'Other', done: !!x.done });
+      });
+      save('notes', notes); save('grocery', grocery); updateCartBadge();
+      viewSettings();
+      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ' and ' + g + (g === 1 ? ' grocery item' : ' grocery items'));
+    };
+    reader.onerror = function () { toast('Could not read that file'); };
+    reader.readAsText(file);
+  }
+  function viewSettings() {
+    releaseWake();
+    setTop('Settings', true, true, false);
+    var nNotes = Object.keys(notes).length;
+    var nGroc = grocery.length;
+    app.innerHTML =
+      '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + '</div>' +
+      '<div class="card panel c-meals"><h3>Backup</h3>' +
+        '<p>Saves your recipe notes and grocery list as a small file in your Downloads.</p>' +
+        '<button class="btn primary" id="backupBtn">Make a backup</button>' +
+        '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p></div>' +
+      '<div class="card panel c-stuff"><h3>Restore</h3>' +
+        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items are added to your list. Nothing else is deleted.</p>' +
+        '<button class="btn" id="restoreBtn">Choose backup file</button>' +
+        '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>';
+    document.getElementById('backupBtn').addEventListener('click', doBackup);
+    var fileInput = document.getElementById('restoreFile');
+    document.getElementById('restoreBtn').addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () {
+      if (fileInput.files && fileInput.files[0]) doRestore(fileInput.files[0]);
+      fileInput.value = '';
+    });
+  }
+
   // ---------- Router ----------
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
@@ -394,6 +488,7 @@
     if (parts[0] === 'recipes') viewRecipes();
     else if (parts[0] === 'r' && parts[1]) viewRecipe(decodeURIComponent(parts[1]));
     else if (parts[0] === 'list') viewList();
+    else if (parts[0] === 'settings') viewSettings();
     else viewHub();
     window.scrollTo(0, 0);
   }
