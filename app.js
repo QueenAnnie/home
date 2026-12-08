@@ -117,7 +117,7 @@
   function viewHub() {
     setTop('', false, true);
     app.innerHTML =
-      '<img class="cover" src="img/cover.jpg" alt="Home">' +
+      '<img class="cover" src="img/cover-home.jpg" alt="Home">' +
       '<div class="tiles">' +
         '<a class="tile c-meals" href="#/recipes"><div class="big-title">Kook</div><div class="script">Recipes</div></a>' +
         '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +

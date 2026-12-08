@@ -1,6 +1,6 @@
 // Offline support: saves the whole app on the phone the first time it's opened.
 // Bump VERSION whenever files change so phones pick up the new version.
-var VERSION = 'home-v11';
+var VERSION = 'home-v12';
 var FILES = [
   "./",
   "app.js",
@@ -11,13 +11,13 @@ var FILES = [
   "fonts/LibreBaskerville-700.woff2",
   "fonts/MrDafoe-400.woff2",
   "icons/airfryer.png",
-  "icons/app-180.png",
-  "icons/app-192.png",
-  "icons/app-512.png",
+  "icons/home-180.png",
+  "icons/home-192.png",
+  "icons/home-512.png",
   "icons/ferment.png",
   "icons/oven.png",
   "icons/stove.png",
-  "img/cover.jpg",
+  "img/cover-home.jpg",
   "index.html",
   "manifest.webmanifest",
   "recipes.js",
@@ -34,7 +34,7 @@ self.addEventListener('activate', function (e) {
 // Network first (so updates show up), fall back to the saved copy when offline.
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(function (res) {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (res) {
     var copy = res.clone();
     caches.open(VERSION).then(function (c) { c.put(e.request, copy); });
     return res;
