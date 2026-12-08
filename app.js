@@ -49,6 +49,7 @@
   var todos = load('todos', null);
   if (!todos || !Array.isArray(todos.lists)) todos = { lists: [{ id: 'todo', name: 'To Do', items: [] }] };
   var showDone = load('todoShowDone', false);
+  var groceryCombined = load('groceryCombined', false);
   // meal plan: { days: { 'YYYY-MM-DD': { recipe: id } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'lunch' | 'supper' } }
   var plan = load('plan', null);
   if (!plan || typeof plan.days !== 'object') plan = { days: {}, sat: {} };
@@ -329,13 +330,15 @@
     });
     if (!order.length) return '';
     return '🛒 Grocery list\n' + order.map(function (k) {
-      return '\n*' + k + '*\n' + groups[k].map(function (t) { return '• ' + t; }).join('\n');
+      var rr = RECIPES.filter(function (x) { return recipeLabel(x) === k; })[0];
+      var n = rr ? plannedTimes(rr.id) : 0;
+      return '\n*' + k + (n > 1 ? ' ×' + n : '') + '*\n' + groups[k].map(function (t) { return '• ' + t; }).join('\n');
     }).join('\n');
   }
 
   function viewList() {
     releaseWake();
-    setTop('Grocery List', true, false);
+    setTop('Lys', true, false);
     var groups = {}, order = [];
     grocery.forEach(function (g) {
       var k = g.recipe || 'Other';
@@ -352,12 +355,26 @@
         '<button class="btn" id="clearDone">Clear ticked</button>' +
         '<button class="btn" id="clearAll">Clear all</button>' +
       '</div>';
+    if (grocery.length) html += '<div class="viewtoggle"><span class="slottoggle">' +
+      '<button data-view="0" class="' + (groceryCombined ? '' : 'on') + '">By meal</button>' +
+      '<button data-view="1" class="' + (groceryCombined ? 'on' : '') + '">Combine A–Z</button></span></div>';
     if (!grocery.length) {
       html += '<div class="empty">Your list is empty.<br>Open a recipe and tap “Add to grocery list”.</div>';
+    } else if (groceryCombined) {
+      var all = grocery.slice().sort(function (a, b) {
+        return (a.done - b.done) || itemSortKey(a.text).localeCompare(itemSortKey(b.text)) || a.text.localeCompare(b.text);
+      });
+      html += '<div class="glist"><div class="card group c-stuff"><ul class="ticklist">' + all.map(function (g) {
+        return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span>' +
+          '<span class="txt">' + esc(g.text) + ' <small class="from">· ' + esc(g.recipe || 'Other') + '</small></span>' +
+          '<button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
+      }).join('') + '</ul></div></div>';
     } else {
       html += '<div class="glist">' + order.map(function (k) {
         var r = RECIPES.filter(function (x) { return (x.title + (x.sub ? ' ' + x.sub : '')) === k; })[0];
-        return '<div class="card group c-' + (r ? r.cat : 'stuff') + '"><div class="ghead"><h3>' + esc(k) + '</h3>' +
+        var times = r ? plannedTimes(r.id) : 0;
+        return '<div class="card group c-' + (r ? r.cat : 'stuff') + '"><div class="ghead"><h3>' + esc(k) +
+          (times > 1 ? ' <span class="times">×' + times + '</span>' : '') + '</h3>' +
           '<button class="del gdel" data-group="' + esc(k) + '" aria-label="Remove this meal’s items">×</button></div><ul class="ticklist">' +
           groups[k].map(function (g) {
             return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span><span class="txt">' + esc(g.text) + '</span><button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
@@ -378,6 +395,11 @@
       grocery.push({ id: uid(), text: t, recipe: 'Other', done: false });
       save('grocery', grocery); updateCartBadge(); viewList();
       document.getElementById('newItem').focus();
+    });
+    var vt = app.querySelector('.viewtoggle');
+    if (vt) vt.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-view]'); if (!b) return;
+      groceryCombined = b.dataset.view === '1'; save('groceryCombined', groceryCombined); viewList();
     });
     var gl = app.querySelector('.glist');
     if (gl) gl.addEventListener('click', function (e) {
@@ -841,6 +863,15 @@
     return 'supper';
   }
   function savePlan() { save('plan', plan); }
+  // How many times a recipe is planned from the start of this week onwards (for the ×2 label).
+  function plannedTimes(rid) {
+    var from = ymd(mondayOf(new Date())), n = 0;
+    Object.keys(plan.days).forEach(function (k) { if (k >= from && plan.days[k].recipe === rid) n++; });
+    return n;
+  }
+  // Sort key for "Combine A–Z": ignore leading amounts and units so "2 eggs" sits next to "3 eggs".
+  var UNIT_RE = /^(?:[\d\s.,/½¼¾⅓⅔+±~\-–x()]+|(?:ml|l|litres?|g|grams?|kg|cups?|koppies?|k|e|t|tlp|etlp|tbsp|tbspn|tsp|tablespoons?|teaspoons?|eetlepels?|teelepels?|pakkies?|packets?|blik|cans?|snye|slices?|blokkies?|knippie|pinch(?: of)?|handful|bietjie|n|'n|a|large|small|groot|klein)\b\.?\s*)+/i;
+  function itemSortKey(t) { return norm(String(t).replace(UNIT_RE, '')).trim() || norm(t); }
   function prunePlan() {
     var cutoff = ymd(addDays(mondayOf(new Date()), -28));
     var changed = false;

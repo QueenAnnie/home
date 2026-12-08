@@ -293,3 +293,8 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .mopt img { width: 22px; height: 22px; }
 .mopt.on { border-color: var(--ink); }
 .mopt.free { background: #fff; font-style: italic; }
+
+.viewtoggle { text-align: center; margin: 0 0 12px; }
+.viewtoggle .slottoggle button { padding: 6px 14px; font-size: 13px; }
+.glist .from { color: var(--muted); font-size: 12px; }
+.glist .times { color: var(--slate); font-size: 16px; }
