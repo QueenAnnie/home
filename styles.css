@@ -265,3 +265,31 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .todocard #doneList { margin-top: 4px; }
 .empty.small { padding: 16px 0; }
 .ticklist li.undone .tick { background: rgba(255,255,255,0.6); color: inherit; }
+
+/* ---------- Meal planner ---------- */
+.plantile { min-height: 96px; }
+.plantile .script { font-size: 24px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
+.ghead { display: flex; align-items: center; justify-content: space-between; }
+.glist .gdel { margin: 0 -4px 0 0; }
+.weeknav { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; }
+.weeknav .iconbtn { font-size: 26px; line-height: 1; }
+.weeknav .iconbtn[disabled] { opacity: 0.35; }
+.weektitle { flex: 1; text-align: center; }
+.weektitle b { display: block; font-family: 'Archivo Black', sans-serif; font-weight: 400; color: var(--tan); text-transform: uppercase; font-size: 18px; }
+.weektitle span { font-size: 13px; color: var(--muted); }
+.center { text-align: center; }
+.days { display: grid; gap: 10px; margin: 8px 0 14px; }
+.day { padding: 10px 14px 12px; }
+.day.today { border-color: var(--slate); box-shadow: inset 0 0 0 1px var(--slate); }
+.dayhead { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.slottoggle { display: inline-flex; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; }
+.slottoggle button { border: 0; background: #fff; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+.slottoggle button.on { background: var(--slate); color: #fff; }
+.meal { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 4px 0 0; font-size: 18px; cursor: pointer; }
+.meal .placeholder { color: var(--muted); font-style: italic; font-size: 16px; }
+.btn.wide { width: 100%; justify-content: center; }
+.mealopts { display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.mopt { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border: 2px solid var(--border); border-radius: 14px; cursor: pointer; font-size: 15px; }
+.mopt img { width: 22px; height: 22px; }
+.mopt.on { border-color: var(--ink); }
+.mopt.free { background: #fff; font-style: italic; }

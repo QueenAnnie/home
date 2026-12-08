@@ -49,6 +49,10 @@
   var todos = load('todos', null);
   if (!todos || !Array.isArray(todos.lists)) todos = { lists: [{ id: 'todo', name: 'To Do', items: [] }] };
   var showDone = load('todoShowDone', false);
+  // meal plan: { days: { 'YYYY-MM-DD': { recipe: id } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'lunch' | 'supper' } }
+  var plan = load('plan', null);
+  if (!plan || typeof plan.days !== 'object') plan = { days: {}, sat: {} };
+  if (!plan.sat) plan.sat = {};
 
   // ---------- Helpers ----------
   function esc(s) {
@@ -117,6 +121,7 @@
         '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +
         '<a class="tile c-nommies" href="#/fast" id="fastTile"></a>' +
         '<a class="tile c-meals" href="#/todo"><div class="big-title">Doen</div><div class="script">' + todoLeftLabel() + '</div></a>' +
+        '<a class="tile wide c-stuff plantile" href="#/plan"><div class="big-title">Eet</div><div class="script">' + esc(planTileLabel()) + '</div></a>' +
         '<div class="tile wide soon">More things coming later…</div>' +
       '</div>';
     var tile = document.getElementById('fastTile');
@@ -352,7 +357,8 @@
     } else {
       html += '<div class="glist">' + order.map(function (k) {
         var r = RECIPES.filter(function (x) { return (x.title + (x.sub ? ' ' + x.sub : '')) === k; })[0];
-        return '<div class="card group c-' + (r ? r.cat : 'stuff') + '"><h3>' + esc(k) + '</h3><ul class="ticklist">' +
+        return '<div class="card group c-' + (r ? r.cat : 'stuff') + '"><div class="ghead"><h3>' + esc(k) + '</h3>' +
+          '<button class="del gdel" data-group="' + esc(k) + '" aria-label="Remove this meal’s items">×</button></div><ul class="ticklist">' +
           groups[k].map(function (g) {
             return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span><span class="txt">' + esc(g.text) + '</span><button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
           }).join('') + '</ul></div>';
@@ -375,6 +381,14 @@
     });
     var gl = app.querySelector('.glist');
     if (gl) gl.addEventListener('click', function (e) {
+      var gdel = e.target.closest('[data-group]');
+      if (gdel) {
+        var key = gdel.dataset.group, prev = grocery.slice();
+        grocery = grocery.filter(function (g) { return (g.recipe || 'Other') !== key; });
+        save('grocery', grocery); updateCartBadge(); viewList();
+        undoToast('“' + key + '” removed', function () { grocery = prev; save('grocery', grocery); updateCartBadge(); viewList(); });
+        return;
+      }
       var del = e.target.closest('[data-del]');
       if (del) {
         grocery = grocery.filter(function (g) { return g.id !== del.dataset.del; });
@@ -804,11 +818,198 @@
     });
   }
 
+  // ---------- Meal planner ----------
+  var WEEKDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parseYmd(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function mondayOf(d) {
+    var m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    return m;
+  }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  function recipeLabel(r) { return r.title + (r.sub ? ' ' + r.sub : ''); }
+  function mealName(m) {
+    if (!m) return '';
+    if (m.recipe && byId[m.recipe]) return recipeLabel(byId[m.recipe]);
+    return m.text || '';
+  }
+  function slotOf(date) {
+    var wd = (date.getDay() + 6) % 7; // 0 = Monday
+    if (wd === 6) return 'lunch';
+    if (wd === 5) return plan.sat[ymd(date)] || 'supper';
+    return 'supper';
+  }
+  function savePlan() { save('plan', plan); }
+  function prunePlan() {
+    var cutoff = ymd(addDays(mondayOf(new Date()), -28));
+    var changed = false;
+    Object.keys(plan.days).forEach(function (k) { if (k < cutoff) { delete plan.days[k]; changed = true; } });
+    Object.keys(plan.sat).forEach(function (k) { if (k < cutoff) { delete plan.sat[k]; changed = true; } });
+    if (changed) savePlan();
+  }
+  prunePlan();
+  function planTileLabel() {
+    var today = new Date(), m = plan.days[ymd(today)];
+    if (!m) return 'Meal Plan';
+    return (slotOf(today) === 'lunch' ? 'Lunch: ' : 'Tonight: ') + mealName(m);
+  }
+  function ingredientsOf(r) {
+    var items = [];
+    r.sections.forEach(function (s) { if (s.type === 'ing') s.items.forEach(function (t) { items.push(t); }); });
+    return items;
+  }
+  function addRecipeToGrocery(r) {
+    var label = recipeLabel(r), have = {}, n = 0;
+    grocery.forEach(function (g) { have[g.recipe + '|' + g.text] = 1; });
+    ingredientsOf(r).forEach(function (t) {
+      if (have[label + '|' + t]) return;
+      grocery.push({ id: uid(), text: t, recipe: label, done: false }); n++;
+    });
+    return n;
+  }
+  function removeRecipeFromGrocery(r) {
+    // Removes the meal's items that are not ticked yet. Ticked (already bought) items stay.
+    var label = recipeLabel(r), before = grocery.length;
+    grocery = grocery.filter(function (g) { return !(g.recipe === label && !g.done); });
+    return before - grocery.length;
+  }
+  function recipeOnGrocery(r) {
+    var label = recipeLabel(r);
+    return grocery.some(function (g) { return g.recipe === label; });
+  }
+
+  function viewPlan(weekKey) {
+    setTop('Eet', true, true);
+    var thisMon = mondayOf(new Date());
+    var minMon = addDays(thisMon, -28);
+    var mon = weekKey ? mondayOf(parseYmd(weekKey)) : thisMon;
+    if (mon < minMon) mon = minMon;
+    var todayKey = ymd(new Date());
+    var html = '<div class="weeknav">' +
+      '<button class="iconbtn" id="prevWeek" aria-label="Previous week"' + (mon <= minMon ? ' disabled' : '') + '>‹</button>' +
+      '<div class="weektitle"><b>' + (ymd(mon) === ymd(thisMon) ? 'This week' : ymd(mon) === ymd(addDays(thisMon, 7)) ? 'Next week' :
+        ymd(mon) === ymd(addDays(thisMon, -7)) ? 'Last week' : 'Week of') + '</b><span>' +
+        mon.getDate() + ' ' + MONTHS[mon.getMonth()] + ' – ' + addDays(mon, 6).getDate() + ' ' + MONTHS[addDays(mon, 6).getMonth()] + '</span></div>' +
+      '<button class="iconbtn" id="nextWeek" aria-label="Next week">›</button></div>' +
+      (ymd(mon) !== ymd(thisMon) ? '<div class="center"><button class="linkbtn" id="thisWeek">Back to this week</button></div>' : '') +
+      '<div class="days">';
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(mon, i), k = ymd(d), m = plan.days[k], slot = slotOf(d);
+      var r = m && m.recipe && byId[m.recipe];
+      html += '<div class="card day c-' + (r ? r.cat : 'meals') + (k === todayKey ? ' today' : '') + '" data-day="' + k + '">' +
+        '<div class="dayhead"><span class="dname">' + WEEKDAY[i] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (k === todayKey ? ' · Today' : '') + '</span>' +
+        (i === 5 ? '<span class="slottoggle"><button data-slot="lunch" class="' + (slot === 'lunch' ? 'on' : '') + '">Lunch</button>' +
+          '<button data-slot="supper" class="' + (slot === 'supper' ? 'on' : '') + '">Supper</button></span>' :
+          '<span class="slot">' + (slot === 'lunch' ? 'Lunch' : 'Supper') + '</span>') + '</div>' +
+        '<button class="meal" data-pick="' + k + '">' + (m ? esc(mealName(m)) : '<span class="placeholder">+ Choose a meal</span>') + '</button></div>';
+    }
+    html += '</div><button class="btn primary bigbtn wide" id="weekToList">Add this week to grocery list</button>' +
+      '<p class="hint">Free-text meals (like “Braai”) are skipped.</p>';
+    app.innerHTML = html;
+
+    document.getElementById('prevWeek').addEventListener('click', function () { location.hash = '#/plan/' + ymd(addDays(mon, -7)); });
+    document.getElementById('nextWeek').addEventListener('click', function () { location.hash = '#/plan/' + ymd(addDays(mon, 7)); });
+    var tw = document.getElementById('thisWeek');
+    if (tw) tw.addEventListener('click', function () { location.hash = '#/plan'; });
+    app.querySelector('.days').addEventListener('click', function (e) {
+      var sb = e.target.closest('[data-slot]');
+      if (sb) {
+        var key = sb.closest('[data-day]').dataset.day;
+        plan.sat[key] = sb.dataset.slot; savePlan(); viewPlan(ymd(mon)); return;
+      }
+      var pk = e.target.closest('[data-pick]');
+      if (pk) openMealPicker(pk.dataset.pick, function () { viewPlan(ymd(mon)); });
+    });
+    document.getElementById('weekToList').addEventListener('click', function () {
+      var meals = 0, items = 0, seen = {};
+      for (var i = 0; i < 7; i++) {
+        var m = plan.days[ymd(addDays(mon, i))];
+        if (m && m.recipe && byId[m.recipe] && !seen[m.recipe]) {
+          seen[m.recipe] = 1; meals++; items += addRecipeToGrocery(byId[m.recipe]);
+        }
+      }
+      save('grocery', grocery); updateCartBadge();
+      toast(meals ? 'Added ' + items + ' items from ' + meals + (meals === 1 ? ' meal' : ' meals') : 'No recipes planned this week');
+    });
+  }
+
+  function openMealPicker(dayKey, done) {
+    var cur = plan.days[dayKey];
+    var d = parseYmd(dayKey);
+    var bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Choose a meal">' +
+      '<h2>' + WEEKDAY[(d.getDay() + 6) % 7] + ' ' + (slotOf(d) === 'lunch' ? 'lunch' : 'supper') + '</h2>' +
+      '<p>Pick a recipe, or type anything (like “Braai” or “Eat out”).</p>' +
+      '<input class="search" id="mealQ" placeholder="Search or type a meal…" autocomplete="off" value="' + esc(cur && cur.text ? cur.text : '') + '">' +
+      '<div id="mealOpts" class="mealopts"></div>' +
+      '<div class="row">' + (cur ? '<button class="btn" id="mClear">Clear day</button>' : '') + '<button class="btn" id="mCancel">Cancel</button></div></div>';
+    document.body.appendChild(bg);
+    var q = bg.querySelector('#mealQ'), opts = bg.querySelector('#mealOpts');
+    var sorted = RECIPES.slice().sort(function (a, b) {
+      var ca = a.cat === 'meals' ? 0 : 1, cb = b.cat === 'meals' ? 0 : 1;
+      return ca - cb || recipeLabel(a).localeCompare(recipeLabel(b));
+    });
+    function paint() {
+      var v = q.value.trim(), nv = norm(v);
+      var list = sorted.filter(function (r) { return !nv || norm(recipeLabel(r)).indexOf(nv) > -1; });
+      opts.innerHTML = (v ? '<button class="mopt free" data-text="1">Use “' + esc(v) + '”</button>' : '') +
+        list.map(function (r) {
+          return '<button class="mopt c-' + r.cat + (cur && cur.recipe === r.id ? ' on' : '') + '" data-r="' + r.id + '">' +
+            '<img src="icons/' + r.method + '.png" alt="">' + esc(recipeLabel(r)) + '</button>';
+        }).join('');
+    }
+    paint();
+    q.addEventListener('input', paint);
+    function close() { bg.remove(); }
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    bg.querySelector('#mCancel').addEventListener('click', close);
+    var clr = bg.querySelector('#mClear');
+    if (clr) clr.addEventListener('click', function () { close(); setMeal(dayKey, null, done); });
+    opts.addEventListener('click', function (e) {
+      var b = e.target.closest('.mopt'); if (!b) return;
+      close();
+      if (b.dataset.r) setMeal(dayKey, { recipe: b.dataset.r }, done);
+      else setMeal(dayKey, { text: q.value.trim() }, done);
+    });
+    setTimeout(function () { if (!cur) q.focus(); }, 50);
+  }
+
+  function setMeal(dayKey, meal, done) {
+    var old = plan.days[dayKey];
+    var oldR = old && old.recipe && byId[old.recipe];
+    var newR = meal && meal.recipe && byId[meal.recipe];
+    if (meal) plan.days[dayKey] = meal; else delete plan.days[dayKey];
+    savePlan(); done();
+    if (!oldR || (newR && newR.id === oldR.id) || !recipeOnGrocery(oldR)) return;
+    // Is the old recipe still planned on another day? Then keep its groceries.
+    var stillPlanned = Object.keys(plan.days).some(function (k) { return plan.days[k].recipe === oldR.id; });
+    if (stillPlanned) return;
+    toastEl.classList.remove('show');
+    var bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Update grocery list">' +
+      '<h2>Update grocery list?</h2>' +
+      '<p>' + esc(recipeLabel(oldR)) + ' is on your grocery list. Remove its items' +
+      (newR ? ' and add ' + esc(recipeLabel(newR)) + ' instead' : '') + '? Items you already ticked as bought stay.</p>' +
+      '<div class="row"><button class="btn" id="uNo">Not now</button><button class="btn primary" id="uYes">Update list</button></div></div>';
+    document.body.appendChild(bg);
+    function close() { bg.remove(); }
+    bg.querySelector('#uNo').addEventListener('click', close);
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    bg.querySelector('#uYes').addEventListener('click', function () {
+      var removed = removeRecipeFromGrocery(oldR), added = newR ? addRecipeToGrocery(newR) : 0;
+      save('grocery', grocery); updateCartBadge(); close();
+      toast('Removed ' + removed + ', added ' + added + ' items');
+    });
+  }
+
   // ---------- Settings: backup & restore ----------
   function backupData() {
     return {
       app: 'remmers', version: 1, exported: new Date().toISOString(),
-      notes: notes, grocery: grocery, fasting: fasting, todos: todos
+      notes: notes, grocery: grocery, fasting: fasting, todos: todos, plan: plan
     };
   }
   function backupFileName() {
@@ -881,9 +1082,22 @@
         });
         saveTodos();
       }
+      var pAdded = 0;
+      if (data.plan && data.plan.days && typeof data.plan.days === 'object') {
+        Object.keys(data.plan.days).forEach(function (k) {
+          var m = data.plan.days[k];
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || plan.days[k] || !m) return;
+          if (typeof m.recipe === 'string' && byId[m.recipe]) plan.days[k] = { recipe: m.recipe };
+          else if (typeof m.text === 'string' && m.text.trim()) plan.days[k] = { text: m.text };
+          else return;
+          pAdded++;
+          if (data.plan.sat && (data.plan.sat[k] === 'lunch' || data.plan.sat[k] === 'supper')) plan.sat[k] = data.plan.sat[k];
+        });
+        prunePlan(); savePlan();
+      }
       save('notes', notes); save('grocery', grocery); updateCartBadge();
       viewSettings();
-      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ', ' + g + (g === 1 ? ' grocery item' : ' grocery items') + ', ' + f + (f === 1 ? ' fast' : ' fasts') + ' and ' + tAdded + (tAdded === 1 ? ' to-do' : ' to-dos'));
+      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ', ' + g + (g === 1 ? ' grocery item' : ' grocery items') + ', ' + f + (f === 1 ? ' fast' : ' fasts') + ', ' + tAdded + (tAdded === 1 ? ' to-do' : ' to-dos') + ' and ' + pAdded + (pAdded === 1 ? ' planned meal' : ' planned meals'));
     };
     reader.onerror = function () { toast('Could not read that file'); };
     reader.readAsText(file);
@@ -896,11 +1110,11 @@
     app.innerHTML =
       '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + ' · ' + nFast + (nFast === 1 ? ' fast' : ' fasts') + ' · ' + nTodo + ' to-dos</div>' +
       '<div class="card panel c-meals"><h3>Backup</h3>' +
-        '<p>Saves your recipe notes, grocery list, fasting history and to-do lists as a small file in your Downloads.</p>' +
+        '<p>Saves your recipe notes, grocery list, fasting history, to-do lists and meal plan as a small file in your Downloads.</p>' +
         '<button class="btn primary" id="backupBtn">Make a backup</button>' +
         '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p></div>' +
       '<div class="card panel c-stuff"><h3>Restore</h3>' +
-        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts and to-dos are added. Nothing else is deleted.</p>' +
+        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts, to-dos and planned meals are added. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
         '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>';
     document.getElementById('backupBtn').addEventListener('click', doBackup);
@@ -925,6 +1139,7 @@
     else if (parts[0] === 'fast') viewFast();
     else if (parts[0] === 'todo' && parts[1]) viewTodo(decodeURIComponent(parts[1]));
     else if (parts[0] === 'todo') viewTodoLists();
+    else if (parts[0] === 'plan') viewPlan(parts[1] || null);
     else viewHub();
     window.scrollTo(0, 0);
   }
