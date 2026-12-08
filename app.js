@@ -360,6 +360,11 @@
     }
     app.innerHTML = html;
 
+    onMultiPaste(document.getElementById('newItem'), function (items) {
+      items.forEach(function (t) { grocery.push({ id: uid(), text: t, recipe: 'Other', done: false }); });
+      save('grocery', grocery); updateCartBadge(); viewList();
+      toast(items.length + ' items added');
+    });
     document.getElementById('addForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var inp = document.getElementById('newItem'), t = inp.value.trim();
@@ -641,6 +646,30 @@
     });
   }
 
+  // Turn pasted multi-line text (e.g. a list copied from WhatsApp) into separate items.
+  function splitPasted(text) {
+    var lines = String(text).replace(/\r/g, '').split('\n');
+    // Skip a header line like "🛒 Grocery list" or "✅ Huis" followed by a blank line
+    if (lines.length > 2 && /^\s*(🛒|✅)/.test(lines[0]) && !lines[1].trim()) lines = lines.slice(2);
+    return lines.map(function (l) {
+      l = l.trim();
+      if (/^\*[^*]+\*$/.test(l)) return '';               // a *bold* line on its own is a heading
+      l = l.replace(/^(?:[-*•·◦▪▫‣⁃–—>]|\[[ xX✓]?\]|[☐☑☒✅✔✓□■▢⬜]|\d{1,3}[.)]|\(\d{1,3}\))\s*/, '');
+      l = l.replace(/^[*_~]+(.*?)[*_~]+$/, '$1').trim();   // WhatsApp *bold* / _italic_
+      return l;
+    }).filter(function (l) { return l.length > 0; });
+  }
+  function onMultiPaste(input, addMany) {
+    input.addEventListener('paste', function (e) {
+      var t = (e.clipboardData || window.clipboardData);
+      t = t && t.getData('text');
+      if (!t || !/\n/.test(t.trim())) return;   // single line: normal paste
+      e.preventDefault();
+      var items = splitPasted(t);
+      if (items.length) addMany(items);
+    });
+  }
+
   // ---------- To Do lists ----------
   function saveTodos() { save('todos', todos); }
   function todoLeft(list) {
@@ -711,6 +740,11 @@
       '</div>';
     app.innerHTML = html;
 
+    onMultiPaste(document.getElementById('itemText'), function (items) {
+      items.forEach(function (t) { l.items.push({ id: uid(), text: t, done: false }); });
+      saveTodos(); viewTodo(id);
+      toast(items.length + ' items added');
+    });
     document.getElementById('addItem').addEventListener('submit', function (e) {
       e.preventDefault();
       var t = document.getElementById('itemText').value.trim(); if (!t) return;
