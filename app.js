@@ -41,6 +41,10 @@
   var grocery = load('grocery', []); // [{id, text, recipe, done}]
   var keepAwake = load('keepAwake', true);
   var notes = load('notes', {}); // { recipeId: "text" }
+  // fasting: { plan: hours, active: {start: ms, goal: hours} | null, history: [{start, end, goal}] }
+  var fasting = load('fasting', { plan: 16, active: null, history: [] });
+  if (!Array.isArray(fasting.history)) fasting.history = [];
+  var tickTimer = null;
 
   // ---------- Helpers ----------
   function esc(s) {
@@ -107,8 +111,21 @@
       '<div class="tiles">' +
         '<a class="tile c-meals" href="#/recipes"><div class="big-title">Kook</div><div class="script">Recipes</div></a>' +
         '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +
-        '<div class="tile wide soon">More things coming later…</div>' +
+        '<a class="tile c-nommies" href="#/fast" id="fastTile"></a>' +
+        '<div class="tile soon">More things coming later…</div>' +
       '</div>';
+    var tile = document.getElementById('fastTile');
+    function paintTile() {
+      if (!fasting.active) {
+        tile.innerHTML = '<div class="big-title">Vas</div><div class="script">Fasting</div>';
+        return;
+      }
+      var el = Date.now() - fasting.active.start, goal = fasting.active.goal * HOUR;
+      tile.innerHTML = '<div class="mini-ring">' + ringSvg(el / goal, 64, 12) +
+        '<span>' + fmtHM(el) + '</span></div><div class="script small">Fasting</div>';
+    }
+    paintTile();
+    startTick(paintTile);
   }
 
   function matches(r) {
@@ -402,11 +419,228 @@
     });
   }
 
+  // ---------- Fasting ----------
+  var HOUR = 3600000;
+  var PLANS = [
+    { h: 13, label: '13:11' }, { h: 16, label: '16:8' }, { h: 18, label: '18:6' },
+    { h: 20, label: '20:4' }, { h: 24, label: '24h' }
+  ];
+  function planLabel(h) {
+    for (var i = 0; i < PLANS.length; i++) if (PLANS[i].h === h) return PLANS[i].label;
+    var m = Math.round(h * 60);
+    return Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + pad2(m % 60) + 'm' : '');
+  }
+  function fromLocalInput(v) { var t = v ? new Date(v).getTime() : NaN; return isNaN(t) ? null : t; }
+  function startTick(fn) {
+    stopTick();
+    tickTimer = setInterval(fn, 1000);
+  }
+  function stopTick() { if (tickTimer) { clearInterval(tickTimer); tickTimer = null; } }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtHM(ms) {
+    ms = Math.max(0, ms);
+    var m = Math.floor(ms / 60000);
+    return Math.floor(m / 60) + ':' + pad2(m % 60);
+  }
+  function fmtHMS(ms) {
+    ms = Math.max(0, ms);
+    var s = Math.floor(ms / 1000);
+    return Math.floor(s / 3600) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60);
+  }
+  function fmtDur(ms) {
+    var m = Math.round(Math.max(0, ms) / 60000), h = Math.floor(m / 60);
+    return h + 'h ' + pad2(m % 60) + 'm';
+  }
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmtTime(ms) { var d = new Date(ms); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function fmtWhen(ms) {
+    var d = new Date(ms), today = new Date(), y = new Date(Date.now() - 86400000);
+    var day = d.toDateString() === today.toDateString() ? 'Today' :
+      d.toDateString() === y.toDateString() ? 'Yesterday' :
+      DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    return day + ' ' + fmtTime(ms);
+  }
+  function toLocalInput(ms) {
+    var d = new Date(ms);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function ringSvg(frac, size, stroke) {
+    var r = (size - stroke) / 2, c = 2 * Math.PI * r;
+    var f = Math.max(0, Math.min(1, frac || 0));
+    var done = frac >= 1;
+    return '<svg class="ring" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '">' +
+      '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="rgba(0,0,0,0.09)" stroke-width="' + stroke + '"/>' +
+      '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (done ? 'var(--teal)' : 'var(--slate)') + '" stroke-width="' + stroke + '"' +
+      ' stroke-linecap="' + (f > 0.94 ? 'butt' : 'round') + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(2) + '"' +
+      ' transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
+  }
+  function saveFasting() { save('fasting', fasting); }
+  function fastStats() {
+    var h = fasting.history.slice().sort(function (a, b) { return b.end - a.end; });
+    var recent = h.slice(0, 7);
+    var avg = recent.length ? recent.reduce(function (t, x) { return t + (x.end - x.start); }, 0) / recent.length : 0;
+    var met = {};
+    h.forEach(function (x) { if (x.end - x.start >= x.goal * HOUR) met[new Date(x.end).toDateString()] = 1; });
+    var streak = 0, d = new Date();
+    if (!met[d.toDateString()]) d.setDate(d.getDate() - 1);
+    while (met[d.toDateString()]) { streak++; d.setDate(d.getDate() - 1); }
+    var reached = h.filter(function (x) { return x.end - x.start >= x.goal * HOUR; }).length;
+    return { list: h, avg: avg, nAvg: recent.length, streak: streak, reached: reached };
+  }
+
+  function viewFast() {
+    releaseWake();
+    setTop('Vas', true, true);
+    var a = fasting.active;
+    var st = fastStats();
+    var html = '<div class="card panel c-nommies fastcard">';
+    if (!a) {
+      html += '<h3>Choose your plan</h3><p>Hours fasting : hours eating</p>' +
+        '<div class="plans">' + PLANS.map(function (p) {
+          return '<button class="pill' + (fasting.plan === p.h ? ' on' : '') + '" data-plan="' + p.h + '">' + p.label + '</button>';
+        }).join('') + '</div>' +
+        '<div class="bigring">' + ringSvg(0, 200, 28) + '<div class="ringtxt"><b>0:00:00</b><span>Goal ' + fasting.plan + 'h</span></div></div>' +
+        '<button class="btn primary bigbtn" id="startFast">Start fast</button>';
+    } else {
+      var goalEnd = a.start + a.goal * HOUR;
+      html += '<h3>' + planLabel(a.goal) + ' fast</h3>' +
+        '<div class="bigring" id="bigRing"></div>' +
+        '<div class="fastmeta">' +
+          '<button id="editStartBtn"><span>Started ✎</span><b>' + fmtWhen(a.start) + '</b></button>' +
+          '<button id="editGoalBtn"><span>Goal ✎</span><b>' + fmtWhen(goalEnd) + '</b></button>' +
+        '</div>' +
+        '<div class="editstart" id="editRow" hidden><label id="editLabel"></label><input type="datetime-local" id="timeInput">' +
+        '<button class="btn" id="saveTime">Save</button></div>' +
+        '<button class="btn primary bigbtn" id="stopFast">End fast</button>' +
+        '<div class="fastlinks"><span></span><button class="linkbtn" id="cancelFast">Cancel without saving</button></div>';
+    }
+    html += '</div>';
+
+    html += '<div class="card panel c-meals"><h3>History</h3>';
+    if (!st.list.length) {
+      html += '<p>Your finished fasts will show here.</p>';
+    } else {
+      html += '<div class="fstats">' +
+        '<div><b>' + st.streak + '</b><span>day streak</span></div>' +
+        '<div><b>' + fmtDur(st.avg) + '</b><span>average (last ' + st.nAvg + ')</span></div>' +
+        '<div><b>' + st.reached + '/' + st.list.length + '</b><span>goals reached</span></div>' +
+        '</div><ul class="flog">' + st.list.slice(0, 30).map(function (x) {
+          var dur = x.end - x.start, ok = dur >= x.goal * HOUR;
+          return '<li><div class="frow"><span class="fok' + (ok ? ' yes' : '') + '">' + (ok ? '✓' : '') + '</span>' +
+            '<button class="fwhen" data-edit="' + x.start + '">' + fmtWhen(x.start) + ' ✎<small>' + planLabel(x.goal) + ' · ended ' + fmtWhen(x.end) + '</small></button>' +
+            '<b>' + fmtDur(dur) + '</b><button class="del" data-start="' + x.start + '" aria-label="Delete">×</button></div>' +
+            '<div class="hedit" hidden><label>Started<input type="datetime-local" class="hs" value="' + toLocalInput(x.start) + '"></label>' +
+            '<label>Ended<input type="datetime-local" class="he" value="' + toLocalInput(x.end) + '"></label>' +
+            '<button class="btn" data-save="' + x.start + '">Save</button></div></li>';
+        }).join('') + '</ul>';
+    }
+    html += '</div>';
+    app.innerHTML = html;
+
+    if (!a) {
+      app.querySelector('.plans').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-plan]'); if (!b) return;
+        fasting.plan = +b.dataset.plan; saveFasting(); viewFast();
+      });
+      document.getElementById('startFast').addEventListener('click', function () {
+        fasting.active = { start: Date.now(), goal: fasting.plan }; saveFasting(); viewFast();
+        toast('Fast started. You can close the app.');
+      });
+      stopTick();
+    } else {
+      var ringEl = document.getElementById('bigRing');
+      var paint = function () {
+        var el = Date.now() - a.start, goal = a.goal * HOUR, left = goal - el;
+        ringEl.innerHTML = ringSvg(el / goal, 200, 28) + '<div class="ringtxt"><b>' + fmtHMS(el) + '</b><span>' +
+          (left > 0 ? fmtHM(left) + ' to go' : 'Goal reached! +' + fmtHM(-left)) + '</span></div>';
+      };
+      paint(); startTick(paint);
+      document.getElementById('stopFast').addEventListener('click', function () {
+        var end = Date.now();
+        if (end - a.start >= 60000) fasting.history.push({ start: a.start, end: end, goal: a.goal });
+        fasting.active = null; saveFasting();
+        toast(end - a.start >= a.goal * HOUR ? 'Well done! Fast saved.' : 'Fast saved.');
+        viewFast();
+      });
+      document.getElementById('cancelFast').addEventListener('click', function () {
+        var prev = fasting.active;
+        fasting.active = null; saveFasting(); viewFast();
+        toastEl.innerHTML = 'Fast cancelled · <u id="undo" style="cursor:pointer">Undo</u>';
+        toastEl.style.pointerEvents = 'auto'; toastEl.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () { toastEl.classList.remove('show'); toastEl.style.pointerEvents = ''; }, 5000);
+        document.getElementById('undo').addEventListener('click', function () {
+          fasting.active = prev; saveFasting(); viewFast();
+          toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
+        });
+      });
+      var editing = null, row = document.getElementById('editRow'), inp = document.getElementById('timeInput');
+      var openEdit = function (which) {
+        if (editing === which && !row.hidden) { row.hidden = true; editing = null; return; }
+        editing = which; row.hidden = false;
+        document.getElementById('editLabel').textContent = which === 'start' ? 'Started at' : 'Goal at';
+        inp.value = toLocalInput(which === 'start' ? a.start : a.start + a.goal * HOUR);
+        inp.removeAttribute('max');
+        if (which === 'start') inp.max = toLocalInput(Date.now());
+      };
+      document.getElementById('editStartBtn').addEventListener('click', function () { openEdit('start'); });
+      document.getElementById('editGoalBtn').addEventListener('click', function () { openEdit('goal'); });
+      document.getElementById('saveTime').addEventListener('click', function () {
+        var t = fromLocalInput(inp.value);
+        if (t === null) { toast('Pick a date and time'); return; }
+        if (editing === 'start') {
+          if (t > Date.now()) { toast('Start time can’t be in the future'); return; }
+          var goalEnd = a.start + a.goal * HOUR;
+          if (goalEnd - t < 60000) { toast('Start must be before the goal time'); return; }
+          fasting.active.goal = Math.round((goalEnd - t) / 60000) / 60;
+          fasting.active.start = t;
+          toast('Start time updated');
+        } else {
+          if (t - a.start < 60000) { toast('Goal must be after the start time'); return; }
+          fasting.active.goal = Math.round((t - a.start) / 60000) / 60;
+          toast('Goal time updated');
+        }
+        saveFasting(); viewFast();
+      });
+    }
+    var log = app.querySelector('.flog');
+    if (log) log.addEventListener('click', function (e) {
+      var ed = e.target.closest('[data-edit]');
+      if (ed) { var box = ed.closest('li').querySelector('.hedit'); box.hidden = !box.hidden; return; }
+      var sv = e.target.closest('[data-save]');
+      if (sv) {
+        var li = sv.closest('li');
+        var ns = fromLocalInput(li.querySelector('.hs').value), ne = fromLocalInput(li.querySelector('.he').value);
+        if (ns === null || ne === null) { toast('Pick both dates and times'); return; }
+        if (ne - ns < 60000) { toast('End must be after the start'); return; }
+        if (ne > Date.now()) { toast('End time can’t be in the future'); return; }
+        var key = +sv.dataset.save;
+        fasting.history.forEach(function (x) { if (x.start === key) { x.start = ns; x.end = ne; } });
+        saveFasting(); viewFast(); toast('Fast updated');
+        return;
+      }
+      var b = e.target.closest('[data-start]'); if (!b) return;
+      var s0 = +b.dataset.start;
+      var removed = fasting.history.filter(function (x) { return x.start === s0; });
+      fasting.history = fasting.history.filter(function (x) { return x.start !== s0; });
+      saveFasting(); viewFast();
+      toastEl.innerHTML = 'Fast deleted · <u id="undo" style="cursor:pointer">Undo</u>';
+      toastEl.style.pointerEvents = 'auto'; toastEl.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(function () { toastEl.classList.remove('show'); toastEl.style.pointerEvents = ''; }, 5000);
+      document.getElementById('undo').addEventListener('click', function () {
+        fasting.history = fasting.history.concat(removed); saveFasting(); viewFast();
+        toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
+      });
+    });
+  }
+
   // ---------- Settings: backup & restore ----------
   function backupData() {
     return {
       app: 'remmers', version: 1, exported: new Date().toISOString(),
-      notes: notes, grocery: grocery
+      notes: notes, grocery: grocery, fasting: fasting
     };
   }
   function backupFileName() {
@@ -449,9 +683,23 @@
         have[key] = 1; g++;
         grocery.push({ id: uid(), text: x.text, recipe: x.recipe || 'Other', done: !!x.done });
       });
+      var f = 0, bf = data.fasting;
+      if (bf && typeof bf === 'object') {
+        var seen = {};
+        fasting.history.forEach(function (x) { seen[x.start] = 1; });
+        (Array.isArray(bf.history) ? bf.history : []).forEach(function (x) {
+          if (!x || typeof x.start !== 'number' || typeof x.end !== 'number' || typeof x.goal !== 'number' || seen[x.start]) return;
+          seen[x.start] = 1; f++;
+          fasting.history.push({ start: x.start, end: x.end, goal: x.goal });
+        });
+        if (!fasting.active && bf.active && typeof bf.active.start === 'number' && typeof bf.active.goal === 'number') {
+          fasting.active = { start: bf.active.start, goal: bf.active.goal };
+        }
+        saveFasting();
+      }
       save('notes', notes); save('grocery', grocery); updateCartBadge();
       viewSettings();
-      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ' and ' + g + (g === 1 ? ' grocery item' : ' grocery items'));
+      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ', ' + g + (g === 1 ? ' grocery item' : ' grocery items') + ' and ' + f + (f === 1 ? ' fast' : ' fasts'));
     };
     reader.onerror = function () { toast('Could not read that file'); };
     reader.readAsText(file);
@@ -460,15 +708,15 @@
     releaseWake();
     setTop('Settings', true, true, false);
     var nNotes = Object.keys(notes).length;
-    var nGroc = grocery.length;
+    var nGroc = grocery.length, nFast = fasting.history.length;
     app.innerHTML =
-      '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + '</div>' +
+      '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + ' · ' + nFast + (nFast === 1 ? ' fast' : ' fasts') + '</div>' +
       '<div class="card panel c-meals"><h3>Backup</h3>' +
-        '<p>Saves your recipe notes and grocery list as a small file in your Downloads.</p>' +
+        '<p>Saves your recipe notes, grocery list and fasting history as a small file in your Downloads.</p>' +
         '<button class="btn primary" id="backupBtn">Make a backup</button>' +
         '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p></div>' +
       '<div class="card panel c-stuff"><h3>Restore</h3>' +
-        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items are added to your list. Nothing else is deleted.</p>' +
+        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items and fasts are added. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
         '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>';
     document.getElementById('backupBtn').addEventListener('click', doBackup);
@@ -484,11 +732,13 @@
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
+    stopTick();
     if (parts[0] !== 'r') releaseWake();
     if (parts[0] === 'recipes') viewRecipes();
     else if (parts[0] === 'r' && parts[1]) viewRecipe(decodeURIComponent(parts[1]));
     else if (parts[0] === 'list') viewList();
     else if (parts[0] === 'settings') viewSettings();
+    else if (parts[0] === 'fast') viewFast();
     else viewHub();
     window.scrollTo(0, 0);
   }
