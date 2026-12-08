@@ -367,7 +367,8 @@
       });
       html += '<div class="glist"><div class="card group c-stuff"><ul class="ticklist">' + all.map(function (g) {
         return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span>' +
-          '<span class="txt">' + esc(g.text) + ' <small class="from">· ' + esc(g.recipe || 'Other') + '</small></span>' +
+          '<span class="txt">' + esc(g.text) + (g.todo ? ' <span class="shopmark">📋</span>' : '') + ' <small class="from">· ' + esc(g.recipe || 'Other') + '</small></span>' +
+          '<button class="listbtn" data-tolist="' + g.id + '" aria-label="Send to a to-do list">' + LIST_SVG + '</button>' +
           '<button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
       }).join('') + '</ul></div></div>';
     } else {
@@ -378,7 +379,9 @@
           (times > 1 ? ' <span class="times">×' + times + '</span>' : '') + '</h3>' +
           '<button class="del gdel" data-group="' + esc(k) + '" aria-label="Remove this meal’s items">×</button></div><ul class="ticklist">' +
           groups[k].map(function (g) {
-            return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span><span class="txt">' + esc(g.text) + '</span><button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
+            return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span><span class="txt">' + esc(g.text) + (g.todo ? ' <span class="shopmark">📋</span>' : '') + '</span>' +
+              '<button class="listbtn" data-tolist="' + g.id + '" aria-label="Send to a to-do list">' + LIST_SVG + '</button>' +
+              '<button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
           }).join('') + '</ul></div>';
       }).join('') + '</div>';
     }
@@ -404,6 +407,12 @@
     });
     var gl = app.querySelector('.glist');
     if (gl) gl.addEventListener('click', function (e) {
+      var tl = e.target.closest('[data-tolist]');
+      if (tl) {
+        var gi = grocery.filter(function (x) { return x.id === tl.dataset.tolist; })[0];
+        if (gi) openToListMenu(gi, viewList);
+        return;
+      }
       var gdel = e.target.closest('[data-group]');
       if (gdel) {
         var key = gdel.dataset.group, prev = grocery.slice();
@@ -731,6 +740,117 @@
     return '✅ ' + l.name + '\n\n' + open.map(function (i) { return '• ' + i.text; }).join('\n');
   }
 
+  var CART_SVG = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.4" fill="currentColor"/><circle cx="17" cy="19.5" r="1.4" fill="currentColor"/></svg>';
+
+  // Copy or move a to-do item to the grocery list, under "From <list name>".
+  function openShopMenu(l, it, done) {
+    var bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Send to grocery list">' +
+      '<h2>' + esc(it.text) + '</h2><p>Send to your grocery list:</p>' +
+      '<div class="shopopts">' +
+        '<button class="btn" id="shCopy"><b>Copy to shopping</b><small>Stays on “' + esc(l.name) + '” with a 🛒 mark, so you can still pack it.</small></button>' +
+        '<button class="btn" id="shMove"><b>Move to shopping</b><small>Taken off “' + esc(l.name) + '”, so you can buy it later.</small></button>' +
+      '</div><div class="row"><button class="btn" id="shCancel">Cancel</button></div></div>';
+    document.body.appendChild(bg);
+    function close() { bg.remove(); }
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    bg.querySelector('#shCancel').addEventListener('click', close);
+    var group = 'From ' + l.name;
+    function addToGrocery() {
+      var exists = grocery.some(function (g) { return !g.done && g.recipe === group && g.text === it.text; });
+      if (exists) return null;
+      var g = { id: uid(), text: it.text, recipe: group, done: false };
+      grocery.push(g); save('grocery', grocery); updateCartBadge();
+      return g;
+    }
+    function removeGrocery(g) {
+      if (!g) return;
+      grocery = grocery.filter(function (x) { return x.id !== g.id; }); save('grocery', grocery); updateCartBadge();
+    }
+    bg.querySelector('#shCopy').addEventListener('click', function () {
+      close();
+      var hadMark = !!it.shop, g = addToGrocery();
+      it.shop = true; saveTodos(); done();
+      undoToast(g ? 'Copied to grocery list' : 'Already on grocery list', function () {
+        removeGrocery(g); it.shop = hadMark; saveTodos(); done();
+      });
+    });
+    bg.querySelector('#shMove').addEventListener('click', function () {
+      close();
+      var idx = l.items.indexOf(it), g = addToGrocery();
+      if (idx > -1) l.items.splice(idx, 1);
+      saveTodos(); done();
+      undoToast('Moved to grocery list', function () {
+        removeGrocery(g); if (idx > -1) l.items.splice(idx, 0, it); saveTodos(); done();
+      });
+    });
+  }
+
+  var LIST_SVG = '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  // Copy or move a grocery item to a To Do list of your choice.
+  function openToListMenu(g, done) {
+    var bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    var lastList = load('lastToList', null);
+    var chosen = findList(lastList) ? lastList : (todos.lists[0] && todos.lists[0].id);
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Send to a to-do list">' +
+      '<h2>' + esc(g.text) + '</h2><p>Which list?</p>' +
+      '<div class="pickl" id="pickL">' + todos.lists.map(function (l) {
+        return '<button class="pill' + (l.id === chosen ? ' on' : '') + '" data-l="' + esc(l.id) + '">' + esc(l.name) + '</button>';
+      }).join('') + '<button class="pill" data-new="1">+ New list</button></div>' +
+      '<div class="editstart" id="newLRow" hidden><input id="newLName" placeholder="New list name…"></div>' +
+      '<div class="shopopts">' +
+        '<button class="btn" id="tlCopy"><b>Copy to list</b><small>Stays on the grocery list with a 📋 mark.</small></button>' +
+        '<button class="btn" id="tlMove"><b>Move to list</b><small>Taken off the grocery list.</small></button>' +
+      '</div><div class="row"><button class="btn" id="tlCancel">Cancel</button></div></div>';
+    document.body.appendChild(bg);
+    var newMode = !chosen;
+    if (newMode) { bg.querySelector('#newLRow').hidden = false; bg.querySelector('[data-new]').classList.add('on'); }
+    function close() { bg.remove(); }
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    bg.querySelector('#tlCancel').addEventListener('click', close);
+    bg.querySelector('#pickL').addEventListener('click', function (e) {
+      var b = e.target.closest('.pill'); if (!b) return;
+      bg.querySelectorAll('#pickL .pill').forEach(function (x) { x.classList.toggle('on', x === b); });
+      newMode = !!b.dataset.new; chosen = b.dataset.l || null;
+      bg.querySelector('#newLRow').hidden = !newMode;
+      if (newMode) bg.querySelector('#newLName').focus();
+    });
+    function target() {
+      if (!newMode) return { list: findList(chosen), created: false };
+      var name = bg.querySelector('#newLName').value.trim();
+      if (!name) { toast('Type a name for the new list'); return null; }
+      var l = { id: uid(), name: name, items: [] };
+      todos.lists.push(l);
+      return { list: l, created: true };
+    }
+    function go(move) {
+      var t = target(); if (!t || !t.list) return;
+      close();
+      var l = t.list;
+      save('lastToList', l.id);
+      var it = l.items.filter(function (x) { return !x.done && x.text === g.text; })[0];
+      var added = null;
+      if (!it) { added = { id: uid(), text: g.text, done: false }; l.items.push(added); }
+      saveTodos();
+      var gIdx = grocery.indexOf(g), hadMark = !!g.todo;
+      if (move) { if (gIdx > -1) grocery.splice(gIdx, 1); }
+      else g.todo = true;
+      save('grocery', grocery); updateCartBadge(); done();
+      undoToast((move ? 'Moved to “' : 'Copied to “') + l.name + '”', function () {
+        if (added) l.items = l.items.filter(function (x) { return x !== added; });
+        if (t.created) todos.lists = todos.lists.filter(function (x) { return x !== l; });
+        saveTodos();
+        if (move) { if (gIdx > -1) grocery.splice(gIdx, 0, g); } else g.todo = hadMark;
+        save('grocery', grocery); updateCartBadge(); done();
+      });
+    }
+    bg.querySelector('#tlCopy').addEventListener('click', function () { go(false); });
+    bg.querySelector('#tlMove').addEventListener('click', function () { go(true); });
+  }
+
   function viewTodoLists() {
     setTop('Doen', true, true);
     var html = '<div class="tlists">' + todos.lists.map(function (l) {
@@ -758,7 +878,9 @@
     var done = l.items.filter(function (i) { return i.done; });
     function itemHtml(i) {
       return '<li data-id="' + i.id + '" class="' + (i.done ? 'done' : '') + '"><span class="tick">' + (i.done ? '✓' : '') + '</span>' +
-        '<span class="txt">' + esc(i.text) + '</span><button class="del" data-del="' + i.id + '" aria-label="Remove">×</button></li>';
+        '<span class="txt">' + esc(i.text) + (i.shop ? ' <span class="shopmark" title="On the grocery list">🛒</span>' : '') + '</span>' +
+        '<button class="shopbtn" data-shop="' + i.id + '" aria-label="Send to grocery list">' + CART_SVG + '</button>' +
+        '<button class="del" data-del="' + i.id + '" aria-label="Remove">×</button></li>';
     }
     var html = '<div class="card panel c-meals todocard">' +
       '<div class="thead"><h2 class="ttitle" id="ttitle">' + esc(l.name) + '</h2><button class="linkbtn" id="renameBtn">Rename</button></div>' +
@@ -789,6 +911,12 @@
       document.getElementById('itemText').focus();
     });
     app.querySelector('.todocard').addEventListener('click', function (e) {
+      var sb = e.target.closest('[data-shop]');
+      if (sb) {
+        var it0 = l.items.filter(function (x) { return x.id === sb.dataset.shop; })[0];
+        if (it0) openShopMenu(l, it0, function () { viewTodo(id); });
+        return;
+      }
       var del = e.target.closest('[data-del]');
       if (del) {
         var idx = -1;
