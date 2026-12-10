@@ -252,20 +252,25 @@
     });
     document.getElementById('addList').addEventListener('click', function () { openAddSheet(r); });
 
+    wireWakeBtn();
+  }
+
+  // Keep-screen-on button: used on recipes, the grocery list and To Do lists.
+  var WAKE_BTN = wakeSupported ? '<button class="btn" id="wakeBtn"></button>' : '';
+  function wireWakeBtn() {
     var wakeBtn = document.getElementById('wakeBtn');
-    if (wakeBtn) {
-      var paint = function () {
-        wakeBtn.classList.toggle('on', keepAwake);
-        wakeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
-          (keepAwake ? 'Screen stays on' : 'Keep screen on');
-      };
-      paint();
-      wakeBtn.addEventListener('click', function () {
-        keepAwake = !keepAwake; save('keepAwake', keepAwake); paint();
-        if (keepAwake) { wakeWanted = true; requestWake(); } else releaseWake();
-      });
-      if (keepAwake) { wakeWanted = true; requestWake(); }
-    }
+    if (!wakeBtn) return;
+    var paint = function () {
+      wakeBtn.classList.toggle('on', keepAwake);
+      wakeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+        (keepAwake ? 'Screen stays on' : 'Keep screen on');
+    };
+    paint();
+    wakeBtn.addEventListener('click', function () {
+      keepAwake = !keepAwake; save('keepAwake', keepAwake); paint();
+      if (keepAwake) { wakeWanted = true; requestWake(); } else releaseWake();
+    });
+    if (keepAwake) { wakeWanted = true; if (!wakeLock) requestWake(); }
   }
 
   function openAddSheet(r) {
@@ -338,7 +343,6 @@
   }
 
   function viewList() {
-    releaseWake();
     setTop('Lys', true, false);
     var groups = {}, order = [];
     grocery.forEach(function (g) {
@@ -355,6 +359,7 @@
         '<button class="btn" id="copyBtn">Copy</button>' +
         '<button class="btn" id="clearDone">Clear ticked</button>' +
         '<button class="btn" id="clearAll">Clear all</button>' +
+        WAKE_BTN +
       '</div>';
     if (grocery.length) html += '<div class="viewtoggle"><span class="slottoggle">' +
       '<button data-view="0" class="' + (groceryCombined ? '' : 'on') + '">By meal</button>' +
@@ -386,6 +391,7 @@
       }).join('') + '</div>';
     }
     app.innerHTML = html;
+    wireWakeBtn();
 
     onMultiPaste(document.getElementById('newItem'), function (items) {
       items.forEach(function (t) { grocery.push({ id: uid(), text: t, recipe: 'Other', done: false }); });
@@ -896,8 +902,10 @@
         '<button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>Send on WhatsApp</button>' +
         '<button class="btn" id="copyBtn">Copy</button>' +
         '<button class="btn" id="deleteList">Delete list</button>' +
+        WAKE_BTN +
       '</div>';
     app.innerHTML = html;
+    wireWakeBtn();
 
     onMultiPaste(document.getElementById('itemText'), function (items) {
       items.forEach(function (t) { l.items.push({ id: uid(), text: t, done: false }); });
@@ -1292,7 +1300,8 @@
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
     stopTick();
-    if (parts[0] !== 'r') releaseWake();
+    var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || (parts[0] === 'todo' && parts[1]);
+    if (!keepsAwake) releaseWake();
     if (parts[0] === 'recipes') viewRecipes();
     else if (parts[0] === 'r' && parts[1]) viewRecipe(decodeURIComponent(parts[1]));
     else if (parts[0] === 'list') viewList();
