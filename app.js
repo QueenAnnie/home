@@ -567,6 +567,9 @@
     } else {
       var goalEnd = a.start + a.goal * HOUR;
       html += '<h3>' + planLabel(a.goal) + ' fast</h3>' +
+        '<div class="plans" id="activePlans">' + PLANS.map(function (p) {
+          return '<button class="pill' + (a.goal === p.h ? ' on' : '') + '" data-plan="' + p.h + '">' + p.label + '</button>';
+        }).join('') + '</div>' +
         '<div class="bigring" id="bigRing"></div>' +
         '<div class="fastmeta">' +
           '<button id="editStartBtn"><span>Started ✎</span><b>' + fmtWhen(a.start) + '</b></button>' +
@@ -637,6 +640,13 @@
           toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
         });
       });
+      document.getElementById('activePlans').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-plan]'); if (!b) return;
+        var h = +b.dataset.plan;
+        if (h === fasting.active.goal) return;
+        fasting.active.goal = h; saveFasting(); viewFast();
+        toast('Goal changed to ' + planLabel(h) + ' · ends ' + fmtWhen(fasting.active.start + h * HOUR));
+      });
       var editing = null, row = document.getElementById('editRow'), inp = document.getElementById('timeInput');
       var openEdit = function (which) {
         if (editing === which && !row.hidden) { row.hidden = true; editing = null; return; }
@@ -653,11 +663,8 @@
         if (t === null) { toast('Pick a date and time'); return; }
         if (editing === 'start') {
           if (t > Date.now()) { toast('Start time can’t be in the future'); return; }
-          var goalEnd = a.start + a.goal * HOUR;
-          if (goalEnd - t < 60000) { toast('Start must be before the goal time'); return; }
-          fasting.active.goal = Math.round((goalEnd - t) / 60000) / 60;
           fasting.active.start = t;
-          toast('Start time updated');
+          toast('Start time updated · ends ' + fmtWhen(t + a.goal * HOUR));
         } else {
           if (t - a.start < 60000) { toast('Goal must be after the start time'); return; }
           fasting.active.goal = Math.round((t - a.start) / 60000) / 60;
