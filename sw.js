@@ -1,6 +1,6 @@
 // Offline support: saves the whole app on the phone the first time it's opened.
 // Bump VERSION whenever files change so phones pick up the new version.
-var VERSION = 'home-v16';
+var VERSION = 'home-v19';
 var FILES = [
   "./",
   "app.js",

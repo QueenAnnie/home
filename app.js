@@ -552,7 +552,7 @@
   }
 
   function viewFast() {
-    releaseWake();
+    if (!hasRunning()) releaseWake();
     setTop('Vas', true, true);
     var a = fasting.active;
     var st = fastStats();
@@ -1279,7 +1279,7 @@
     reader.readAsText(file);
   }
   function viewSettings() {
-    releaseWake();
+    if (!hasRunning()) releaseWake();
     setTop('Settings', true, true, false);
     var nNotes = Object.keys(notes).length;
     var nGroc = grocery.length, nFast = fasting.history.length, nTodo = todoLeft();
@@ -1302,13 +1302,377 @@
     });
   }
 
+  // ---------- Kitchen timers ----------
+  // presets: [{ id, name, secs, fav }]  (name '' = just a time, e.g. "5m")
+  // timers:  [{ id, name, secs, end: ms | null, left: ms (while paused) }]
+  var presets = load('timerPresets', null);
+  if (!Array.isArray(presets)) presets = [
+    { id: 'p5', name: '', secs: 300, fav: true },
+    { id: 'p30', name: '', secs: 1800, fav: true },
+    { id: 'p60', name: '', secs: 3600, fav: true },
+    { id: 'peggs', name: 'Soft eggs', secs: 360, fav: false },
+    { id: 'ppasta', name: 'Pasta', secs: 600, fav: false },
+    { id: 'prest', name: 'Rest the meat', secs: 600, fav: false }
+  ];
+  var timers = load('timers', []);
+  if (!Array.isArray(timers)) timers = [];
+  var MAX_FAVS = 3;
+  var tbar = document.getElementById('tbar');
+  var tline = document.getElementById('tline');
+  var tlineFill = tline.firstElementChild;
+  var timerLoop = null, tbarKey = '', tsheet = null, audioCtx = null, alarmEl = null, alarmStop = null;
+  var clockIcon = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9v4l2.5 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function shortDur(secs) {
+    var h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60), s = secs % 60;
+    if (h) return h + 'h' + (m ? pad2(m) : '');
+    if (m) return m + 'm' + (s ? pad2(s) + 's' : '');
+    return s + 's';
+  }
+  function clockText(ms) {
+    var t = Math.max(0, Math.ceil(ms / 1000));
+    var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+    return h ? h + ':' + pad2(m) + ':' + pad2(s) : m + ':' + pad2(s);
+  }
+  function leftMs(t) { return t.end ? t.end - Date.now() : t.left; }
+  function fraction(t) { return Math.max(0, Math.min(1, leftMs(t) / (t.secs * 1000))); }
+  function presetLabel(p) { return p.name || shortDur(p.secs); }
+  function hasRunning() { return timers.some(function (t) { return t.end; }); }
+  function saveTimers() { save('timers', timers); }
+  function savePresets() { save('timerPresets', presets); }
+  function currentRecipe() {
+    var m = location.hash.match(/^#\/r\/([^/]+)/);
+    return m ? byId[decodeURIComponent(m[1])] : null;
+  }
+  function sortedTimers() {
+    return timers.slice().sort(function (a, b) {
+      return (a.end ? 0 : 1) - (b.end ? 0 : 1) || leftMs(a) - leftMs(b);
+    });
+  }
+
+  // Sound: phones only allow it after a tap, so we warm it up when a timer is started.
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var g = audioCtx.createGain(); g.gain.value = 0; g.connect(audioCtx.destination);
+      var o = audioCtx.createOscillator(); o.connect(g); o.start(); o.stop(audioCtx.currentTime + 0.01);
+    } catch (e) { /* no sound available */ }
+  }
+  function beepOnce() {
+    if (!audioCtx) return;
+    try {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var now = audioCtx.currentTime;
+      [0, 0.25, 0.5].forEach(function (d) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, now + d);
+        g.gain.exponentialRampToValueAtTime(0.4, now + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.18);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + d); o.stop(now + d + 0.2);
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  function startTimer(secs, name) {
+    if (!(secs > 0)) return;
+    unlockAudio();
+    if (!name) {
+      var r = currentRecipe();
+      name = r ? r.title + ' · ' + shortDur(secs) : shortDur(secs);
+    }
+    timers.push({ id: uid(), name: name, secs: secs, end: Date.now() + secs * 1000, left: null });
+    saveTimers();
+    wakeWanted = true; requestWake();
+    toast(name + ' started');
+    timersChanged();
+  }
+  function pauseTimer(id) {
+    timers.forEach(function (t) {
+      if (t.id !== id) return;
+      if (t.end) { t.left = Math.max(0, t.end - Date.now()); t.end = null; }
+      else { t.end = Date.now() + t.left; t.left = null; unlockAudio(); }
+    });
+    saveTimers(); timersChanged();
+  }
+  function adjustTimer(id, secs) {
+    timers.forEach(function (t) {
+      if (t.id !== id) return;
+      var left = Math.max(1000, leftMs(t) + secs * 1000);
+      if (t.end) t.end = Date.now() + left; else t.left = left;
+      t.secs = Math.max(t.secs + secs, Math.ceil(left / 1000));
+    });
+    saveTimers(); timersChanged();
+  }
+  function cancelTimer(id) {
+    timers = timers.filter(function (t) { return t.id !== id; });
+    saveTimers(); timersChanged();
+  }
+
+  function timersChanged() {
+    paintTimerBar();
+    if (tsheet) tsheet.refresh();
+    if (hasRunning() && !timerLoop) timerLoop = setInterval(timerTick, 500);
+    if (!hasRunning() && timerLoop) { clearInterval(timerLoop); timerLoop = null; }
+  }
+  function timerTick() {
+    var now = Date.now(), done = [];
+    timers = timers.filter(function (t) {
+      if (t.end && t.end <= now) { done.push(t); return false; }
+      return true;
+    });
+    if (done.length) { saveTimers(); ringAlarm(done); timersChanged(); return; }
+    paintTimerBar();
+    if (tsheet) tsheet.tick();
+  }
+
+  function paintTimerBar() {
+    var list = sortedTimers(), first = list[0];
+    var onRecipes = /^#\/(recipes|r\/)/.test(location.hash);
+    var favs = presets.filter(function (p) { return p.fav; }).slice(0, MAX_FAVS);
+    var key = first ? 'run|' + first.id + '|' + !!first.end + '|' + list.length + '|' + first.name
+      : onRecipes ? 'fav|' + favs.map(presetLabel).join(',') : 'none';
+    if (key !== tbarKey) {
+      tbarKey = key;
+      if (first) {
+        tbar.innerHTML = '<button class="trun' + (first.end ? '' : ' paused') + '" id="tOpen" aria-label="Timers">' + clockIcon +
+          '<span class="tclock"></span><span class="trname">' + esc(first.end ? first.name : 'Paused') + '</span>' +
+          (list.length > 1 ? '<span class="tmore">+' + (list.length - 1) + '</span>' : '') + '</button>';
+      } else if (onRecipes) {
+        tbar.innerHTML = favs.map(function (p) {
+          return '<button class="tchip" data-p="' + p.id + '">' + esc(presetLabel(p)) + '</button>';
+        }).join('') + '<button class="tchip ticon" id="tOpen" aria-label="Timers and presets">' + clockIcon + '</button>';
+      } else tbar.innerHTML = '';
+      tbar.hidden = !first && !onRecipes;
+      topTitle.style.visibility = tbar.hidden ? '' : 'hidden';
+    }
+    tline.hidden = !first;
+    if (first) {
+      tbar.querySelector('.tclock').textContent = clockText(leftMs(first));
+      tlineFill.style.width = (fraction(first) * 100).toFixed(2) + '%';
+      tline.className = 'tline' + (!first.end ? ' paused' : leftMs(first) <= 60000 ? ' late' : '');
+    }
+  }
+  tbar.addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-p]');
+    if (chip) {
+      var p = presets.filter(function (x) { return x.id === chip.dataset.p; })[0];
+      if (p) startTimer(p.secs, p.name || null);
+      return;
+    }
+    if (e.target.closest('#tOpen')) openTimerSheet();
+  });
+
+  // Keep a sheet above the on-screen keyboard (any keyboard): size it to the
+  // part of the screen that is actually visible, and scroll the focused box into view.
+  function keepAboveKeyboard(bg) {
+    var vv = window.visualViewport, sheet = bg.firstElementChild;
+    function fit() {
+      if (!vv) return;
+      bg.style.top = vv.offsetTop + 'px';
+      bg.style.height = vv.height + 'px';
+      bg.style.bottom = 'auto';
+      sheet.style.maxHeight = Math.round(vv.height * 0.92) + 'px';
+    }
+    function reveal() {
+      var el = document.activeElement;
+      if (!el || !bg.contains(el) || el.tagName !== 'INPUT') return;
+      var r = el.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+      var visibleBottom = Math.min(s.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight);
+      if (r.bottom > visibleBottom - 12 || r.top < s.top + 12) {
+        sheet.scrollTop += r.top - s.top - (visibleBottom - s.top) / 3;
+      }
+    }
+    function onResize() { fit(); setTimeout(reveal, 50); }
+    if (vv) { vv.addEventListener('resize', onResize); vv.addEventListener('scroll', fit); }
+    bg.addEventListener('focusin', function () { setTimeout(reveal, 300); setTimeout(reveal, 700); });
+    fit();
+    return function () { if (vv) { vv.removeEventListener('resize', onResize); vv.removeEventListener('scroll', fit); } };
+  }
+
+  function openTimerSheet() {
+    if (tsheet) return;
+    unlockAudio();
+    var bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    bg.innerHTML = '<div class="sheet tsheet" role="dialog" aria-label="Timers">' +
+      '<div id="tsRun"></div>' +
+      '<h2>Presets</h2><p>Tap to start. ★ puts it in the top bar (up to ' + MAX_FAVS + ').</p><ul class="tmlist" id="tsPre"></ul>' +
+      '<h2 id="tfTitle">Custom timer</h2>' +
+      '<div class="tform"><input id="tfName" placeholder="Name (optional)" autocomplete="off">' +
+        '<div class="tnums"><label><input id="tfH" type="number" inputmode="numeric" min="0" max="99" placeholder="0"><span>h</span></label>' +
+        '<label><input id="tfM" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>min</span></label>' +
+        '<label><input id="tfS" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>sec</span></label></div></div>' +
+      '<div class="row"><button class="btn" id="tfCancelEdit" hidden>Cancel</button><button class="btn" id="tfSave">Save as preset</button><button class="btn primary" id="tfStart">Start</button></div>' +
+      '<div class="row"><button class="btn" id="tsClose">Close</button></div></div>';
+    document.body.appendChild(bg);
+    var runEl = bg.querySelector('#tsRun'), preEl = bg.querySelector('#tsPre');
+    var unfit = keepAboveKeyboard(bg);
+
+    function renderRun() {
+      var list = sortedTimers();
+      runEl.innerHTML = list.length ? '<h2>Running</h2><ul class="tmlist">' + list.map(function (t) {
+        return '<li class="trow' + (t.end ? '' : ' paused') + '" data-id="' + t.id + '">' +
+          '<input class="tnm" value="' + esc(t.name) + '" aria-label="Timer name">' +
+          '<span class="tclock"></span>' +
+          '<button class="tbtn" data-act="pause" aria-label="' + (t.end ? 'Pause' : 'Resume') + '">' + (t.end ? '❚❚' : '▶') + '</button>' +
+          '<button class="tbtn" data-act="cancel" aria-label="Cancel">✕</button>' +
+          '<span class="tadj"><button class="tchip" data-act="minus">−1m</button><button class="tchip" data-act="plus">+1m</button></span>' +
+          '<span class="tline"><span></span></span></li>';
+      }).join('') + '</ul>' : '';
+      tickRun();
+    }
+    function tickRun() {
+      runEl.querySelectorAll('.trow').forEach(function (li) {
+        var t = timers.filter(function (x) { return x.id === li.dataset.id; })[0]; if (!t) return;
+        li.querySelector('.tclock').textContent = clockText(leftMs(t));
+        var line = li.querySelector('.tline');
+        line.className = 'tline' + (!t.end ? ' paused' : leftMs(t) <= 60000 ? ' late' : '');
+        line.firstElementChild.style.width = (fraction(t) * 100).toFixed(2) + '%';
+      });
+    }
+    function renderPre() {
+      preEl.innerHTML = presets.length ? presets.map(function (p) {
+        return '<li class="prow" data-id="' + p.id + '">' +
+          '<button class="tstar' + (p.fav ? ' on' : '') + '" data-act="fav" aria-label="Show in top bar">' + (p.fav ? '★' : '☆') + '</button>' +
+          '<button class="pstart" data-act="start"><span>' + esc(presetLabel(p)) + '</span>' + (p.name ? '<small>' + shortDur(p.secs) + '</small>' : '') + '</button>' +
+          '<button class="tbtn" data-act="edit" aria-label="Edit preset">✎</button>' +
+          '<button class="tbtn" data-act="del" aria-label="Delete preset">✕</button></li>';
+      }).join('') : '<li class="empty">No presets yet. Make one below.</li>';
+    }
+    renderRun(); renderPre();
+
+    runEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var id = b.closest('[data-id]').dataset.id;
+      var act = b.dataset.act;
+      if (act === 'pause') pauseTimer(id);
+      else if (act === 'minus') adjustTimer(id, -60);
+      else if (act === 'plus') adjustTimer(id, 60);
+      else cancelTimer(id);
+    });
+    runEl.addEventListener('change', function (e) {
+      if (!e.target.classList.contains('tnm')) return;
+      var id = e.target.closest('[data-id]').dataset.id, v = e.target.value.trim();
+      timers.forEach(function (t) { if (t.id === id && v) t.name = v; });
+      saveTimers(); tbarKey = ''; paintTimerBar();
+    });
+    preEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var id = b.closest('[data-id]').dataset.id;
+      var p = presets.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+      if (b.dataset.act === 'start') { startTimer(p.secs, p.name || null); return; }
+      if (b.dataset.act === 'edit') { editPreset(p); return; }
+      if (b.dataset.act === 'fav') {
+        if (!p.fav && presets.filter(function (x) { return x.fav; }).length >= MAX_FAVS) { toast('Top bar is full. Unstar one first.'); return; }
+        p.fav = !p.fav;
+      } else if (b.dataset.act === 'del') {
+        presets = presets.filter(function (x) { return x !== p; });
+        if (editing === p) stopEditing();
+        toast(presetLabel(p) + ' deleted');
+      }
+      savePresets(); renderPre(); paintTimerBar();
+    });
+
+    function formSecs() {
+      var n = function (id) { return Math.max(0, parseInt(bg.querySelector(id).value, 10) || 0); };
+      return n('#tfH') * 3600 + n('#tfM') * 60 + n('#tfS');
+    }
+    function clearForm() { ['#tfName', '#tfH', '#tfM', '#tfS'].forEach(function (id) { bg.querySelector(id).value = ''; }); }
+    var editing = null;
+    var saveBtn = bg.querySelector('#tfSave'), cancelEditBtn = bg.querySelector('#tfCancelEdit');
+    function editPreset(p) {
+      editing = p;
+      bg.querySelector('#tfName').value = p.name;
+      bg.querySelector('#tfH').value = Math.floor(p.secs / 3600) || '';
+      bg.querySelector('#tfM').value = Math.floor(p.secs % 3600 / 60) || '';
+      bg.querySelector('#tfS').value = p.secs % 60 || '';
+      bg.querySelector('#tfTitle').textContent = 'Edit ' + presetLabel(p);
+      saveBtn.textContent = 'Save'; cancelEditBtn.hidden = false;
+      var sheetEl = bg.firstElementChild, title = bg.querySelector('#tfTitle');
+      sheetEl.scrollTop += title.getBoundingClientRect().top - sheetEl.getBoundingClientRect().top - 8;
+    }
+    function stopEditing() {
+      editing = null; clearForm();
+      bg.querySelector('#tfTitle').textContent = 'Custom timer';
+      saveBtn.textContent = 'Save as preset'; cancelEditBtn.hidden = true;
+    }
+    cancelEditBtn.addEventListener('click', stopEditing);
+    bg.querySelector('#tfStart').addEventListener('click', function () {
+      var s = formSecs(); if (!s) { toast('Set a time first'); return; }
+      startTimer(s, bg.querySelector('#tfName').value.trim() || null);
+      if (editing) stopEditing(); else clearForm();
+    });
+    bg.querySelector('#tfSave').addEventListener('click', function () {
+      var s = formSecs(); if (!s) { toast('Set a time first'); return; }
+      var name = bg.querySelector('#tfName').value.trim();
+      if (editing) {
+        editing.name = name; editing.secs = s;
+        savePresets(); renderPre(); paintTimerBar();
+        toast(presetLabel(editing) + ' updated'); stopEditing();
+        return;
+      }
+      var p = { id: uid(), name: name, secs: s, fav: false };
+      presets.push(p); savePresets(); renderPre(); clearForm();
+      toast(presetLabel(p) + ' saved');
+    });
+
+    function close() { unfit(); bg.remove(); tsheet = null; }
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    bg.querySelector('#tsClose').addEventListener('click', close);
+    tsheet = { refresh: renderRun, tick: tickRun, close: close };
+  }
+
+  function ringAlarm(done) {
+    if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
+    if (!alarmEl) {
+      alarmEl = document.createElement('div');
+      alarmEl.className = 'sheet-bg alarm-bg';
+      alarmEl.innerHTML = '<div class="sheet alarm" role="alertdialog" aria-label="Timer done"><div class="abell">⏰</div><h2>Time\'s up!</h2><ul class="anames"></ul>' +
+        '<div class="row"><button class="btn" id="aSnooze">+1 min</button><button class="btn primary" id="aOk">OK</button></div></div>';
+      document.body.appendChild(alarmEl);
+      alarmEl.done = [];
+      var beeps = 0;
+      beepOnce();
+      var loop = setInterval(function () {
+        if (++beeps > 30) { clearInterval(loop); return; }
+        beepOnce();
+        if (navigator.vibrate && beeps % 2 === 0) navigator.vibrate([400, 200, 400]);
+      }, 1500);
+      alarmStop = function () {
+        clearInterval(loop);
+        if (navigator.vibrate) navigator.vibrate(0);
+        alarmEl.remove(); alarmEl = null;
+      };
+      alarmEl.querySelector('#aOk').addEventListener('click', function () { alarmStop(); });
+      alarmEl.querySelector('#aSnooze').addEventListener('click', function () {
+        var again = alarmEl.done;
+        alarmStop();
+        again.forEach(function (t) {
+          timers.push({ id: uid(), name: t.name, secs: 60, end: Date.now() + 60000, left: null });
+        });
+        saveTimers(); timersChanged();
+      });
+    }
+    alarmEl.done = alarmEl.done.concat(done);
+    alarmEl.querySelector('.anames').innerHTML = alarmEl.done.map(function (t) {
+      return '<li>' + esc(t.name) + ' is done</li>';
+    }).join('');
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && timers.length) timerTick();
+  });
+
   // ---------- Router ----------
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
     stopTick();
     var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || (parts[0] === 'todo' && parts[1]);
-    if (!keepsAwake) releaseWake();
+    if (!keepsAwake && !hasRunning()) releaseWake();
     if (parts[0] === 'recipes') viewRecipes();
     else if (parts[0] === 'r' && parts[1]) viewRecipe(decodeURIComponent(parts[1]));
     else if (parts[0] === 'list') viewList();
@@ -1318,6 +1682,7 @@
     else if (parts[0] === 'todo') viewTodoLists();
     else if (parts[0] === 'plan') viewPlan(parts[1] || null);
     else viewHub();
+    tbarKey = ''; paintTimerBar();
     window.scrollTo(0, 0);
   }
   backBtn.addEventListener('click', function () {
@@ -1329,6 +1694,7 @@
   window.addEventListener('hashchange', route);
   updateCartBadge();
   route();
+  if (timers.length) { timerTick(); timersChanged(); }
 
   // ---------- Offline support ----------
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
