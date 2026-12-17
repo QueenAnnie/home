@@ -1466,6 +1466,33 @@
     if (e.target.closest('#tOpen')) openTimerSheet();
   });
 
+  // Keep a sheet above the on-screen keyboard (any keyboard): size it to the
+  // part of the screen that is actually visible, and scroll the focused box into view.
+  function keepAboveKeyboard(bg) {
+    var vv = window.visualViewport, sheet = bg.firstElementChild;
+    function fit() {
+      if (!vv) return;
+      bg.style.top = vv.offsetTop + 'px';
+      bg.style.height = vv.height + 'px';
+      bg.style.bottom = 'auto';
+      sheet.style.maxHeight = Math.round(vv.height * 0.92) + 'px';
+    }
+    function reveal() {
+      var el = document.activeElement;
+      if (!el || !bg.contains(el) || el.tagName !== 'INPUT') return;
+      var r = el.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+      var visibleBottom = Math.min(s.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight);
+      if (r.bottom > visibleBottom - 12 || r.top < s.top + 12) {
+        sheet.scrollTop += r.top - s.top - (visibleBottom - s.top) / 3;
+      }
+    }
+    function onResize() { fit(); setTimeout(reveal, 50); }
+    if (vv) { vv.addEventListener('resize', onResize); vv.addEventListener('scroll', fit); }
+    bg.addEventListener('focusin', function () { setTimeout(reveal, 300); setTimeout(reveal, 700); });
+    fit();
+    return function () { if (vv) { vv.removeEventListener('resize', onResize); vv.removeEventListener('scroll', fit); } };
+  }
+
   function openTimerSheet() {
     if (tsheet) return;
     unlockAudio();
@@ -1483,6 +1510,7 @@
       '<div class="row"><button class="btn" id="tsClose">Close</button></div></div>';
     document.body.appendChild(bg);
     var runEl = bg.querySelector('#tsRun'), preEl = bg.querySelector('#tsPre');
+    var unfit = keepAboveKeyboard(bg);
 
     function renderRun() {
       var list = sortedTimers();
@@ -1564,7 +1592,8 @@
       bg.querySelector('#tfS').value = p.secs % 60 || '';
       bg.querySelector('#tfTitle').textContent = 'Edit ' + presetLabel(p);
       saveBtn.textContent = 'Save'; cancelEditBtn.hidden = false;
-      bg.querySelector('#tfTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var sheetEl = bg.firstElementChild, title = bg.querySelector('#tfTitle');
+      sheetEl.scrollTop += title.getBoundingClientRect().top - sheetEl.getBoundingClientRect().top - 8;
     }
     function stopEditing() {
       editing = null; clearForm();
@@ -1591,7 +1620,7 @@
       toast(presetLabel(p) + ' saved');
     });
 
-    function close() { bg.remove(); tsheet = null; }
+    function close() { unfit(); bg.remove(); tsheet = null; }
     bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
     bg.querySelector('#tsClose').addEventListener('click', close);
     tsheet = { refresh: renderRun, tick: tickRun, close: close };
