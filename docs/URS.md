@@ -1,0 +1,139 @@
+# Home app: User Requirements Specification (URS)
+
+| | |
+|---|---|
+| Document | URS-HOME-001 |
+| Version | 1.0 (describes the app as built on `main`, December 2026) |
+| Owner | Ané |
+| Sources | Code on `main` (`app.js`, `recipes.js`, `sw.js`) and PRs #1 to #9 |
+
+## 1. Purpose
+
+Home is a personal phone app for running the household kitchen and day-to-day lists. This URS states what the app must do, so that new features and changes can be checked against it.
+
+## 2. Scope
+
+In scope: recipes (Kook), grocery list (Lys), fasting tracker (Vas), to-do lists (Doen), weekly meal plan (Eet), kitchen timers, settings with backup and restore.
+
+Out of scope: user accounts, syncing between phones, a server or database, notifications while the app is closed, nutrition or calorie tracking, charts.
+
+## 3. Users and use environment
+
+| ID | Requirement |
+|---|---|
+| UR-01 | The app is used by one person on their own iPhone, held in one hand while cooking or shopping. |
+| UR-02 | The app shall be installable on the phone's home screen ("Add to Home Screen") and open full screen, named **Home**, with its own icon. |
+| UR-03 | The app shall work without an internet connection after it has been opened once online. |
+| UR-04 | The app shall need no sign-in. |
+
+## 4. General requirements
+
+| ID | Requirement | Source |
+|---|---|---|
+| GR-01 | The home screen shall show tiles for Kook (Recipes), Lys (Grocery List), Vas (Fasting), Doen (To Do) and Eet (meal plan). Tiles shall show live status where relevant (fast elapsed time, items left to do, today's meal). | #2, #3, #4 |
+| GR-02 | A top bar shall show a Back button, a Settings (gear) button and a grocery cart button with a count of unticked items. | #1 |
+| GR-03 | All data shall be saved on the phone automatically, with no Save button. | all |
+| GR-04 | Saved data shall survive app updates and renames. Storage keys keep the `remmers:` prefix for this reason. | #5 |
+| GR-05 | Destructive actions (delete a list, delete a fast, remove grocery items, cancel a fast, move items) shall offer **Undo**. | #2, #3, #4, #6 |
+| GR-06 | Short confirmations shall appear as a toast message (for example "3 added to grocery list"). | all |
+| GR-07 | A **Keep screen on** button shall be available on recipes, the grocery list and each to-do list. The choice is shared across these pages. The screen shall also stay on while a kitchen timer runs. Other pages let the screen sleep. | #7, #9 |
+| GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped so phones load the new version. | README |
+
+## 5. Functional requirements
+
+### 5.1 Recipes (Kook)
+
+| ID | Requirement | Source |
+|---|---|---|
+| RC-01 | The app shall hold a built-in recipe collection, kept in `recipes.js`. Each recipe has a title, optional subtitle, category and cooking method. | initial |
+| RC-02 | Categories shall be Meals, Stuff and Nommies. Methods shall be Stove Top, Oven, Air Fryer and Fermentation, each with an icon. | initial |
+| RC-03 | The recipe list shall be searchable by recipe name or ingredient, ignoring case and accents, and filterable by one category and any number of methods. Search and filters shall be remembered. | initial |
+| RC-04 | A recipe page shall show its sections: ingredients, numbered steps and notes. Ingredients and steps can be ticked off by tapping; ticks are remembered per recipe and can be cleared with **Reset ticks**. | initial |
+| RC-05 | **Add to grocery list** shall open a sheet listing all ingredients ticked, so the user can untick what they already have before adding. Items already on the list for that recipe shall not be added twice. | initial |
+| RC-06 | Each recipe shall have a **My Notes** box that saves as the user types. Recipes with a note shall show a pencil mark in the list. | #1 |
+
+### 5.2 Grocery list (Lys)
+
+| ID | Requirement | Source |
+|---|---|---|
+| GL-01 | The user shall be able to add free-text items, tick items off, clear ticked items and clear all. | initial |
+| GL-02 | Items shall be grouped by the recipe or source they came from ("Other" for typed items, "From <list name>" for items from a to-do list). A recipe planned more than once in the week shows "×N". | #4, #6 |
+| GL-03 | A **Combine A–Z** view shall list all items alphabetically, ignoring leading amounts and units, as an alternative to **By meal**. The choice is remembered. | #4 |
+| GL-04 | A × on a recipe group shall remove all of that group's items, with Undo. | #4 |
+| GL-05 | Unticked items shall be shareable via **WhatsApp**, the phone's **Share** sheet (where supported) and **Copy**, as text grouped by recipe. | initial |
+| GL-06 | Each grocery item shall offer **Copy to list** (stays, marked 📋) or **Move to list** (removed) to a to-do list, including a new list. | #6 |
+
+### 5.3 Fasting (Vas)
+
+| ID | Requirement | Source |
+|---|---|---|
+| FT-01 | The user shall pick a plan (13:11, 16:8, 18:6, 20:4, 24h) and start a fast. | #2 |
+| FT-02 | A running fast shall show a ring with elapsed time, time to go and the goal end time. It keeps counting with the app closed. | #2 |
+| FT-03 | While fasting the user shall be able to change the plan (goal becomes start + new length), edit the start time (length kept, goal moves with it; start can't be in the future), edit the goal time, end the fast or cancel it without saving (with Undo). | #2, #8 |
+| FT-04 | Finished fasts shall be listed in a history with day streak, average of the last 7 and number of goals reached. Entries can be edited or deleted (with Undo). | #2 |
+| FT-05 | The Vas tile shall show a small progress ring and elapsed time while a fast is running. | #2 |
+
+### 5.4 To-do lists (Doen)
+
+| ID | Requirement | Source |
+|---|---|---|
+| TD-01 | The user shall be able to create, rename and delete lists (delete with Undo). The app starts with one list called "To Do". | #3 |
+| TD-02 | Items shall be free text with a tick box. Pasting several lines shall add each line as its own item. | #3 |
+| TD-03 | Done items shall be hidden behind **Show done (n)**, with **Clear done items**. | #3 |
+| TD-04 | Open items shall be shareable via WhatsApp and Copy. | #3 |
+| TD-05 | Each item shall offer **Copy to shopping** (stays, marked 🛒) or **Move to shopping** (removed), with Undo. Copying twice shall not duplicate it on the grocery list. | #6 |
+| TD-06 | The Doen tile shall show how many items are left to do. | #3 |
+
+### 5.5 Meal plan (Eet)
+
+| ID | Requirement | Source |
+|---|---|---|
+| MP-01 | The plan shall show one week, Monday to Sunday, one meal per day: weekdays supper, Saturday lunch or supper (toggle), Sunday lunch. | #4 |
+| MP-02 | Tapping a day shall let the user search and pick a recipe (meals first) or type free text (for example "Braai"), or clear the day. | #4 |
+| MP-03 | The user shall be able to browse back up to 4 weeks and plan ahead without limit. Older weeks shall be removed automatically. | #4 |
+| MP-04 | **Add this week to grocery list** shall add the ingredients of every planned recipe, skipping free-text meals and items already on the list. | #4 |
+| MP-05 | When a planned meal whose items are on the grocery list is changed or cleared, the app shall ask "Update grocery list?". Yes removes the old meal's unticked items (unless the recipe is still planned on another day) and adds the new meal's. Ticked items stay. **Not now** changes nothing. | #4 |
+| MP-06 | The Eet tile shall show today's meal ("Tonight: …" or "Lunch: …"). | #4 |
+
+### 5.6 Kitchen timers
+
+| ID | Requirement | Source |
+|---|---|---|
+| KT-01 | Recipe pages shall show up to 3 favourite timer buttons (default 5m, 30m, 1h) and a ⏱ button in the top bar. | #9 |
+| KT-02 | Several timers can run at once. While any runs, on every page the top bar shall show the soonest timer's name and countdown, a "+N" badge for the others, and a thin progress line (teal, tan in the last minute, grey when paused). | #9 |
+| KT-03 | The ⏱ sheet shall list running timers (rename, pause/resume, cancel), presets (tap to start, ★ to pin to the top bar up to 3, ✕ to delete) and a custom timer (optional name, h/min/sec) that can be started once or saved as a preset. | #9 |
+| KT-04 | Timer names: a favourite started on a recipe is called "<Recipe> · 5m"; presets keep their name; custom timers use the name typed, or the same rule. | #9 |
+| KT-05 | When a timer ends the app shall beep and vibrate with a "Time's up!" message and offer **+1 min** snooze. | #9 |
+| KT-06 | Timers shall keep correct time if the app is closed and reopened. | #9 |
+
+### 5.7 Settings, backup and restore
+
+| ID | Requirement | Source |
+|---|---|---|
+| BK-01 | **Make a backup** shall save a `home-backup-YYYY-MM-DD.json` file containing notes, grocery list, fasting, to-do lists and meal plan. | #1 to #5 |
+| BK-02 | **Restore** shall load a backup file and merge it: notes for the same recipe are replaced; grocery items, fasts, lists, items and plan days are added if missing; nothing is deleted. Restoring twice shall not create duplicates. | #1 to #4 |
+| BK-03 | Old `remmers-backup` files shall still restore. A file that is not a Home backup shall be rejected with a message. | #5 |
+
+## 6. Non-functional requirements
+
+| ID | Requirement |
+|---|---|
+| NF-01 | **Platform:** iPhone Safari/Chrome as a home-screen web app; also usable in any modern desktop browser for testing. |
+| NF-02 | **Hosting:** static files on GitHub Pages over HTTPS, using relative paths only. No build step and no third-party scripts. |
+| NF-03 | **Privacy:** all personal data stays on the phone (browser local storage). The site shall ask search engines not to index it (`noindex`, `robots.txt`). |
+| NF-04 | **Usability:** large touch targets, readable while cooking, sheets stay above the keyboard. |
+| NF-05 | **Look:** the existing fonts (Archivo Black, Libre Baskerville, Mr Dafoe) and colour scheme shall be kept consistent across pages. |
+| NF-06 | **Updates:** a new version shall load on the next online open (network first, offline copy as fallback). |
+
+## 7. Known gaps and open points
+
+1. Kitchen timers and timer presets are **not** included in backups.
+2. Data lives on one phone only; clearing browser data loses anything not backed up.
+3. Timer alarms and fasting goals do not alert when the app is closed (no push notifications).
+4. Recipes can only be added or edited by changing `recipes.js`, not in the app.
+
+## 8. Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-17 | First issue, written from the app as built (PRs #1 to #9). |
