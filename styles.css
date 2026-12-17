@@ -181,6 +181,7 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .sheet p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 .sheet .row { display: flex; gap: 8px; margin-top: 14px; }
 .sheet .row .btn { flex: 1; justify-content: center; }
+.sheet .row .btn[hidden] { display: none; }
 
 /* ---------- Toast ---------- */
 .toast {
@@ -336,7 +337,9 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .tline.paused > span { background: var(--border); }
 .tsheet h2 { margin-top: 6px; }
 .tmlist { list-style: none; margin: 0 0 14px; padding: 0; }
-.trow { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 0 12px; }
+.trow { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0 12px; }
+.tadj { flex-basis: 100%; display: flex; gap: 6px; }
+.tadj .tchip { height: 28px; font-size: 13px; }
 .trow .tnm { flex: 1; min-width: 0; border: 0; background: none; font-size: 16px; padding: 4px 0; }
 .trow .tclock { font-size: 20px; font-variant-numeric: tabular-nums; }
 .trow.paused .tclock { color: var(--muted); }

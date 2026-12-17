@@ -1398,6 +1398,15 @@
     });
     saveTimers(); timersChanged();
   }
+  function adjustTimer(id, secs) {
+    timers.forEach(function (t) {
+      if (t.id !== id) return;
+      var left = Math.max(1000, leftMs(t) + secs * 1000);
+      if (t.end) t.end = Date.now() + left; else t.left = left;
+      t.secs = Math.max(t.secs + secs, Math.ceil(left / 1000));
+    });
+    saveTimers(); timersChanged();
+  }
   function cancelTimer(id) {
     timers = timers.filter(function (t) { return t.id !== id; });
     saveTimers(); timersChanged();
@@ -1465,12 +1474,12 @@
     bg.innerHTML = '<div class="sheet tsheet" role="dialog" aria-label="Timers">' +
       '<div id="tsRun"></div>' +
       '<h2>Presets</h2><p>Tap to start. ★ puts it in the top bar (up to ' + MAX_FAVS + ').</p><ul class="tmlist" id="tsPre"></ul>' +
-      '<h2>Custom timer</h2>' +
+      '<h2 id="tfTitle">Custom timer</h2>' +
       '<div class="tform"><input id="tfName" placeholder="Name (optional)" autocomplete="off">' +
         '<div class="tnums"><label><input id="tfH" type="number" inputmode="numeric" min="0" max="99" placeholder="0"><span>h</span></label>' +
         '<label><input id="tfM" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>min</span></label>' +
         '<label><input id="tfS" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>sec</span></label></div></div>' +
-      '<div class="row"><button class="btn" id="tfSave">Save as preset</button><button class="btn primary" id="tfStart">Start</button></div>' +
+      '<div class="row"><button class="btn" id="tfCancelEdit" hidden>Cancel</button><button class="btn" id="tfSave">Save as preset</button><button class="btn primary" id="tfStart">Start</button></div>' +
       '<div class="row"><button class="btn" id="tsClose">Close</button></div></div>';
     document.body.appendChild(bg);
     var runEl = bg.querySelector('#tsRun'), preEl = bg.querySelector('#tsPre');
@@ -1483,6 +1492,7 @@
           '<span class="tclock"></span>' +
           '<button class="tbtn" data-act="pause" aria-label="' + (t.end ? 'Pause' : 'Resume') + '">' + (t.end ? '❚❚' : '▶') + '</button>' +
           '<button class="tbtn" data-act="cancel" aria-label="Cancel">✕</button>' +
+          '<span class="tadj"><button class="tchip" data-act="minus">−1m</button><button class="tchip" data-act="plus">+1m</button></span>' +
           '<span class="tline"><span></span></span></li>';
       }).join('') + '</ul>' : '';
       tickRun();
@@ -1501,6 +1511,7 @@
         return '<li class="prow" data-id="' + p.id + '">' +
           '<button class="tstar' + (p.fav ? ' on' : '') + '" data-act="fav" aria-label="Show in top bar">' + (p.fav ? '★' : '☆') + '</button>' +
           '<button class="pstart" data-act="start"><span>' + esc(presetLabel(p)) + '</span>' + (p.name ? '<small>' + shortDur(p.secs) + '</small>' : '') + '</button>' +
+          '<button class="tbtn" data-act="edit" aria-label="Edit preset">✎</button>' +
           '<button class="tbtn" data-act="del" aria-label="Delete preset">✕</button></li>';
       }).join('') : '<li class="empty">No presets yet. Make one below.</li>';
     }
@@ -1509,7 +1520,11 @@
     runEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
       var id = b.closest('[data-id]').dataset.id;
-      if (b.dataset.act === 'pause') pauseTimer(id); else cancelTimer(id);
+      var act = b.dataset.act;
+      if (act === 'pause') pauseTimer(id);
+      else if (act === 'minus') adjustTimer(id, -60);
+      else if (act === 'plus') adjustTimer(id, 60);
+      else cancelTimer(id);
     });
     runEl.addEventListener('change', function (e) {
       if (!e.target.classList.contains('tnm')) return;
@@ -1522,11 +1537,13 @@
       var id = b.closest('[data-id]').dataset.id;
       var p = presets.filter(function (x) { return x.id === id; })[0]; if (!p) return;
       if (b.dataset.act === 'start') { startTimer(p.secs, p.name || null); return; }
+      if (b.dataset.act === 'edit') { editPreset(p); return; }
       if (b.dataset.act === 'fav') {
         if (!p.fav && presets.filter(function (x) { return x.fav; }).length >= MAX_FAVS) { toast('Top bar is full. Unstar one first.'); return; }
         p.fav = !p.fav;
       } else if (b.dataset.act === 'del') {
         presets = presets.filter(function (x) { return x !== p; });
+        if (editing === p) stopEditing();
         toast(presetLabel(p) + ' deleted');
       }
       savePresets(); renderPre(); paintTimerBar();
@@ -1537,13 +1554,39 @@
       return n('#tfH') * 3600 + n('#tfM') * 60 + n('#tfS');
     }
     function clearForm() { ['#tfName', '#tfH', '#tfM', '#tfS'].forEach(function (id) { bg.querySelector(id).value = ''; }); }
+    var editing = null;
+    var saveBtn = bg.querySelector('#tfSave'), cancelEditBtn = bg.querySelector('#tfCancelEdit');
+    function editPreset(p) {
+      editing = p;
+      bg.querySelector('#tfName').value = p.name;
+      bg.querySelector('#tfH').value = Math.floor(p.secs / 3600) || '';
+      bg.querySelector('#tfM').value = Math.floor(p.secs % 3600 / 60) || '';
+      bg.querySelector('#tfS').value = p.secs % 60 || '';
+      bg.querySelector('#tfTitle').textContent = 'Edit ' + presetLabel(p);
+      saveBtn.textContent = 'Save'; cancelEditBtn.hidden = false;
+      bg.querySelector('#tfTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function stopEditing() {
+      editing = null; clearForm();
+      bg.querySelector('#tfTitle').textContent = 'Custom timer';
+      saveBtn.textContent = 'Save as preset'; cancelEditBtn.hidden = true;
+    }
+    cancelEditBtn.addEventListener('click', stopEditing);
     bg.querySelector('#tfStart').addEventListener('click', function () {
       var s = formSecs(); if (!s) { toast('Set a time first'); return; }
-      startTimer(s, bg.querySelector('#tfName').value.trim() || null); clearForm();
+      startTimer(s, bg.querySelector('#tfName').value.trim() || null);
+      if (editing) stopEditing(); else clearForm();
     });
     bg.querySelector('#tfSave').addEventListener('click', function () {
       var s = formSecs(); if (!s) { toast('Set a time first'); return; }
-      var p = { id: uid(), name: bg.querySelector('#tfName').value.trim(), secs: s, fav: false };
+      var name = bg.querySelector('#tfName').value.trim();
+      if (editing) {
+        editing.name = name; editing.secs = s;
+        savePresets(); renderPre(); paintTimerBar();
+        toast(presetLabel(editing) + ' updated'); stopEditing();
+        return;
+      }
+      var p = { id: uid(), name: name, secs: s, fav: false };
       presets.push(p); savePresets(); renderPre(); clearForm();
       toast(presetLabel(p) + ' saved');
     });
