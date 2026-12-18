@@ -195,6 +195,65 @@
     }).join('') : '<div class="empty">No recipes match. Try another search or filter.</div>';
   }
 
+  // ---------- Recipe scaling (½× 1× 2× 3×) ----------
+  // Finds amounts in an ingredient line ("2", "1.5", "4,5", "1/2", "1 1/2", "½", "1½") and multiplies them.
+  // A number right after "x" (as in "4 x 250 ml") is a pack size, so it is left alone.
+  var UNI = { '½': [1, 2], '¼': [1, 4], '¾': [3, 4], '⅓': [1, 3], '⅔': [2, 3], '⅛': [1, 8] };
+  var UNI_OUT = { '1/2': '½', '1/4': '¼', '3/4': '¾', '1/3': '⅓', '2/3': '⅔', '1/8': '⅛' };
+  var QTY_RE = /(\d+\s+\d+\/\d+|\d+\/\d+|\d*[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)/g;
+
+  function parseQty(s) {
+    var m;
+    if ((m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return { v: +m[1] + m[2] / m[3], style: 'slash' };
+    if ((m = s.match(/^(\d+)\/(\d+)$/))) return { v: m[1] / m[2], style: 'slash' };
+    if ((m = s.match(/^(\d*)([½¼¾⅓⅔⅛])$/))) { var f = UNI[m[2]]; return { v: (+m[1] || 0) + f[0] / f[1], style: 'uni' }; }
+    if (/[.,]/.test(s)) return { v: parseFloat(s.replace(',', '.')), style: 'dec', comma: s.indexOf(',') >= 0 };
+    return { v: +s, style: 'int' };
+  }
+
+  function fmtDec(v, comma) {
+    var s = String(Math.round(v * 100) / 100);
+    return comma ? s.replace('.', ',') : s;
+  }
+
+  function fmtQty(v, q, metric) {
+    if (Math.abs(v - Math.round(v)) < 0.01) return String(Math.round(v));
+    if (q.style === 'int' && (metric || v >= 10)) {
+      // Kitchen-friendly rounding for ml/g: 187.5 → 188, 18.75 → 19, 2.75 → 2.8
+      v = v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 2) / 2 : Math.round(v * 10) / 10;
+      return fmtDec(v, q.comma);
+    }
+    if (q.style === 'dec') return fmtDec(v, q.comma);
+    var whole = Math.floor(v), frac = v - whole, best = null;
+    [2, 3, 4, 6, 8].forEach(function (d) {
+      var n = Math.round(frac * d);
+      if (n > 0 && n < d && Math.abs(frac - n / d) < 0.02 && !best) best = [n, d];
+    });
+    if (!best) return fmtDec(v);
+    var fs = best[0] + '/' + best[1];
+    if (q.style === 'slash') return (whole ? whole + ' ' : '') + fs;
+    return UNI_OUT[fs] ? (whole || '') + UNI_OUT[fs] : (whole ? whole + ' ' : '') + fs;
+  }
+
+  // Returns safe HTML for the line, with changed amounts in <b class="amt">.
+  function scaleLine(t, k) {
+    if (k === 1) return esc(t);
+    var src = t.replace(/^half\s+/i, '½ '), out = '', last = 0;
+    if (src === t && !/\d|[½¼¾⅓⅔⅛]/.test(t)) return esc(t);
+    src.replace(QTY_RE, function (m, _g, at) {
+      var before = src.slice(0, at), after = src.slice(at + m.length);
+      out += esc(src.slice(last, at)); last = at + m.length;
+      if (/\bx\s*$|×\s*$/i.test(before) || /^\d/.test(after)) { out += esc(m); return m; }
+      var q = parseQty(m), metric = /^\s*(m?l|g|kg|litre|liter)\b/i.test(after);
+      out += '<b class="amt">' + esc(fmtQty(q.v * k, q, metric)) + '</b>';
+      return m;
+    });
+    return out + esc(src.slice(last));
+  }
+  function scaleText(t, k) {
+    var d = document.createElement('div'); d.innerHTML = scaleLine(t, k); return d.textContent;
+  }
+
   function viewRecipe(id) {
     var r = byId[id];
     if (!r) { location.hash = '#/recipes'; return; }
@@ -207,6 +266,12 @@
         (wakeSupported ? '<button class="btn" id="wakeBtn"></button>' : '') +
         '<button class="btn" id="resetTicks">Reset ticks</button>' +
       '</div>';
+    var hasIng = r.sections.some(function (s) { return s.type === 'ing'; });
+    if (hasIng) html += '<div class="scale" id="scaleBar" role="group" aria-label="Recipe size">' +
+      '<span class="scale-lbl">Make</span>' +
+      [[0.5, '½×'], [1, '1×'], [2, '2×'], [3, '3×']].map(function (o) {
+        return '<button class="pill' + (o[0] === 1 ? ' on' : '') + '" data-k="' + o[0] + '" aria-pressed="' + (o[0] === 1) + '">' + o[1] + '</button>';
+      }).join('') + '</div>';
 
     r.sections.forEach(function (s, si) {
       html += '<section class="section"><h3>' + esc(s.h) + ':</h3>';
@@ -217,7 +282,7 @@
         html += '<ul class="ticklist' + (isStep ? ' steps' : '') + '">' + s.items.map(function (t, ii) {
           var key = si + '.' + ii, done = !!ticks[key];
           return '<li data-k="' + key + '" class="' + (done ? 'done' : '') + '" role="checkbox" aria-checked="' + done + '" tabindex="0">' +
-            '<span class="tick">' + (done ? '✓' : (isStep ? (ii + 1) : '')) + '</span><span class="txt">' + esc(t) + '</span></li>';
+            '<span class="tick">' + (done ? '✓' : (isStep ? (ii + 1) : '')) + '</span><span class="txt"' + (s.type === 'ing' ? ' data-t="' + esc(t) + '"' : '') + '>' + esc(t) + '</span></li>';
         }).join('') + '</ul>';
       }
       html += '</section>';
@@ -252,7 +317,17 @@
     document.getElementById('resetTicks').addEventListener('click', function () {
       save('ticks:' + id, {}); viewRecipe(id); toast('Ticks cleared');
     });
-    document.getElementById('addList').addEventListener('click', function () { openAddSheet(r); });
+    var scale = 1; // always starts at 1× when a recipe is opened
+    var scaleBar = document.getElementById('scaleBar');
+    if (scaleBar) scaleBar.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-k]'); if (!b) return;
+      scale = +b.dataset.k;
+      scaleBar.querySelectorAll('button').forEach(function (x) {
+        x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b);
+      });
+      app.querySelectorAll('.txt[data-t]').forEach(function (el) { el.innerHTML = scaleLine(el.dataset.t, scale); });
+    });
+    document.getElementById('addList').addEventListener('click', function () { openAddSheet(r, scale); });
 
     wireWakeBtn();
   }
@@ -275,10 +350,10 @@
     if (keepAwake) { wakeWanted = true; if (!wakeLock) requestWake(); }
   }
 
-  function openAddSheet(r) {
+  function openAddSheet(r, k) {
     var items = [];
     r.sections.forEach(function (s) {
-      if (s.type === 'ing') s.items.forEach(function (t) { items.push(t); });
+      if (s.type === 'ing') s.items.forEach(function (t) { items.push(k && k !== 1 ? scaleText(t, k) : t); });
     });
     var bg = document.createElement('div');
     bg.className = 'sheet-bg';

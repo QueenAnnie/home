@@ -141,6 +141,11 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 }
 .btn.primary { background: var(--slate); border-color: var(--slate); color: #fff; }
 .btn.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.scale { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }
+.scale-lbl { color: var(--muted); font-size: 14px; margin-right: 2px; }
+.scale .pill { padding: 6px 14px; font-size: 15px; }
+.scale .pill.on { background: var(--teal); border-color: var(--teal); color: #fff; box-shadow: none; }
+.amt { font-weight: 700; color: var(--slate); }
 .btn svg { flex: 0 0 auto; }
 .section h3 {
   font-family: 'Libre Baskerville', serif; font-weight: 400; font-size: 22px;
