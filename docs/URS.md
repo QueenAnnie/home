@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.0 (describes the app as built on `main`, December 2026) |
+| Version | 1.1 (describes the app as built on `main`, December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `recipes.js`, `sw.js`) and PRs #1 to #9 |
 
@@ -46,7 +46,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | ID | Requirement | Source |
 |---|---|---|
 | RC-01 | The app shall hold a built-in recipe collection, kept in `recipes.js`. Each recipe has a title, optional subtitle, category and cooking method. | initial |
-| RC-02 | Categories shall be Meals, Stuff and Nommies. Methods shall be Stove Top, Oven, Air Fryer and Fermentation, each with an icon. | initial |
+| RC-02 | Categories shall be Meals, Stuff, Nommies and Salads. A recipe may have no cooking method (for example a salad). Methods shall be Stove Top, Oven, Air Fryer and Fermentation, each with an icon. | initial |
 | RC-03 | The recipe list shall be searchable by recipe name or ingredient, ignoring case and accents, and filterable by one category and any number of methods. Search and filters shall be remembered. | initial |
 | RC-04 | A recipe page shall show its sections: ingredients, numbered steps and notes. Ingredients and steps can be ticked off by tapping; ticks are remembered per recipe and can be cleared with **Reset ticks**. | initial |
 | RC-05 | **Add to grocery list** shall open a sheet listing all ingredients ticked, so the user can untick what they already have before adding. Items already on the list for that recipe shall not be added twice. | initial |
@@ -137,3 +137,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-17 | First issue, written from the app as built (PRs #1 to #9). |
+| 1.1 | 2026-12-18 | Added the Salads category (RC-02). |

@@ -9,7 +9,8 @@
     { id: 'all', label: 'All' },
     { id: 'meals', label: 'Meals' },
     { id: 'stuff', label: 'Stuff' },
-    { id: 'nommies', label: 'Nommies' }
+    { id: 'nommies', label: 'Nommies' },
+    { id: 'salads', label: 'Salads' }
   ];
   var METHODS = [
     { id: 'stove', label: 'Stove Top' },
@@ -79,6 +80,7 @@
       '</div>';
   }
   function methodIcon(m) {
+    if (!m) return '';
     return '<img class="method-icon" src="icons/' + m + '.png" alt="' + esc(methodLabel[m] || '') + '" title="' + esc(methodLabel[m] || '') + '">';
   }
   function updateCartBadge() {
@@ -1124,7 +1126,7 @@
     document.body.appendChild(bg);
     var q = bg.querySelector('#mealQ'), opts = bg.querySelector('#mealOpts');
     var sorted = RECIPES.slice().sort(function (a, b) {
-      var ca = a.cat === 'meals' ? 0 : 1, cb = b.cat === 'meals' ? 0 : 1;
+      var ca = a.cat === 'meals' || a.cat === 'salads' ? 0 : 1, cb = b.cat === 'meals' || b.cat === 'salads' ? 0 : 1;
       return ca - cb || recipeLabel(a).localeCompare(recipeLabel(b));
     });
     function paint() {
@@ -1133,7 +1135,7 @@
       opts.innerHTML = (v ? '<button class="mopt free" data-text="1">Use “' + esc(v) + '”</button>' : '') +
         list.map(function (r) {
           return '<button class="mopt c-' + r.cat + (cur && cur.recipe === r.id ? ' on' : '') + '" data-r="' + r.id + '">' +
-            '<img src="icons/' + r.method + '.png" alt="">' + esc(recipeLabel(r)) + '</button>';
+            (r.method ? '<img src="icons/' + r.method + '.png" alt="">' : '') + esc(recipeLabel(r)) + '</button>';
         }).join('');
     }
     paint();
