@@ -2,6 +2,7 @@
   --cream: #fbf6ea;
   --sage: #dce3de;
   --mauve: #ddd5d8;
+  --peach: #f3e2d4;
   --border: #b5b5b5;
   --tan: #b29d7b;
   --ink: #2b2522;
@@ -67,6 +68,7 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .c-meals { background: var(--cream); }
 .c-stuff { background: var(--sage); }
 .c-nommies { background: var(--mauve); }
+.c-salads { background: var(--peach); }
 
 .title-block { text-align: center; padding: 0 44px; }
 .big-title {
@@ -107,10 +109,14 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
   flex: 0 0 auto; padding: 8px 16px; border-radius: 14px;
   border: 2px solid var(--border); background: #fff; cursor: pointer; font-size: 15px;
 }
+/* Category row: five chips share one line on a phone (still scrolls on very narrow screens). */
+#cats { gap: 6px; }
+#cats .pill { flex: 1 0 auto; padding: 8px 8px; font-size: 14px; text-align: center; }
 .pill.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .pill.p-meals { background: var(--cream); }
 .pill.p-stuff { background: var(--sage); }
 .pill.p-nommies { background: var(--mauve); }
+.pill.p-salads { background: var(--peach); }
 .methods { margin-top: 8px; }
 .mchip { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; font-size: 14px; }
 .mchip img { width: 24px; height: 24px; }

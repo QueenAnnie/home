@@ -588,7 +588,7 @@ window.RECIPES = [
     ]
   },
   {
-    id: "wortelslaai", title: "Wortel", sub: "Slaai", cat: "meals", method: "ferment",
+    id: "wortelslaai", title: "Wortel", sub: "Slaai", cat: "salads",
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "4 groot wortels",
@@ -678,7 +678,7 @@ window.RECIPES = [
     ]
   },
   {
-    id: "broccoli-slaai", title: "Broccoli", sub: "Slaai", cat: "meals", method: "ferment",
+    id: "broccoli-slaai", title: "Broccoli", sub: "Slaai", cat: "salads",
     sections: [
       { h: "Slaai", type: "ing", items: [
         "1 kop broccoli",
