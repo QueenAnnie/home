@@ -1369,8 +1369,14 @@
       '<div class="card panel c-stuff"><h3>Restore</h3>' +
         '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts, to-dos and planned meals are added. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
-        '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>';
+        '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>' +
+      '<div class="card panel c-meals"><h3>iPhone backup timer</h3>' +
+        '<p>This app can only ring while it\'s open. Turn this on and, when you start a timer, you get a <b>Set</b> button that also starts the same timer in the iPhone Clock app, which rings even when the phone is locked.</p>' +
+        '<label class="pbtoggle"><input type="checkbox" id="pbOn"' + (load('phoneBackup', false) ? ' checked' : '') + '> Offer an iPhone timer when I start one</label>' +
+        '<p class="where"><b>One-time setup</b> in the Shortcuts app: tap <b>+</b>, name it <b>' + PHONE_SHORTCUT + '</b>, add the action <b>Start Timer</b>, tap the time and pick <b>Shortcut Input</b>, then set the unit to <b>seconds</b>.</p>' +
+        '<a class="btn" href="' + phoneTimerUrl(10) + '">Test with a 10-second timer</a></div>';
     document.getElementById('backupBtn').addEventListener('click', doBackup);
+    document.getElementById('pbOn').addEventListener('change', function (e) { save('phoneBackup', e.target.checked); });
     var fileInput = document.getElementById('restoreFile');
     document.getElementById('restoreBtn').addEventListener('click', function () { fileInput.click(); });
     fileInput.addEventListener('change', function () {
@@ -1431,6 +1437,8 @@
   // Sound: phones only allow it after a tap, so we warm it up when a timer is started.
   function unlockAudio() {
     try {
+      // Safari 17+: play like a media app, so the ring/silent switch doesn't mute the alarm.
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       var g = audioCtx.createGain(); g.gain.value = 0; g.connect(audioCtx.destination);
@@ -1442,14 +1450,15 @@
     try {
       if (audioCtx.state === 'suspended') audioCtx.resume();
       var now = audioCtx.currentTime;
-      [0, 0.25, 0.5].forEach(function (d) {
+      // Two-tone alarm-clock pattern: hi-lo-hi-lo, short pause.
+      [0, 0.18, 0.36, 0.54, 0.72, 0.9].forEach(function (d, i) {
         var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = 'sine'; o.frequency.value = 880;
+        o.type = 'square'; o.frequency.value = i % 2 ? 1046 : 1568;
         g.gain.setValueAtTime(0.0001, now + d);
-        g.gain.exponentialRampToValueAtTime(0.4, now + d + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.18);
+        g.gain.exponentialRampToValueAtTime(0.6, now + d + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.16);
         o.connect(g); g.connect(audioCtx.destination);
-        o.start(now + d); o.stop(now + d + 0.2);
+        o.start(now + d); o.stop(now + d + 0.17);
       });
     } catch (e) { /* ignore */ }
   }
@@ -1466,6 +1475,28 @@
     wakeWanted = true; requestWake();
     toast(name + ' started');
     timersChanged();
+    if (load('phoneBackup', false)) offerPhoneTimer(secs, name);
+  }
+
+  // Backup: hand the timer to the iPhone Clock app via a one-time Shortcut ("Home Timer").
+  // The Clock app rings loudly even when this app is closed or the phone is locked.
+  var PHONE_SHORTCUT = 'Home Timer';
+  function phoneTimerUrl(secs) {
+    return 'shortcuts://run-shortcut?name=' + encodeURIComponent(PHONE_SHORTCUT) + '&input=text&text=' + secs;
+  }
+  var backupEl = null;
+  function offerPhoneTimer(secs, name) {
+    if (backupEl) backupEl.remove();
+    var el = backupEl = document.createElement('div');
+    el.className = 'pbackup';
+    el.innerHTML = '<span>Back up <b>' + esc(name) + '</b> on iPhone Clock?</span>' +
+      '<a class="btn primary" href="' + phoneTimerUrl(secs) + '">Set</a>' +
+      '<button class="iconbtn" aria-label="No thanks">✕</button>';
+    function close() { clearTimeout(t); el.remove(); if (backupEl === el) backupEl = null; }
+    var t = setTimeout(close, 10000);
+    el.querySelector('a').addEventListener('click', function () { setTimeout(close, 300); });
+    el.querySelector('button').addEventListener('click', close);
+    document.body.appendChild(el);
   }
   function pauseTimer(id) {
     timers.forEach(function (t) {
@@ -1704,21 +1735,31 @@
   }
 
   function ringAlarm(done) {
+    if (backupEl) { backupEl.remove(); backupEl = null; }
     if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
     if (!alarmEl) {
       alarmEl = document.createElement('div');
-      alarmEl.className = 'sheet-bg alarm-bg';
-      alarmEl.innerHTML = '<div class="sheet alarm" role="alertdialog" aria-label="Timer done"><div class="abell">⏰</div><h2>Time\'s up!</h2><ul class="anames"></ul>' +
-        '<div class="row"><button class="btn" id="aSnooze">+1 min</button><button class="btn primary" id="aOk">OK</button></div></div>';
+      alarmEl.className = 'alarm-full';
+      alarmEl.setAttribute('role', 'alertdialog');
+      alarmEl.setAttribute('aria-label', 'Timer done');
+      alarmEl.innerHTML = '<div class="abell">⏰</div><h2>Time\'s up!</h2><ul class="anames"></ul>' +
+        '<button class="astop" id="aOk">Stop</button><button class="asnooze" id="aSnooze">+1 min</button>';
       document.body.appendChild(alarmEl);
       alarmEl.done = [];
+      alarmEl.paint = function () {
+        alarmEl.querySelector('.anames').innerHTML = alarmEl.done.map(function (t) {
+          return '<li><b>' + esc(t.name) + '</b><span>done ' + clockText(Date.now() - t.end) + ' ago</span></li>';
+        }).join('');
+      };
       var beeps = 0;
       beepOnce();
+      // Keeps ringing until Stop is tapped.
       var loop = setInterval(function () {
-        if (++beeps > 30) { clearInterval(loop); return; }
+        beeps++;
         beepOnce();
+        alarmEl.paint();
         if (navigator.vibrate && beeps % 2 === 0) navigator.vibrate([400, 200, 400]);
-      }, 1500);
+      }, 1400);
       alarmStop = function () {
         clearInterval(loop);
         if (navigator.vibrate) navigator.vibrate(0);
@@ -1734,10 +1775,8 @@
         saveTimers(); timersChanged();
       });
     }
-    alarmEl.done = alarmEl.done.concat(done);
-    alarmEl.querySelector('.anames').innerHTML = alarmEl.done.map(function (t) {
-      return '<li>' + esc(t.name) + ' is done</li>';
-    }).join('');
+    alarmEl.done = alarmEl.done.concat(done.map(function (t) { return { name: t.name, end: t.end || Date.now() }; }));
+    alarmEl.paint();
   }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && timers.length) timerTick();
