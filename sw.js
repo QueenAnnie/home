@@ -1,6 +1,6 @@
 // Offline support: saves the whole app on the phone the first time it's opened.
 // Bump VERSION whenever files change so phones pick up the new version.
-var VERSION = 'home-v25';
+var VERSION = 'home-v26';
 var FILES = [
   "./",
   "app.js",
@@ -22,6 +22,7 @@ var FILES = [
   "manifest.webmanifest",
   "recipes.js",
   "styles.css",
+  "tides.js",
 ];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

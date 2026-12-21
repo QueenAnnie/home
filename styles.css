@@ -405,3 +405,10 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .pbackup .btn { text-decoration: none; }
 .pbtoggle { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; font-size: 15px; }
 .pbtoggle input { width: 20px; height: 20px; }
+
+/* ---------- Tides (Gety) ---------- */
+.tides-main h3 { font-size: 26px; }
+.tides-main .tides-lbl { margin: 0 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+.tidelist { display: grid; gap: 10px; }
+.tidecard { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; }
+.tidecard .tkm { color: var(--muted); font-size: 14px; white-space: nowrap; }
