@@ -294,16 +294,16 @@
       }).join('') || '<div class="empty small">No spot with that name.</div>';
     });
     // Recently picked spots (newest first) as quick buttons, with "My location" always first.
-    var recent = h.load('visRecent', []).filter(function (n) { return SPOTS.some(function (s) { return s[0] === n; }); });
+    var recent = h.load('visRecent', []).filter(function (n) { return SPOTS.some(function (s) { return s[0] === n; }); }).slice(0, 3);
     var recentEl = document.getElementById('visRecent');
-    recentEl.innerHTML = '<button class="pill' + (manual ? '' : ' on') + '" data-here="1">📍 My location</button>' +
+    recentEl.innerHTML = '<button class="pill' + (manual ? '' : ' on') + '" data-here="1">📍 Me</button>' +
       recent.map(function (n) {
         return '<button class="pill' + (manual && manual.name === n ? ' on' : '') + '" data-name="' + h.esc(n) + '">' + h.esc(n) + '</button>';
       }).join('');
     function pick(name) {
       var s = SPOTS.filter(function (x) { return x[0] === name; })[0]; if (!s) return;
       h.save('visSpot', { name: s[0], lat: s[1], lon: s[2], km: 0, manual: true });
-      h.save('visRecent', [s[0]].concat(recent.filter(function (n) { return n !== s[0]; })).slice(0, 6));
+      h.save('visRecent', [s[0]].concat(recent.filter(function (n) { return n !== s[0]; })).slice(0, 3));
       window.HomeVis(root, h);
     }
     found.addEventListener('click', function (e) {
