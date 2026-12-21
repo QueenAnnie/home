@@ -725,5 +725,31 @@ window.RECIPES = [
         "Give it a stir and cook covered for 5 more minutes."
       ]}
     ]
+  },
+  {
+    id: "pan-fried-kob", title: "Pan-Fried Kob", sub: "Lemon Garlic Butter", cat: "meals", method: "stove",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "4 kob fillets, skin on (about 200 g each)",
+        "Ina Paarman's Zesty Lemon & Herb seasoning, to taste",
+        "2 tablespoons cake flour, for dusting",
+        "2 tablespoons oil",
+        "60 g butter",
+        "3 garlic cloves, crushed",
+        "1 lemon, juiced",
+        "2 tablespoons fresh parsley, chopped"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Prep the fish: pat the fillets very dry with paper towel. Season with the Zesty Lemon & Herb seasoning, then lightly dust the skin side with the cake flour.",
+        "Heat the pan: heat the oil in a large pan over medium-high heat until shimmering.",
+        "Fry skin side down (4 minutes): place the fillets skin side down and press gently for 10 seconds so they don't curl. Fry without moving until the skin is golden and crisp.",
+        "Flip and finish (2 minutes): flip, add the butter and garlic, and spoon the foaming butter over the fish until it flakes easily in the thickest part.",
+        "Serve: squeeze over the lemon juice, scatter with the parsley and serve straight away."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "Serves 4.",
+        "Thick fillets may need 1–2 extra minutes."
+      ]}
+    ]
   }
 ];
