@@ -429,3 +429,6 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .vis-tides span:first-child { flex: 1; color: var(--muted); }
 .vis-tides span:nth-child(2) { width: 48px; }
 .vis-note { font-size: 12px; color: var(--muted); margin: 12px 4px; }
+.tidelist { display: grid; gap: 10px; margin-bottom: 10px; }
+.tidecard { display: flex; align-items: center; padding: 14px 16px; width: 100%; text-align: left; cursor: pointer; }
+.vis-here { margin-bottom: 10px; }

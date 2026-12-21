@@ -228,7 +228,7 @@
   function render(app, esc, res, place) {
     var html = '';
     html += '<div class="stats">Forecast for the coast at <b>' + esc(place.name) + '</b>' +
-      (place.km > 3 ? ', ' + Math.round(place.km) + ' km from you' : '') +
+      (place.manual ? ' (picked by you)' : place.km > 3 ? ', ' + Math.round(place.km) + ' km from you' : '') +
       (res.water != null ? ' · water ' + Math.round(res.water) + '°C' : '') + '</div>';
 
     if (!res.windows.length) {
@@ -271,31 +271,67 @@
   }
 
   // Entry point, called by app.js when the Vis page opens.
-  window.HomeVis = function (app, h) {
-    var alive = function () { return app.dataset.view === 'vis'; };
+  // A spot picked in the search box is remembered until "Use my location" is tapped.
+  window.HomeVis = function (root, h) {
+    var alive = function () { return root.dataset.view === 'vis'; };
+    var manual = h.load('visSpot', null);
+    root.innerHTML =
+      '<input class="search" id="visQ" type="search" placeholder="Search a beach or town…" autocomplete="off">' +
+      '<div class="tidelist" id="visFound"></div>' +
+      (manual ? '<button class="btn wide vis-here" id="visHere">Use my location instead</button>' : '') +
+      '<div id="visBody"></div>';
+    var app = document.getElementById('visBody');
+    var q = document.getElementById('visQ'), found = document.getElementById('visFound');
+    q.addEventListener('input', function () {
+      var words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) { found.innerHTML = ''; return; }
+      var hits = SPOTS.filter(function (s) {
+        var hay = s[0].toLowerCase();
+        return words.every(function (w) { return hay.indexOf(w) > -1; });
+      }).slice(0, 8);
+      found.innerHTML = hits.map(function (s, i) {
+        return '<button class="card tidecard c-meals" data-i="' + SPOTS.indexOf(s) + '"><span class="tname">' + h.esc(s[0]) + '</span></button>';
+      }).join('') || '<div class="empty small">No spot with that name.</div>';
+    });
+    found.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-i]'); if (!b) return;
+      var s = SPOTS[+b.dataset.i];
+      h.save('visSpot', { name: s[0], lat: s[1], lon: s[2], km: 0, manual: true });
+      window.HomeVis(root, h);
+    });
+    var here = document.getElementById('visHere');
+    if (here) here.addEventListener('click', function () { h.save('visSpot', null); window.HomeVis(root, h); });
+
     var cache = h.load('visCache', null);
-    if (cache && Date.now() - cache.at < 3 * H) {
+    var sameSpot = cache && (manual ? cache.place.manual && cache.place.name === manual.name : !cache.place.manual);
+    if (sameSpot && Date.now() - cache.at < 3 * H) {
       try { render(app, h.esc, analyse(cache.data), cache.place); } catch (e) { cache = null; }
     } else cache = null;
-    if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h3>Finding where you are…</h3><p>Allow location when your phone asks.</p></div>';
 
     function fail(msg) {
       if (!alive() || cache) return;
       app.innerHTML = '<div class="card panel c-stuff"><h3>Couldn\'t get the forecast</h3><p>' + msg + '</p><button class="btn" id="visRetry">Try again</button></div>';
-      document.getElementById('visRetry').addEventListener('click', function () { window.HomeVis(app, h); });
+      document.getElementById('visRetry').addEventListener('click', function () { window.HomeVis(root, h); });
     }
-    if (!('geolocation' in navigator)) return fail('This phone or browser can\'t share your location.');
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      var place = nearest(pos.coords.latitude, pos.coords.longitude);
-      if (place.km > 600) return fail('You seem to be far from the South African coast. This works along the SA coast only.');
+    function go(place) {
+      if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h3>Getting the forecast for ' + h.esc(place.name) + '…</h3></div>';
       fetchForecast(place.lat, place.lon).then(function (data) {
         h.save('visCache', { at: Date.now(), data: data, place: place });
         if (alive()) render(app, h.esc, analyse(data), place);
       }).catch(function () { fail('No internet, or the forecast service is down. Try again in a moment.'); });
+    }
+
+    if (manual) return go(manual);
+    if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h3>Finding where you are…</h3><p>Allow location when your phone asks, or search for a spot above.</p></div>';
+    if (!('geolocation' in navigator)) return fail('This phone or browser can\'t share your location. Search for a spot above.');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var place = nearest(pos.coords.latitude, pos.coords.longitude);
+      if (place.km > 600) return fail('You seem to be far from the South African coast. Search for a spot above.');
+      go(place);
     }, function (err) {
       fail(err.code === 1
-        ? 'Location is switched off for this app. Turn it on in your phone\'s Settings (Privacy › Location Services).'
-        : 'Couldn\'t find your location right now.');
+        ? 'Location is switched off for this app. Turn it on in your phone\'s Settings (Privacy › Location Services), or search for a spot above.'
+        : 'Couldn\'t find your location right now. Search for a spot above.');
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
   };
 })();
