@@ -126,6 +126,7 @@
         '<a class="tile c-nommies" href="#/fast" id="fastTile"></a>' +
         '<a class="tile c-meals" href="#/todo"><div class="big-title">Doen</div><div class="script">' + todoLeftLabel() + '</div></a>' +
         '<a class="tile wide c-stuff plantile" href="#/plan"><div class="big-title">Eet</div><div class="script">' + esc(planTileLabel()) + '</div></a>' +
+        '<a class="tile wide c-nommies" href="#/vis"><div class="big-title">Vis</div><div class="script">Best Fishing Times</div></a>' +
         '<div class="tile wide soon">More things coming later…</div>' +
       '</div>';
     var tile = document.getElementById('fastTile');
@@ -1385,6 +1386,29 @@
     });
   }
 
+  // ---------- Vis (fishing) ----------
+  // vis.js is only downloaded the first time this page opens, so it doesn't slow the app down.
+  var visLoading = null;
+  function viewVis() {
+    setTop('Vis', true, true);
+    app.dataset.view = 'vis';
+    app.innerHTML = '<div class="empty">Loading…</div>';
+    if (!visLoading) {
+      visLoading = new Promise(function (resolve, reject) {
+        var sc = document.createElement('script');
+        sc.src = 'vis.js';
+        sc.onload = resolve;
+        sc.onerror = function () { visLoading = null; reject(); };
+        document.body.appendChild(sc);
+      });
+    }
+    visLoading.then(function () {
+      if (app.dataset.view === 'vis') window.HomeVis(app, { esc: esc, load: load, save: save });
+    }, function () {
+      if (app.dataset.view === 'vis') app.innerHTML = '<div class="empty">Couldn\'t load. Check your internet and try again.</div>';
+    });
+  }
+
   // ---------- Kitchen timers ----------
   // presets: [{ id, name, secs, fav }]  (name '' = just a time, e.g. "5m")
   // timers:  [{ id, name, secs, end: ms | null, left: ms (while paused) }]
@@ -1787,6 +1811,7 @@
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
     stopTick();
+    app.dataset.view = '';
     var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || (parts[0] === 'todo' && parts[1]);
     if (!keepsAwake && !hasRunning()) releaseWake();
     if (parts[0] === 'recipes') viewRecipes();
@@ -1797,6 +1822,7 @@
     else if (parts[0] === 'todo' && parts[1]) viewTodo(decodeURIComponent(parts[1]));
     else if (parts[0] === 'todo') viewTodoLists();
     else if (parts[0] === 'plan') viewPlan(parts[1] || null);
+    else if (parts[0] === 'vis') viewVis();
     else viewHub();
     tbarKey = ''; paintTimerBar();
     window.scrollTo(0, 0);

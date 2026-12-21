@@ -13,7 +13,7 @@ Home is a personal phone app for running the household kitchen and day-to-day li
 
 ## 2. Scope
 
-In scope: recipes (Kook), grocery list (Lys), fasting tracker (Vas), to-do lists (Doen), weekly meal plan (Eet), kitchen timers, settings with backup and restore.
+In scope: recipes (Kook), grocery list (Lys), fasting tracker (Vas), to-do lists (Doen), weekly meal plan (Eet), best fishing times (Vis), kitchen timers, settings with backup and restore.
 
 Out of scope: user accounts, syncing between phones, a server or database, notifications while the app is closed, nutrition or calorie tracking, charts.
 
