@@ -119,7 +119,7 @@
   function viewHub() {
     setTop('', false, true);
     app.innerHTML =
-      '<img class="cover" src="img/cover-home.jpg" alt="Home">' +
+      '<img class="cover" src="img/cover-home.jpg" alt="Home">' + backupNudge() +
       '<div class="tiles">' +
         '<a class="tile c-meals" href="#/recipes"><div class="big-title">Kook</div><div class="script">Recipes</div></a>' +
         '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +
@@ -1260,10 +1260,32 @@
   }
 
   // ---------- Settings: backup & restore ----------
+  // Backup nudge: remind on the home screen when the last backup is old.
+  var BACKUP_NUDGE_DAYS = 14;
+  function daysSinceBackup() {
+    var t = load('lastBackup', 0);
+    return t ? Math.floor((Date.now() - t) / 86400000) : null;
+  }
+  function lastBackupLabel() {
+    var d = daysSinceBackup();
+    if (d === null) return 'No backup made on this phone yet.';
+    return 'Last backup: ' + (d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago') + '.';
+  }
+  function hasData() {
+    return Object.keys(notes).length || grocery.length || fasting.history.length || plan && Object.keys(plan.days).length ||
+      todos.lists.some(function (l) { return l.items.length; });
+  }
+  function backupNudge() {
+    var d = daysSinceBackup();
+    if (!hasData() || (d !== null && d < BACKUP_NUDGE_DAYS)) return '';
+    return '<a class="nudge" href="#/settings">💾 ' + (d === null ? 'No backup yet.' : 'Last backup ' + d + ' days ago.') + ' <u>Back up now</u></a>';
+  }
+
   function backupData() {
     return {
       app: 'home', version: 1, exported: new Date().toISOString(),
-      notes: notes, grocery: grocery, fasting: fasting, todos: todos, plan: plan
+      notes: notes, grocery: grocery, fasting: fasting, todos: todos, plan: plan,
+      timerPresets: presets, visSpot: load('visSpot', null), visRecent: load('visRecent', [])
     };
   }
   function backupFileName() {
@@ -1273,6 +1295,7 @@
   }
   function doBackup() {
     downloadFile(JSON.stringify(backupData(), null, 2), backupFileName());
+    save('lastBackup', Date.now());
   }
   function downloadFile(text, name) {
     var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -1349,9 +1372,26 @@
         });
         prunePlan(); savePlan();
       }
+      var tpAdded = 0;
+      if (Array.isArray(data.timerPresets)) {
+        // Phone still has the starter presets? Take the backup's list as it is.
+        if (load('timerPresets', null) === null && data.timerPresets.length) presets = [];
+        var nFav = presets.filter(function (x) { return x.fav; }).length;
+        data.timerPresets.forEach(function (bp) {
+          if (!bp || typeof bp.secs !== 'number' || bp.secs < 1) return;
+          var nm = typeof bp.name === 'string' ? bp.name : '';
+          if (presets.some(function (x) { return x.id === bp.id || (x.name === nm && x.secs === bp.secs); })) return;
+          var fav = !!bp.fav && nFav < MAX_FAVS; if (fav) nFav++;
+          presets.push({ id: typeof bp.id === 'string' ? bp.id : uid(), name: nm, secs: Math.round(bp.secs), fav: fav });
+          tpAdded++;
+        });
+        if (tpAdded) { savePresets(); tbarKey = ''; paintTimerBar(); }
+      }
+      if (data.visSpot && typeof data.visSpot.name === 'string' && !load('visSpot', null)) save('visSpot', data.visSpot);
+      if (Array.isArray(data.visRecent) && !load('visRecent', []).length) save('visRecent', data.visRecent.filter(function (n) { return typeof n === 'string'; }).slice(0, 3));
       save('notes', notes); save('grocery', grocery); updateCartBadge();
       viewSettings();
-      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ', ' + g + (g === 1 ? ' grocery item' : ' grocery items') + ', ' + f + (f === 1 ? ' fast' : ' fasts') + ', ' + tAdded + (tAdded === 1 ? ' to-do' : ' to-dos') + ' and ' + pAdded + (pAdded === 1 ? ' planned meal' : ' planned meals'));
+      toast('Restored ' + n + (n === 1 ? ' note' : ' notes') + ', ' + g + (g === 1 ? ' grocery item' : ' grocery items') + ', ' + f + (f === 1 ? ' fast' : ' fasts') + ', ' + tAdded + (tAdded === 1 ? ' to-do' : ' to-dos') + ', ' + pAdded + (pAdded === 1 ? ' planned meal' : ' planned meals') + ' and ' + tpAdded + (tpAdded === 1 ? ' timer preset' : ' timer presets'));
     };
     reader.onerror = function () { toast('Could not read that file'); };
     reader.readAsText(file);
@@ -1364,11 +1404,12 @@
     app.innerHTML =
       '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + ' · ' + nFast + (nFast === 1 ? ' fast' : ' fasts') + ' · ' + nTodo + ' to-dos</div>' +
       '<div class="card panel c-meals"><h3>Backup</h3>' +
-        '<p>Saves your recipe notes, grocery list, fasting history, to-do lists and meal plan as a small file in your Downloads.</p>' +
+        '<p>Saves your recipe notes, grocery list, fasting history, to-do lists, meal plan, timer presets and fishing spots as a small file in your Downloads.</p>' +
+        '<p class="where">' + esc(lastBackupLabel()) + '</p>' +
         '<button class="btn primary" id="backupBtn">Make a backup</button>' +
         '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p></div>' +
       '<div class="card panel c-stuff"><h3>Restore</h3>' +
-        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts, to-dos and planned meals are added. Nothing else is deleted.</p>' +
+        '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts, to-dos, planned meals and timer presets are added. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
         '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>' +
       '<div class="card panel c-meals"><h3>iPhone backup timer</h3>' +
@@ -1839,6 +1880,8 @@
   if (timers.length) { timerTick(); timersChanged(); }
 
   // ---------- Offline support ----------
+  // Ask the browser to keep Home's data and not clear it when the phone is low on space.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
