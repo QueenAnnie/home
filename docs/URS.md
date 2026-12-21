@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.1 (describes the app as built on `main`, December 2026) |
+| Version | 1.2 (describes the app as built on `main`, 21 December 2026) |
 | Owner | Ané |
-| Sources | Code on `main` (`app.js`, `recipes.js`, `sw.js`) and PRs #1 to #9 |
+| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #15 |
 
 ## 1. Purpose
 
-Home is a personal phone app for running the household kitchen and day-to-day lists. This URS states what the app must do, so that new features and changes can be checked against it.
+Home is a personal phone app for running the household kitchen and day-to-day lists, plus a fishing-times helper. This URS states what the app must do, so that new features and changes can be checked against it.
 
 ## 2. Scope
 
@@ -30,7 +30,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 
 | ID | Requirement | Source |
 |---|---|---|
-| GR-01 | The home screen shall show tiles for Kook (Recipes), Lys (Grocery List), Vas (Fasting), Doen (To Do) and Eet (meal plan). Tiles shall show live status where relevant (fast elapsed time, items left to do, today's meal). | #2, #3, #4 |
+| GR-01 | The home screen shall show tiles for Kook (Recipes), Lys (Grocery List), Vas (Fasting), Doen (To Do), Eet (meal plan) and Vis (Best Fishing Times). Tiles shall show live status where relevant (fast elapsed time, items left to do, today's meal). | #2, #3, #4, #13 |
 | GR-02 | A top bar shall show a Back button, a Settings (gear) button and a grocery cart button with a count of unticked items. | #1 |
 | GR-03 | All data shall be saved on the phone automatically, with no Save button. | all |
 | GR-04 | Saved data shall survive app updates and renames. Storage keys keep the `remmers:` prefix for this reason. | #5 |
@@ -51,6 +51,8 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | RC-04 | A recipe page shall show its sections: ingredients, numbered steps and notes. Ingredients and steps can be ticked off by tapping; ticks are remembered per recipe and can be cleared with **Reset ticks**. | initial |
 | RC-05 | **Add to grocery list** shall open a sheet listing all ingredients ticked, so the user can untick what they already have before adding. Items already on the list for that recipe shall not be added twice. | initial |
 | RC-06 | Each recipe shall have a **My Notes** box that saves as the user types. Recipes with a note shall show a pencil mark in the list. | #1 |
+| RC-07 | Recipes with ingredients shall have a **Make ½× 1× 2× 3×** switch that scales ingredient amounts (whole numbers, decimals, fractions, ranges and amounts in brackets). Pack sizes after "x" stay the same, ml and g are rounded to kitchen-friendly numbers, and changed numbers are shown in bold. Steps and notes are not scaled. The switch starts at 1× each time a recipe opens. | #12 |
+| RC-08 | **Add to grocery list** shall add the scaled amounts. | #12 |
 
 ### 5.2 Grocery list (Lys)
 
@@ -103,34 +105,50 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | KT-02 | Several timers can run at once. While any runs, on every page the top bar shall show the soonest timer's name and countdown, a "+N" badge for the others, and a thin progress line (teal, tan in the last minute, grey when paused). | #9 |
 | KT-03 | The ⏱ sheet shall list running timers (rename, pause/resume, cancel), presets (tap to start, ★ to pin to the top bar up to 3, ✕ to delete) and a custom timer (optional name, h/min/sec) that can be started once or saved as a preset. | #9 |
 | KT-04 | Timer names: a favourite started on a recipe is called "<Recipe> · 5m"; presets keep their name; custom timers use the name typed, or the same rule. | #9 |
-| KT-05 | When a timer ends the app shall beep and vibrate with a "Time's up!" message and offer **+1 min** snooze. | #9 |
+| KT-05 | When a timer ends the app shall show a full-screen flashing alert with a loud two-tone sound and vibration. It keeps ringing until **Stop** is tapped and offers **+1 min** snooze. It shows how long ago each timer finished. The sound shall play even with the iPhone's silent switch on, where the phone allows it. | #9, 2d4e200 |
 | KT-06 | Timers shall keep correct time if the app is closed and reopened. | #9 |
+| KT-07 | A Settings option (**Offer an iPhone timer when I start one**) shall, when a timer starts, offer a **Set** button. This starts the same timer in the iPhone Clock app through a "Home Timer" Shortcut, so it rings even when the phone is locked. Settings shall explain the one-time Shortcut setup and offer a 10-second test. | 2d4e200 |
 
-### 5.7 Settings, backup and restore
+### 5.7 Fishing times (Vis)
 
 | ID | Requirement | Source |
 |---|---|---|
-| BK-01 | **Make a backup** shall save a `home-backup-YYYY-MM-DD.json` file containing notes, grocery list, fasting, to-do lists, meal plan, timer presets and Vis fishing spots. | #1 to #5, gaps PR |
-| BK-02 | **Restore** shall load a backup file and merge it: notes for the same recipe are replaced; grocery items, fasts, lists, items and plan days are added if missing; nothing is deleted. Restoring twice shall not create duplicates. | #1 to #4 |
-| BK-04 | The app shall ask the browser to keep its data permanently, show the last backup date in Settings, and show a backup reminder on the home screen when there is data and no backup in the last 14 days. | gaps PR |
+| VS-01 | The Vis page shall find the nearest point on the South African coast from the phone's location. If location is refused, unavailable or more than 600 km from the coast, it shall ask the user to search for a spot instead. | #13 |
+| VS-02 | The user shall be able to search a built-in list of coastal beaches and towns by name. A picked spot is remembered until **📍 Me** is tapped. | #13 |
+| VS-03 | The last 3 spots picked shall show as quick buttons, newest first, after **📍 Me**. All four buttons share one row without scrolling. | #14 |
+| VS-04 | The app shall get a 4-day forecast from Open-Meteo (free, no account): tide, swell, sea temperature, wind, gusts, pressure, rain and sunrise/sunset. | #13 |
+| VS-05 | Every hour shall be scored on tide movement, dawn and dusk, wind, swell, pressure trend, rain and moon phase. The page shall show the best 4 two-hour windows with the reasons, an hour-by-hour strip and upcoming high and low tides. | #13 |
+| VS-06 | Unsafe hours (strong wind, gusts of 55 km/h or more, or dangerous swell) shall never be suggested. | #13 |
+| VS-07 | A forecast shall be reused for 3 hours for the same spot. If it can't be fetched, the page shall say so and offer **Try again**. | #13 |
+| VS-08 | The Vis code (`vis.js`) shall only be downloaded when the Vis page is first opened, so it doesn't slow down the rest of the app. It is not part of the offline pre-cache. | #13 |
+
+### 5.8 Settings, backup and restore
+
+| ID | Requirement | Source |
+|---|---|---|
+| BK-01 | **Make a backup** shall save a `home-backup-YYYY-MM-DD.json` file containing notes, grocery list, fasting, to-do lists, meal plan, timer presets and Vis fishing spots. | #1 to #5, #15 |
+| BK-02 | **Restore** shall load a backup file and merge it: notes for the same recipe are replaced; grocery items, fasts, lists, items, plan days and timer presets are added if missing (a phone with only the starter presets takes the backup's presets as they are); Vis spots are restored if the phone has none; nothing is deleted. Restoring twice shall not create duplicates. | #1 to #4, #15 |
 | BK-03 | Old `remmers-backup` files shall still restore. A file that is not a Home backup shall be rejected with a message. | #5 |
+| BK-04 | The app shall ask the browser to keep its data permanently, show the last backup date in Settings, and show a backup reminder on the home screen when there is data and no backup in the last 14 days. | #15 |
 
 ## 6. Non-functional requirements
 
 | ID | Requirement |
 |---|---|
 | NF-01 | **Platform:** iPhone Safari/Chrome as a home-screen web app; also usable in any modern desktop browser for testing. |
-| NF-02 | **Hosting:** static files on GitHub Pages over HTTPS, using relative paths only. No build step and no third-party scripts. |
-| NF-03 | **Privacy:** all personal data stays on the phone (browser local storage). The site shall ask search engines not to index it (`noindex`, `robots.txt`). |
+| NF-02 | **Hosting:** static files on GitHub Pages over HTTPS, using relative paths only. No build step and no third-party scripts. The only outside service is the Open-Meteo forecast used by Vis. |
+| NF-03 | **Privacy:** all personal data stays on the phone (browser local storage). Vis sends only the chosen coastal spot's coordinates to Open-Meteo, not the phone's exact location. The site shall ask search engines not to index it (`noindex`, `robots.txt`). |
 | NF-04 | **Usability:** large touch targets, readable while cooking, sheets stay above the keyboard. |
 | NF-05 | **Look:** the existing fonts (Archivo Black, Libre Baskerville, Mr Dafoe) and colour scheme shall be kept consistent across pages. |
 | NF-06 | **Updates:** a new version shall load on the next online open (network first, offline copy as fallback). |
+| NF-07 | **Offline:** everything except Vis shall work offline. Vis needs internet for new forecasts. |
 
 ## 7. Known gaps and open points
 
 1. Data lives on one phone only. Backups and the reminder reduce the risk, but there is no sync.
 2. Fasting goals do not alert when the app is closed. Kitchen timers can use the iPhone Clock as a backup.
-3. Recipes can only be added or edited by changing `recipes.js`, not in the app.
+3. Vis only covers the South African coast.
+4. Recipes can only be added or edited by changing `recipes.js`, not in the app.
 
 ## 8. Change history
 
@@ -138,3 +156,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 |---|---|---|
 | 1.0 | 2026-12-17 | First issue, written from the app as built (PRs #1 to #9). |
 | 1.1 | 2026-12-18 | Added the Salads category (RC-02). |
+| 1.2 | 2026-12-21 | Added Vis (5.7), recipe scaling (RC-07, RC-08), the full-screen timer alarm and iPhone Clock backup (KT-05, KT-07), and backup of timer presets with a backup reminder (BK-01, BK-02, BK-04). Updated scope, privacy and offline. |
