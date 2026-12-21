@@ -126,7 +126,7 @@
         '<a class="tile c-nommies" href="#/fast" id="fastTile"></a>' +
         '<a class="tile c-meals" href="#/todo"><div class="big-title">Doen</div><div class="script">' + todoLeftLabel() + '</div></a>' +
         '<a class="tile wide c-stuff plantile" href="#/plan"><div class="big-title">Eet</div><div class="script">' + esc(planTileLabel()) + '</div></a>' +
-        '<a class="tile wide c-nommies" href="#/tides"><div class="big-title">Gety</div><div class="script">Tides near me</div></a>' +
+        '<a class="tile wide c-nommies" href="#/vis"><div class="big-title">Vis</div><div class="script">Best Fishing Times</div></a>' +
         '<div class="tile wide soon">More things coming later…</div>' +
       '</div>';
     var tile = document.getElementById('fastTile');
@@ -1386,81 +1386,26 @@
     });
   }
 
-  // ---------- Tides (Gety) ----------
-  var TIDES_BASE = 'https://tides4fishing.com/za/';
-  function kmBetween(lat1, lon1, lat2, lon2) {
-    var r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
-    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  }
-  function nearestSpots(lat, lon, n) {
-    return TIDE_SPOTS.map(function (s) {
-      return { name: s[0], path: s[1], km: kmBetween(lat, lon, s[2], s[3]) };
-    }).sort(function (a, b) { return a.km - b.km; }).slice(0, n);
-  }
-  function fmtKm(km) { return km < 10 ? km.toFixed(1) + ' km' : Math.round(km) + ' km'; }
-  function tideLink(s, cls) {
-    return '<a class="' + cls + '" href="' + TIDES_BASE + s.path + '" target="_blank" rel="noopener">' +
-      '<span class="tname">' + esc(s.name) + '</span>' + (s.km != null ? '<span class="tkm">' + fmtKm(s.km) + '</span>' : '') + '</a>';
-  }
-
-  function viewTides() {
-    setTop('Gety', true, true);
-    app.innerHTML =
-      '<div class="card panel c-stuff tides-main" id="tidesMain"></div>' +
-      '<div class="count" id="tidesMoreLbl" hidden>Other spots nearby</div>' +
-      '<div class="tidelist" id="tidesMore"></div>' +
-      '<div class="count">Or pick a spot</div>' +
-      '<input class="search" id="tidesQ" type="search" placeholder="Search beaches and towns…" autocomplete="off">' +
-      '<div class="tidelist" id="tidesFound"></div>';
-    var main = document.getElementById('tidesMain');
-    var more = document.getElementById('tidesMore');
-    var moreLbl = document.getElementById('tidesMoreLbl');
-
-    function show(lat, lon, fresh) {
-      var list = nearestSpots(lat, lon, 5), best = list[0];
-      main.innerHTML = '<p class="tides-lbl">' + (fresh ? 'Nearest tide spot' : 'Last time you were nearest') + '</p>' +
-        '<h3>' + esc(best.name) + '</h3>' +
-        '<p>' + fmtKm(best.km) + ' away' + (best.km > 40 ? ' (you\'re inland, this is the closest coast)' : '') + '</p>' +
-        '<a class="btn primary bigbtn" href="' + TIDES_BASE + best.path + '" target="_blank" rel="noopener">Show tides for ' + esc(best.name) + '</a>' +
-        (best.km > 500 ? '<p class="where">Outside South Africa? <a href="https://tides4fishing.com/" target="_blank" rel="noopener"><b>Open Tides4Fishing</b></a> and search there.</p>' : '') +
-        (fresh ? '' : '<p class="where">Finding where you are now…</p>');
-      moreLbl.hidden = false;
-      more.innerHTML = list.slice(1).map(function (s) { return tideLink(s, 'card tidecard c-meals'); }).join('');
+  // ---------- Vis (fishing) ----------
+  // vis.js is only downloaded the first time this page opens, so it doesn't slow the app down.
+  var visLoading = null;
+  function viewVis() {
+    setTop('Vis', true, true);
+    app.dataset.view = 'vis';
+    app.innerHTML = '<div class="empty">Loading…</div>';
+    if (!visLoading) {
+      visLoading = new Promise(function (resolve, reject) {
+        var sc = document.createElement('script');
+        sc.src = 'vis.js';
+        sc.onload = resolve;
+        sc.onerror = function () { visLoading = null; reject(); };
+        document.body.appendChild(sc);
+      });
     }
-
-    var last = load('tidesLast', null);
-    if (last) show(last.lat, last.lon, false);
-    else main.innerHTML = '<h3>Finding where you are…</h3><p>Allow location when your phone asks.</p>';
-
-    if (!('geolocation' in navigator)) {
-      main.innerHTML = '<h3>Location not available</h3><p>This phone or browser can\'t share your location. Pick a spot below.</p>';
-    } else {
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        if (!document.getElementById('tidesMain')) return; // left the page
-        var p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        save('tidesLast', p);
-        show(p.lat, p.lon, true);
-      }, function (err) {
-        if (!document.getElementById('tidesMain')) return;
-        var why = err.code === 1
-          ? 'Location is switched off for this app. Turn it on in your phone\'s Settings (Privacy › Location Services), or pick a spot below.'
-          : 'Couldn\'t find your location right now. Try again, or pick a spot below.';
-        main.innerHTML = '<h3>No location</h3><p>' + why + '</p><button class="btn" id="tidesRetry">Try again</button>';
-        document.getElementById('tidesRetry').addEventListener('click', viewTides);
-      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
-    }
-
-    var q = document.getElementById('tidesQ'), found = document.getElementById('tidesFound');
-    q.addEventListener('input', function () {
-      var words = norm(q.value).split(/\s+/).filter(Boolean);
-      if (!words.length) { found.innerHTML = ''; return; }
-      found.innerHTML = TIDE_SPOTS.filter(function (s) {
-        var hay = norm(s[0]);
-        return words.every(function (w) { return hay.indexOf(w) > -1; });
-      }).slice(0, 12).map(function (s) { return tideLink({ name: s[0], path: s[1] }, 'card tidecard c-meals'); }).join('') ||
-        '<div class="empty small">No spot with that name.</div>';
+    visLoading.then(function () {
+      if (app.dataset.view === 'vis') window.HomeVis(app, { esc: esc, load: load, save: save });
+    }, function () {
+      if (app.dataset.view === 'vis') app.innerHTML = '<div class="empty">Couldn\'t load. Check your internet and try again.</div>';
     });
   }
 
@@ -1866,6 +1811,7 @@
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
     stopTick();
+    app.dataset.view = '';
     var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || (parts[0] === 'todo' && parts[1]);
     if (!keepsAwake && !hasRunning()) releaseWake();
     if (parts[0] === 'recipes') viewRecipes();
@@ -1876,7 +1822,7 @@
     else if (parts[0] === 'todo' && parts[1]) viewTodo(decodeURIComponent(parts[1]));
     else if (parts[0] === 'todo') viewTodoLists();
     else if (parts[0] === 'plan') viewPlan(parts[1] || null);
-    else if (parts[0] === 'tides') viewTides();
+    else if (parts[0] === 'vis') viewVis();
     else viewHub();
     tbarKey = ''; paintTimerBar();
     window.scrollTo(0, 0);

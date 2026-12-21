@@ -406,9 +406,26 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .pbtoggle { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; font-size: 15px; }
 .pbtoggle input { width: 20px; height: 20px; }
 
-/* ---------- Tides (Gety) ---------- */
-.tides-main h3 { font-size: 26px; }
-.tides-main .tides-lbl { margin: 0 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
-.tidelist { display: grid; gap: 10px; }
-.tidecard { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; }
-.tidecard .tkm { color: var(--muted); font-size: 14px; white-space: nowrap; }
+/* ---------- Vis (fishing) ---------- */
+.vis-win { padding: 14px 16px; }
+.vis-when { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 18px; }
+.vis-rate { font: 700 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 10px; color: #fff; background: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.vis-rate.r-great { background: var(--slate); }
+.vis-rate.r-good { background: var(--teal); }
+.vis-rate.r-fair { background: var(--tan); }
+.vis-why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.vis-why span { font-size: 13px; background: rgba(255,255,255,0.75); border: 1px solid var(--border); border-radius: 10px; padding: 3px 8px; }
+.vis-strips { padding: 14px 14px 10px; }
+.vis-day { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.vis-dname { width: 34px; font-size: 13px; color: var(--muted); }
+.vis-strip { flex: 1; display: flex; gap: 1px; height: 22px; }
+.vis-strip i { flex: 1; background: var(--slate); border-radius: 2px; }
+.vis-strip i.bad { background: #a5553f; }
+.vis-axis > span:last-child { flex: 1; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.vis-axis b { font-weight: 400; }
+.vis-tides { padding: 10px 16px; }
+.vis-tides div { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.08); font-size: 15px; }
+.vis-tides div:last-child { border-bottom: 0; }
+.vis-tides span:first-child { flex: 1; color: var(--muted); }
+.vis-tides span:nth-child(2) { width: 48px; }
+.vis-note { font-size: 12px; color: var(--muted); margin: 12px 4px; }
