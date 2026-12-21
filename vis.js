@@ -266,7 +266,7 @@
     } else {
       html += '<p class="vis-note">No tide data for this spot, so the scores use weather, light and moon only.</p>';
     }
-    html += '<p class="vis-note">Tide times are computer estimates, usually within about half an hour. Scores add up tide, dawn and dusk, wind, swell, pressure, rain and moon. Forecast from Open-Meteo.</p>';
+    html += '<p class="vis-note">Tide times are computer estimates and can be a little off, so check a tide table before a big trip. Scores add up tide, dawn and dusk, wind, swell, pressure, rain and moon. Forecast from Open-Meteo.</p>';
     app.innerHTML = html;
   }
 
