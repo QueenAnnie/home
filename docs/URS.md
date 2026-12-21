@@ -71,7 +71,6 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | FT-02 | A running fast shall show a ring with elapsed time, time to go and the goal end time. It keeps counting with the app closed. | #2 |
 | FT-03 | While fasting the user shall be able to change the plan (goal becomes start + new length), edit the start time (length kept, goal moves with it; start can't be in the future), edit the goal time, end the fast or cancel it without saving (with Undo). | #2, #8 |
 | FT-04 | Finished fasts shall be listed in a history with day streak, average of the last 7 and number of goals reached. Entries can be edited or deleted (with Undo). | #2 |
-| FT-06 | A running fast shall offer **Remind me**, which saves a calendar file with an alert at the goal time, and an **iPhone timer** link when the iPhone backup timer is turned on. | gaps PR |
 | FT-05 | The Vas tile shall show a small progress ring and elapsed time while a fast is running. | #2 |
 
 ### 5.4 To-do lists (Doen)
@@ -130,7 +129,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 ## 7. Known gaps and open points
 
 1. Data lives on one phone only. Backups and the reminder reduce the risk, but there is no sync.
-2. There are no push notifications. Fasts use a calendar alert and timers use the iPhone Clock instead.
+2. Fasting goals do not alert when the app is closed. Kitchen timers can use the iPhone Clock as a backup.
 3. Recipes can only be added or edited by changing `recipes.js`, not in the app.
 
 ## 8. Change history

@@ -656,9 +656,7 @@
         '<div class="editstart" id="editRow" hidden><label id="editLabel"></label><input type="datetime-local" id="timeInput">' +
         '<button class="btn" id="saveTime">Save</button></div>' +
         '<button class="btn primary bigbtn" id="stopFast">End fast</button>' +
-        '<div class="fastlinks"><span>' + (goalEnd > Date.now() ? '<button class="linkbtn" id="remindFast">🔔 Remind me</button>' +
-          (load('phoneBackup', false) && goalEnd - Date.now() < 24 * HOUR ? '<a class="linkbtn" href="' + phoneTimerUrl(Math.round((goalEnd - Date.now()) / 1000)) + '">⏰ iPhone timer</a>' : '') : '') +
-          '</span><button class="linkbtn" id="cancelFast">Cancel without saving</button></div>';
+        '<div class="fastlinks"><span></span><button class="linkbtn" id="cancelFast">Cancel without saving</button></div>';
     }
     html += '</div>';
 
@@ -707,11 +705,6 @@
         fasting.active = null; saveFasting();
         toast(end - a.start >= a.goal * HOUR ? 'Well done! Fast saved.' : 'Fast saved.');
         viewFast();
-      });
-      var rb = document.getElementById('remindFast');
-      if (rb) rb.addEventListener('click', function () {
-        downloadFile(fastIcs(a.start + a.goal * HOUR, planLabel(a.goal)), 'fast-reminder.ics', 'text/calendar');
-        toast('Open the file and tap Add to Calendar');
       });
       document.getElementById('cancelFast').addEventListener('click', function () {
         var prev = fasting.active;
@@ -1304,22 +1297,13 @@
     downloadFile(JSON.stringify(backupData(), null, 2), backupFileName());
     save('lastBackup', Date.now());
   }
-  function downloadFile(text, name, type) {
-    var url = URL.createObjectURL(new Blob([text], { type: type || 'application/json' }));
+  function downloadFile(text, name) {
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     var a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     var where = document.getElementById('backupWhere');
     if (where) where.hidden = false;
-  }
-  // Calendar file with an alert at the fast's goal time.
-  function fastIcs(end, label) {
-    var f = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
-    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Home//Fasting//EN', 'BEGIN:VEVENT',
-      'UID:fast-' + end + '@home', 'DTSTAMP:' + f(Date.now()), 'DTSTART:' + f(end), 'DTEND:' + f(end + 15 * 60000),
-      'SUMMARY:' + label + ' fast done', 'DESCRIPTION:You reached your fasting goal.',
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + label + ' fast done', 'TRIGGER:PT0S', 'END:VALARM',
-      'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   }
   function doRestore(file) {
     var reader = new FileReader();
