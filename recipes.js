@@ -730,7 +730,7 @@ window.RECIPES = [
     id: "pan-fried-kob", title: "Pan-Fried Kob", sub: "Lemon Garlic Butter", cat: "meals", method: "stove",
     sections: [
       { h: "Ingredients", type: "ing", items: [
-        "2 kob fillets, skin on (about 200 g each)",
+        "2 kob fillets, skin on",
         "Ina Paarman's Zesty Lemon & Herb seasoning, to taste",
         "2 tablespoons cake flour, for dusting",
         "2 tablespoons oil",
@@ -747,7 +747,6 @@ window.RECIPES = [
         "Serve: squeeze over the lemon juice, scatter with the parsley and serve straight away."
       ]},
       { h: "Notes", type: "note", items: [
-        "Serves 2.",
         "Thick fillets may need 1–2 extra minutes."
       ]}
     ]
