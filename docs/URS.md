@@ -71,6 +71,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | FT-02 | A running fast shall show a ring with elapsed time, time to go and the goal end time. It keeps counting with the app closed. | #2 |
 | FT-03 | While fasting the user shall be able to change the plan (goal becomes start + new length), edit the start time (length kept, goal moves with it; start can't be in the future), edit the goal time, end the fast or cancel it without saving (with Undo). | #2, #8 |
 | FT-04 | Finished fasts shall be listed in a history with day streak, average of the last 7 and number of goals reached. Entries can be edited or deleted (with Undo). | #2 |
+| FT-06 | A running fast shall offer **Remind me**, which saves a calendar file with an alert at the goal time, and an **iPhone timer** link when the iPhone backup timer is turned on. | gaps PR |
 | FT-05 | The Vas tile shall show a small progress ring and elapsed time while a fast is running. | #2 |
 
 ### 5.4 To-do lists (Doen)
@@ -110,8 +111,9 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 
 | ID | Requirement | Source |
 |---|---|---|
-| BK-01 | **Make a backup** shall save a `home-backup-YYYY-MM-DD.json` file containing notes, grocery list, fasting, to-do lists and meal plan. | #1 to #5 |
+| BK-01 | **Make a backup** shall save a `home-backup-YYYY-MM-DD.json` file containing notes, grocery list, fasting, to-do lists, meal plan, timer presets and Vis fishing spots. | #1 to #5, gaps PR |
 | BK-02 | **Restore** shall load a backup file and merge it: notes for the same recipe are replaced; grocery items, fasts, lists, items and plan days are added if missing; nothing is deleted. Restoring twice shall not create duplicates. | #1 to #4 |
+| BK-04 | The app shall ask the browser to keep its data permanently, show the last backup date in Settings, and show a backup reminder on the home screen when there is data and no backup in the last 14 days. | gaps PR |
 | BK-03 | Old `remmers-backup` files shall still restore. A file that is not a Home backup shall be rejected with a message. | #5 |
 
 ## 6. Non-functional requirements
@@ -127,10 +129,9 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 
 ## 7. Known gaps and open points
 
-1. Kitchen timers and timer presets are **not** included in backups.
-2. Data lives on one phone only; clearing browser data loses anything not backed up.
-3. Timer alarms and fasting goals do not alert when the app is closed (no push notifications).
-4. Recipes can only be added or edited by changing `recipes.js`, not in the app.
+1. Data lives on one phone only. Backups and the reminder reduce the risk, but there is no sync.
+2. There are no push notifications. Fasts use a calendar alert and timers use the iPhone Clock instead.
+3. Recipes can only be added or edited by changing `recipes.js`, not in the app.
 
 ## 8. Change history
 
