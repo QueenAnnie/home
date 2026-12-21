@@ -278,7 +278,7 @@
     root.innerHTML =
       '<input class="search" id="visQ" type="search" placeholder="Search a beach or town…" autocomplete="off">' +
       '<div class="tidelist" id="visFound"></div>' +
-      (manual ? '<button class="btn wide vis-here" id="visHere">Use my location instead</button>' : '') +
+      '<div class="pills vis-recent" id="visRecent"></div>' +
       '<div id="visBody"></div>';
     var app = document.getElementById('visBody');
     var q = document.getElementById('visQ'), found = document.getElementById('visFound');
@@ -293,14 +293,27 @@
         return '<button class="card tidecard c-meals" data-i="' + SPOTS.indexOf(s) + '"><span class="tname">' + h.esc(s[0]) + '</span></button>';
       }).join('') || '<div class="empty small">No spot with that name.</div>';
     });
-    found.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-i]'); if (!b) return;
-      var s = SPOTS[+b.dataset.i];
+    // Recently picked spots (newest first) as quick buttons, with "My location" always first.
+    var recent = h.load('visRecent', []).filter(function (n) { return SPOTS.some(function (s) { return s[0] === n; }); });
+    var recentEl = document.getElementById('visRecent');
+    recentEl.innerHTML = '<button class="pill' + (manual ? '' : ' on') + '" data-here="1">📍 My location</button>' +
+      recent.map(function (n) {
+        return '<button class="pill' + (manual && manual.name === n ? ' on' : '') + '" data-name="' + h.esc(n) + '">' + h.esc(n) + '</button>';
+      }).join('');
+    function pick(name) {
+      var s = SPOTS.filter(function (x) { return x[0] === name; })[0]; if (!s) return;
       h.save('visSpot', { name: s[0], lat: s[1], lon: s[2], km: 0, manual: true });
+      h.save('visRecent', [s[0]].concat(recent.filter(function (n) { return n !== s[0]; })).slice(0, 6));
       window.HomeVis(root, h);
+    }
+    found.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-i]'); if (b) pick(SPOTS[+b.dataset.i][0]);
     });
-    var here = document.getElementById('visHere');
-    if (here) here.addEventListener('click', function () { h.save('visSpot', null); window.HomeVis(root, h); });
+    recentEl.addEventListener('click', function (e) {
+      var b = e.target.closest('.pill'); if (!b) return;
+      if (b.dataset.here) { h.save('visSpot', null); window.HomeVis(root, h); }
+      else pick(b.dataset.name);
+    });
 
     var cache = h.load('visCache', null);
     var sameSpot = cache && (manual ? cache.place.manual && cache.place.name === manual.name : !cache.place.manual);
