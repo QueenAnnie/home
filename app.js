@@ -330,7 +330,7 @@
       '<div class="actions">' +
         '<button class="btn primary" id="addList"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Add to grocery list</button>' +
         '<button class="btn" id="toggleTicked"></button>' +
-        '<button class="btn" id="resetTicks">Reset ticks</button>' +
+        '<button class="btn" id="clearDone">Clear ticked</button>' +
         WAKE_BTN +
       '</div>';
     var hasIng = r.sections.some(function (s) { return s.type === 'ing'; });
@@ -388,8 +388,11 @@
         setTimeout(paintRecipe, 250); // a moment to see the tick before it hides
       });
     });
-    document.getElementById('resetTicks').addEventListener('click', function () {
-      save('ticks:' + id, {}); viewRecipe(id); toast('Ticks cleared');
+    // Only removes the ticks; the ingredients and steps always stay.
+    document.getElementById('clearDone').addEventListener('click', function () {
+      if (!Object.keys(ticks).length) { toast('Nothing is ticked'); return; }
+      save('ticks:' + id, {}); viewRecipe(id);
+      undoToast('Ticks cleared', function () { save('ticks:' + id, ticks); viewRecipe(id); });
     });
     var scale = 1; // always starts at 1× when a recipe is opened
     var scaleBar = document.getElementById('scaleBar');
