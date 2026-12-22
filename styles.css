@@ -201,6 +201,15 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: 90vw; text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.show.act { pointer-events: auto; }
+.toast .undo { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; padding: 10px 12px; margin: -10px -12px -10px -4px; cursor: pointer; }
+
+/* ---------- Not-saved warning ---------- */
+.savewarn {
+  position: sticky; top: calc(var(--safe-top) + 64px); z-index: 55; max-width: 692px; margin: 4px auto 8px; width: calc(100% - 28px);
+  background: #fff4f0; border: 2px solid #a5553f; border-radius: 14px; padding: 10px 14px; font-size: 14px;
+}
+.savewarn a { text-decoration: underline; font-weight: 700; }
 
 /* ---------- Notes ---------- */
 .notes-box {
@@ -217,6 +226,7 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .panel p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
 .panel .btn { width: 100%; justify-content: center; }
 .stats { font-size: 14px; color: var(--muted); text-align: center; margin: 4px 0 16px; }
+.askrow { display: flex; gap: 8px; margin-top: 8px; }
 .panel .where { margin: 12px 0 0; color: var(--ink); background: rgba(255,255,255,0.7); padding: 10px 12px; border-radius: 12px; }
 
 /* ---------- Fasting ---------- */

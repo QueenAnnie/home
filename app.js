@@ -35,8 +35,32 @@
     try { var v = localStorage.getItem('remmers:' + key); return v ? JSON.parse(v) : fallback; }
     catch (e) { return fallback; }
   }
+  // Returns true if it was saved. If not, a warning stays on screen until saving works again.
+  var unsaved = {}, saveWarnEl = null;
   function save(key, value) {
-    try { localStorage.setItem('remmers:' + key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+    var k = 'remmers:' + key, text = JSON.stringify(value), ok = put(k, text);
+    if (!ok) {
+      // The saved fishing forecast can always be downloaded again, so drop it to make room.
+      try { localStorage.removeItem('remmers:visCache'); } catch (e) { /* ignore */ }
+      if (key === 'visCache') return false;
+      ok = put(k, text);
+    }
+    if (ok) delete unsaved[key]; else unsaved[key] = true;
+    paintSaveWarning();
+    return ok;
+  }
+  function put(k, text) {
+    try { localStorage.setItem(k, text); return true; } catch (e) { return false; }
+  }
+  function paintSaveWarning() {
+    var failing = Object.keys(unsaved).length > 0;
+    if (failing && !saveWarnEl) {
+      saveWarnEl = document.createElement('div');
+      saveWarnEl.className = 'savewarn';
+      saveWarnEl.setAttribute('role', 'alert');
+      saveWarnEl.innerHTML = '<b>Your last change isn’t saved.</b> The phone’s storage may be full. Free up some space, or <a href="#/settings">make a backup</a> before you close the app.';
+      app.parentNode.insertBefore(saveWarnEl, app);
+    } else if (!failing && saveWarnEl) { saveWarnEl.remove(); saveWarnEl = null; }
   }
 
   var filters = load('filters', { cat: 'all', methods: [], q: '' });
@@ -69,9 +93,32 @@
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function toast(msg) {
     toastEl.textContent = msg;
+    showToast(false, 2200);
+  }
+  // A message with an Undo button. Only this kind can be tapped; see .toast.act in styles.css.
+  function undoToast(msg, undo) {
+    var from = location.hash, btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'undo'; btn.textContent = 'Undo';
+    btn.addEventListener('click', function () {
+      hideToast(); undo();
+      if (location.hash === from) return;
+      route(); // moved to another page since: show that page, not the one the undo redrew
+    });
+    toastEl.textContent = msg + ' · ';
+    toastEl.appendChild(btn);
+    showToast(true, 5000);
+  }
+  function showToast(canTap, ms) {
+    toastEl.classList.toggle('act', canTap);
     toastEl.classList.add('show');
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+    toast._t = setTimeout(hideToast, ms);
+  }
+  function hideToast() {
+    clearTimeout(toast._t);
+    toastEl.classList.remove('show', 'act');
+    var btn = toastEl.querySelector('.undo');
+    if (btn) btn.disabled = true;
   }
   function titleHtml(r, cls) {
     return '<div class="title-block ' + (cls || '') + '">' +
@@ -420,6 +467,14 @@
     }).join('\n');
   }
 
+  // Undo for the grocery list: restores the old list in its old order, plus anything added since.
+  function putBack(prev) {
+    var had = {};
+    prev.forEach(function (g) { had[g.id] = 1; });
+    grocery = prev.concat(grocery.filter(function (g) { return !had[g.id]; }));
+    save('grocery', grocery); updateCartBadge(); viewList();
+  }
+
   function viewList() {
     setTop('Lys', true, false);
     var groups = {}, order = [];
@@ -502,13 +557,16 @@
         var key = gdel.dataset.group, prev = grocery.slice();
         grocery = grocery.filter(function (g) { return (g.recipe || 'Other') !== key; });
         save('grocery', grocery); updateCartBadge(); viewList();
-        undoToast('“' + key + '” removed', function () { grocery = prev; save('grocery', grocery); updateCartBadge(); viewList(); });
+        undoToast('“' + key + '” removed', function () { putBack(prev); });
         return;
       }
       var del = e.target.closest('[data-del]');
       if (del) {
+        var before = grocery.slice();
         grocery = grocery.filter(function (g) { return g.id !== del.dataset.del; });
-        save('grocery', grocery); updateCartBadge(); viewList(); return;
+        save('grocery', grocery); updateCartBadge(); viewList();
+        undoToast('Item removed', function () { putBack(before); });
+        return;
       }
       var li = e.target.closest('li[data-id]'); if (!li) return;
       var g = grocery.filter(function (x) { return x.id === li.dataset.id; })[0]; if (!g) return;
@@ -528,23 +586,18 @@
       copyText(t).then(function () { toast('List copied'); }, function () { toast('Could not copy'); });
     });
     document.getElementById('clearDone').addEventListener('click', function () {
+      if (!grocery.some(function (g) { return g.done; })) { toast('Nothing is ticked'); return; }
+      var prev = grocery.slice();
       grocery = grocery.filter(function (g) { return !g.done; });
-      save('grocery', grocery); updateCartBadge(); viewList(); toast('Ticked items cleared');
+      save('grocery', grocery); updateCartBadge(); viewList();
+      undoToast('Ticked items cleared', function () { putBack(prev); });
     });
     document.getElementById('clearAll').addEventListener('click', function () {
       if (!grocery.length) return;
       var prev = grocery.slice();
       grocery = []; save('grocery', grocery); updateCartBadge(); viewList();
       // Undo instead of a confirm dialog
-      toastEl.innerHTML = 'List cleared · <u id="undo" style="cursor:pointer">Undo</u>';
-      toastEl.style.pointerEvents = 'auto';
-      toastEl.classList.add('show');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(function () { toastEl.classList.remove('show'); toastEl.style.pointerEvents = ''; }, 5000);
-      document.getElementById('undo').addEventListener('click', function () {
-        grocery = prev; save('grocery', grocery); updateCartBadge(); viewList();
-        toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
-      });
+      undoToast('List cleared', function () { putBack(prev); });
     });
   }
 
@@ -709,14 +762,7 @@
       document.getElementById('cancelFast').addEventListener('click', function () {
         var prev = fasting.active;
         fasting.active = null; saveFasting(); viewFast();
-        toastEl.innerHTML = 'Fast cancelled · <u id="undo" style="cursor:pointer">Undo</u>';
-        toastEl.style.pointerEvents = 'auto'; toastEl.classList.add('show');
-        clearTimeout(toast._t);
-        toast._t = setTimeout(function () { toastEl.classList.remove('show'); toastEl.style.pointerEvents = ''; }, 5000);
-        document.getElementById('undo').addEventListener('click', function () {
-          fasting.active = prev; saveFasting(); viewFast();
-          toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
-        });
+        undoToast('Fast cancelled', function () { fasting.active = prev; saveFasting(); viewFast(); });
       });
       document.getElementById('activePlans').addEventListener('click', function (e) {
         var b = e.target.closest('[data-plan]'); if (!b) return;
@@ -772,13 +818,8 @@
       var removed = fasting.history.filter(function (x) { return x.start === s0; });
       fasting.history = fasting.history.filter(function (x) { return x.start !== s0; });
       saveFasting(); viewFast();
-      toastEl.innerHTML = 'Fast deleted · <u id="undo" style="cursor:pointer">Undo</u>';
-      toastEl.style.pointerEvents = 'auto'; toastEl.classList.add('show');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(function () { toastEl.classList.remove('show'); toastEl.style.pointerEvents = ''; }, 5000);
-      document.getElementById('undo').addEventListener('click', function () {
+      undoToast('Fast deleted', function () {
         fasting.history = fasting.history.concat(removed); saveFasting(); viewFast();
-        toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
       });
     });
   }
@@ -816,15 +857,6 @@
   }
   function todoLeftLabel() { var n = todoLeft(); return n ? n + ' to do' : 'To Do'; }
   function findList(id) { return todos.lists.filter(function (l) { return l.id === id; })[0]; }
-  function undoToast(msg, undo) {
-    toastEl.innerHTML = esc(msg) + ' · <u id="undo" style="cursor:pointer">Undo</u>';
-    toastEl.style.pointerEvents = 'auto'; toastEl.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(function () { toastEl.classList.remove('show'); toastEl.style.pointerEvents = ''; }, 5000);
-    document.getElementById('undo').addEventListener('click', function () {
-      undo(); toastEl.classList.remove('show'); toastEl.style.pointerEvents = '';
-    });
-  }
   function todoText(l) {
     var open = l.items.filter(function (i) { return !i.done; });
     if (!open.length) return '';
@@ -1240,7 +1272,7 @@
     // Is the old recipe still planned on another day? Then keep its groceries.
     var stillPlanned = Object.keys(plan.days).some(function (k) { return plan.days[k].recipe === oldR.id; });
     if (stillPlanned) return;
-    toastEl.classList.remove('show');
+    hideToast();
     var bg = document.createElement('div');
     bg.className = 'sheet-bg';
     bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Update grocery list">' +
@@ -1295,7 +1327,8 @@
   }
   function doBackup() {
     downloadFile(JSON.stringify(backupData(), null, 2), backupFileName());
-    save('lastBackup', Date.now());
+    // The browser can't tell us whether the file was really saved, so ask.
+    document.getElementById('backupAsk').hidden = false;
   }
   function downloadFile(text, name) {
     var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -1407,7 +1440,9 @@
         '<p>Saves your recipe notes, grocery list, fasting history, to-do lists, meal plan, timer presets and fishing spots as a small file in your Downloads.</p>' +
         '<p class="where">' + esc(lastBackupLabel()) + '</p>' +
         '<button class="btn primary" id="backupBtn">Make a backup</button>' +
-        '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p></div>' +
+        '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p>' +
+        '<div id="backupAsk" hidden><p class="where"><b>Did the file save?</b> The backup reminder only resets if you tap Yes.</p>' +
+          '<div class="askrow"><button class="btn" id="backupNo">No</button><button class="btn primary" id="backupYes">Yes, it saved</button></div></div></div>' +
       '<div class="card panel c-stuff"><h3>Restore</h3>' +
         '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts, to-dos, planned meals and timer presets are added. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
@@ -1418,6 +1453,12 @@
         '<p class="where"><b>One-time setup</b> in the Shortcuts app: tap <b>+</b>, name it <b>' + PHONE_SHORTCUT + '</b>, add the action <b>Start Timer</b>, tap the time and pick <b>Shortcut Input</b>, then set the unit to <b>seconds</b>.</p>' +
         '<a class="btn" href="' + phoneTimerUrl(10) + '">Test with a 10-second timer</a></div>';
     document.getElementById('backupBtn').addEventListener('click', doBackup);
+    document.getElementById('backupYes').addEventListener('click', function () {
+      if (save('lastBackup', Date.now())) { viewSettings(); toast('Backup noted'); }
+    });
+    document.getElementById('backupNo').addEventListener('click', function () {
+      viewSettings(); toast('No problem. Try the backup again.');
+    });
     document.getElementById('pbOn').addEventListener('change', function (e) { save('phoneBackup', e.target.checked); });
     var fileInput = document.getElementById('restoreFile');
     document.getElementById('restoreBtn').addEventListener('click', function () { fileInput.click(); });
@@ -1743,9 +1784,15 @@
         if (!p.fav && presets.filter(function (x) { return x.fav; }).length >= MAX_FAVS) { toast('Top bar is full. Unstar one first.'); return; }
         p.fav = !p.fav;
       } else if (b.dataset.act === 'del') {
+        var at = presets.indexOf(p);
         presets = presets.filter(function (x) { return x !== p; });
         if (editing === p) stopEditing();
-        toast(presetLabel(p) + ' deleted');
+        undoToast(presetLabel(p) + ' deleted', function () {
+          // Another preset may have taken its place in the top bar meanwhile.
+          if (p.fav && presets.filter(function (x) { return x.fav; }).length >= MAX_FAVS) p.fav = false;
+          presets.splice(at, 0, p);
+          savePresets(); renderPre(); paintTimerBar();
+        });
       }
       savePresets(); renderPre(); paintTimerBar();
     });
