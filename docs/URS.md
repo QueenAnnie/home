@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.6 (describes the app as built on `main`, 22 December 2026) |
+| Version | 1.7 (describes the app as built on `main`, 22 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #20 |
 
@@ -123,6 +123,12 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | VS-06 | Unsafe hours (strong wind, gusts of 55 km/h or more, or dangerous swell) shall never be suggested. | #13 |
 | VS-07 | A forecast shall be reused for 3 hours for the same spot. If it can't be fetched, the page shall say so and offer **Try again**. | #13 |
 | VS-08 | The Vis code (`vis.js`) shall only run when the Vis page is opened, so it doesn't slow down the rest of the app. It is saved for offline use with the other files, so the page opens without internet. | #13, #17 |
+| VS-09 | A switch at the top of Vis shall change between **🎣 Fish** and **🦪 Mussels**. The choice is remembered, and both sides use the same spot search, quick buttons and location. | Mussels |
+| VS-10 | The Mussels page shall show the 4 lowest daylight low tides of the next 14 days, lowest first, each with date, time, height, a tide curve and the picking time (1½ hours either side of low, cut off at sunrise and sunset). It shall also list all daylight low tides in date order. | Mussels |
+| VS-11 | Heights shall be in metres from the average sea level at the spot over the past 3 months, and the page shall say that printed tide tables use a different starting point. | Mussels |
+| VS-12 | Where the sea forecast ends (about 9 days), later tides shall be worked out from the past 3 months of sea levels and marked as such. Swell shall show as not known yet. | Mussels |
+| VS-13 | Mussel times with swell of 2.5 m or more, wind of 35 km/h or more, or gusts of 55 km/h or more shall be marked unsafe in red, but still listed. | Mussels |
+| VS-14 | The Mussels page shall remind the user to check for red tide warnings, and shall never suggest that the app can tell whether shellfish are safe to eat. | Mussels |
 
 ### 5.8 Settings, backup and restore
 
@@ -163,3 +169,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.4 | 2026-12-22 | Undo for single grocery items, Clear ticked and timer presets; a warning when saving fails; backups are confirmed; hidden toasts no longer block taps (GR-03, GR-05, GR-06, GL-01, KT-03, BK-01). |
 | 1.5 | 2026-12-22 | The same Hide/Show ticked button on recipes, the grocery list and to-do lists (GR-09, TD-03). Filled in remaining details from PRs #17 and #18 (GR-03, GR-05, GR-08, GL-01). |
 | 1.6 | 2026-12-22 | List buttons in the same place on to-do lists and recipes as on the grocery list, and **Clear ticked** on all of them (GR-10, RC-04, TD-03). |
+| 1.7 | 2026-12-22 | Added the Mussels side of Vis: lowest daylight tides for two weeks (VS-09 to VS-14). |

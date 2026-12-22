@@ -40,9 +40,9 @@
   function save(key, value) {
     var k = 'remmers:' + key, text = JSON.stringify(value), ok = put(k, text);
     if (!ok) {
-      // The saved fishing forecast can always be downloaded again, so drop it to make room.
-      try { localStorage.removeItem('remmers:visCache'); } catch (e) { /* ignore */ }
-      if (key === 'visCache') return false;
+      // The saved Vis forecasts can always be downloaded again, so drop them to make room.
+      try { localStorage.removeItem('remmers:visCache'); localStorage.removeItem('remmers:musselCache'); } catch (e) { /* ignore */ }
+      if (key === 'visCache' || key === 'musselCache') return false;
       ok = put(k, text);
     }
     if (ok) delete unsaved[key]; else unsaved[key] = true;
