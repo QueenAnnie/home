@@ -169,7 +169,6 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .ticklist li.done .tick { background: var(--ink); color: #fff; }
 .section.allticked::after { content: 'All ticked ✓'; color: var(--muted); font-size: 14px; }
 .glist .group.allticked { display: none; }
-.todocard #toggleTicked { width: auto; margin-top: 10px; }
 .notes { margin: 0; padding-left: 20px; }
 .notes li { margin: 6px 0; font-style: italic; }
 .hint { color: var(--muted); font-size: 13px; margin-top: 16px; text-align: center; }
@@ -283,8 +282,6 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .tcount { color: var(--muted); font-size: 14px; }
 .todocard .thead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ttitle { margin: 0 0 8px; font-family: 'Archivo Black', sans-serif; font-weight: 400; color: var(--tan); text-transform: uppercase; font-size: 24px; }
-.todocard .addrow { margin: 4px 0 8px; }
-.todocard .addrow .btn { width: auto; }
 .todocard .ticklist li { align-items: center; }
 .todocard .del { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 6px; cursor: pointer; }
 .todocard #doneList { margin-top: 4px; }

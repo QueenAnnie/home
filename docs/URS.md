@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.5 (describes the app as built on `main`, 22 December 2026) |
+| Version | 1.6 (describes the app as built on `main`, 22 December 2026) |
 | Owner | Ané |
-| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #19 |
+| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #20 |
 
 ## 1. Purpose
 
@@ -39,6 +39,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | GR-07 | A **Keep screen on** button shall be available on recipes, the grocery list and each to-do list. The choice is shared across these pages. The screen shall also stay on while a kitchen timer runs. Other pages let the screen sleep. | #7, #9 |
 | GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped, otherwise phones keep the old files. New files shall be added to the `FILES` list there. | README, #17 |
 | GR-09 | Recipes, the grocery list and to-do lists shall each have a **Hide ticked / Show ticked (n)** button that hides or shows ticked items without removing them. Each of the three remembers its own choice. To-do lists start hidden; recipes and the grocery list start shown. Fully ticked grocery groups are hidden too, and a fully ticked recipe section shows "All ticked ✓". | #19 |
+| GR-10 | List buttons shall sit in the same place on every list: above the items, with the add box (where there is one) above them. On a recipe they sit under the title. They come in the same order: send or add, hide/show ticked, clear, then **Keep screen on**. | #20 |
 
 ## 5. Functional requirements
 
@@ -49,7 +50,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | RC-01 | The app shall hold a built-in recipe collection, kept in `recipes.js`. Each recipe has a title, optional subtitle, category and cooking method. | initial |
 | RC-02 | Categories shall be Meals, Stuff, Nommies and Salads. A recipe may have no cooking method (for example a salad). Methods shall be Stove Top, Oven, Air Fryer and Fermentation, each with an icon. | initial |
 | RC-03 | The recipe list shall be searchable by recipe name or ingredient, ignoring case and accents, and filterable by one category and any number of methods. Search and filters shall be remembered. | initial |
-| RC-04 | A recipe page shall show its sections: ingredients, numbered steps and notes. Ingredients and steps can be ticked off by tapping; ticks are remembered per recipe and can be cleared with **Reset ticks**. | initial |
+| RC-04 | A recipe page shall show its sections: ingredients, numbered steps and notes. Ingredients and steps can be ticked off by tapping; ticks are remembered per recipe and can be cleared with **Clear ticked** (with Undo), which never removes the ingredients or steps. | initial, #20 |
 | RC-05 | **Add to grocery list** shall open a sheet listing all ingredients ticked, so the user can untick what they already have before adding. Items already on the list for that recipe shall not be added twice. | initial |
 | RC-06 | Each recipe shall have a **My Notes** box that saves as the user types. Recipes with a note shall show a pencil mark in the list. | #1 |
 | RC-07 | Recipes with ingredients shall have a **Make ½× 1× 2× 3×** switch that scales ingredient amounts (whole numbers, decimals, fractions, ranges and amounts in brackets). Pack sizes after "x" stay the same, ml and g are rounded to kitchen-friendly numbers, and changed numbers are shown in bold. Steps and notes are not scaled. The switch starts at 1× each time a recipe opens. | #12 |
@@ -82,7 +83,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 |---|---|---|
 | TD-01 | The user shall be able to create, rename and delete lists (delete with Undo). The app starts with one list called "To Do". | #3 |
 | TD-02 | Items shall be free text with a tick box. Pasting several lines shall add each line as its own item. | #3 |
-| TD-03 | Done items shall be listed below the open items when shown (see GR-09), with **Clear ticked** (with Undo). | #3, #19 |
+| TD-03 | Done items shall be listed below the open items when shown (see GR-09). **Clear ticked** removes them, with Undo, whether they are shown or hidden. | #3, #19, #20 |
 | TD-04 | Open items shall be shareable via WhatsApp and Copy. | #3 |
 | TD-05 | Each item shall offer **Copy to shopping** (stays, marked 🛒) or **Move to shopping** (removed), with Undo. Copying twice shall not duplicate it on the grocery list. | #6 |
 | TD-06 | The Doen tile shall show how many items are left to do. | #3 |
@@ -161,3 +162,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.3 | 2026-12-22 | Faster opening on weak signal, protected offline copy, and Vis opens offline (VS-08, NF-06, NF-07). |
 | 1.4 | 2026-12-22 | Undo for single grocery items, Clear ticked and timer presets; a warning when saving fails; backups are confirmed; hidden toasts no longer block taps (GR-03, GR-05, GR-06, GL-01, KT-03, BK-01). |
 | 1.5 | 2026-12-22 | The same Hide/Show ticked button on recipes, the grocery list and to-do lists (GR-09, TD-03). Filled in remaining details from PRs #17 and #18 (GR-03, GR-05, GR-08, GL-01). |
+| 1.6 | 2026-12-22 | List buttons in the same place on to-do lists and recipes as on the grocery list, and **Clear ticked** on all of them (GR-10, RC-04, TD-03). |
