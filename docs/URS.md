@@ -3,19 +3,19 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.7 (describes the app as built on `main`, 22 December 2026) |
+| Version | 1.8 (describes the app as built on `main`, 22 December 2026) |
 | Owner | Ané |
-| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #20 |
+| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #22 |
 
 ## 1. Purpose
 
-Home is a personal phone app for running the household kitchen and day-to-day lists, plus a fishing-times helper. This URS states what the app must do, so that new features and changes can be checked against it.
+Home is a personal phone app for running the household kitchen and day-to-day lists, plus a helper for fishing times and mussel tides. This URS states what the app must do, so that new features and changes can be checked against it.
 
 ## 2. Scope
 
-In scope: recipes (Kook), grocery list (Lys), fasting tracker (Vas), to-do lists (Doen), weekly meal plan (Eet), best fishing times (Vis), kitchen timers, settings with backup and restore.
+In scope: recipes (Kook), grocery list (Lys), fasting tracker (Vas), to-do lists (Doen), weekly meal plan (Eet), best fishing times and lowest tides for mussels (Vis), kitchen timers, settings with backup and restore.
 
-Out of scope: user accounts, syncing between phones, a server or database, notifications while the app is closed, nutrition or calorie tracking, charts.
+Out of scope: user accounts, syncing between phones, a server or database, notifications while the app is closed, nutrition or calorie tracking, charts (apart from the mussel tide curve).
 
 ## 3. Users and use environment
 
@@ -32,7 +32,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 |---|---|---|
 | GR-01 | The home screen shall show tiles for Kook (Recipes), Lys (Grocery List), Vas (Fasting), Doen (To Do), Eet (meal plan) and Vis (Best Fishing Times). Tiles shall show live status where relevant (fast elapsed time, items left to do, today's meal). | #2, #3, #4, #13 |
 | GR-02 | A top bar shall show a Back button, a Settings (gear) button and a grocery cart button with a count of unticked items. | #1 |
-| GR-03 | All data shall be saved on the phone automatically, with no Save button. If a change can't be saved (for example, storage is full), a warning shall stay on screen until saving works again. The app shall first drop the saved fishing forecast to make room. | all, #18 |
+| GR-03 | All data shall be saved on the phone automatically, with no Save button. If a change can't be saved (for example, storage is full), a warning shall stay on screen until saving works again. The app shall first drop the saved Vis forecasts to make room. | all, #18, #22 |
 | GR-04 | Saved data shall survive app updates and renames. Storage keys keep the `remmers:` prefix for this reason. | #5 |
 | GR-05 | Destructive actions (delete a list, delete a fast, remove or clear grocery items, cancel a fast, move items, delete a timer preset) shall offer **Undo**. Undo shall also work after moving to another page, without leaving that page. | #2, #3, #4, #6, #18 |
 | GR-06 | Short confirmations shall appear as a toast message (for example "3 added to grocery list"). A toast shall only catch taps while it shows an Undo button. | all, #18 |
@@ -111,24 +111,24 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | KT-06 | Timers shall keep correct time if the app is closed and reopened. | #9 |
 | KT-07 | A Settings option (**Offer an iPhone timer when I start one**) shall, when a timer starts, offer a **Set** button. This starts the same timer in the iPhone Clock app through a "Home Timer" Shortcut, so it rings even when the phone is locked. Settings shall explain the one-time Shortcut setup and offer a 10-second test. | 2d4e200 |
 
-### 5.7 Fishing times (Vis)
+### 5.7 Fishing times and mussel tides (Vis)
 
 | ID | Requirement | Source |
 |---|---|---|
 | VS-01 | The Vis page shall find the nearest point on the South African coast from the phone's location. If location is refused, unavailable or more than 600 km from the coast, it shall ask the user to search for a spot instead. | #13 |
 | VS-02 | The user shall be able to search a built-in list of coastal beaches and towns by name. A picked spot is remembered until **📍 Me** is tapped. | #13 |
 | VS-03 | The last 3 spots picked shall show as quick buttons, newest first, after **📍 Me**. All four buttons share one row without scrolling. | #14 |
-| VS-04 | The app shall get a 4-day forecast from Open-Meteo (free, no account): tide, swell, sea temperature, wind, gusts, pressure, rain and sunrise/sunset. | #13 |
+| VS-04 | For fishing, the app shall get a 4-day forecast from Open-Meteo (free, no account): tide, swell, sea temperature, wind, gusts, pressure, rain and sunrise/sunset. | #13 |
 | VS-05 | Every hour shall be scored on tide movement, dawn and dusk, wind, swell, pressure trend, rain and moon phase. The page shall show the best 4 two-hour windows with the reasons, an hour-by-hour strip and upcoming high and low tides. | #13 |
-| VS-06 | Unsafe hours (strong wind, gusts of 55 km/h or more, or dangerous swell) shall never be suggested. | #13 |
-| VS-07 | A forecast shall be reused for 3 hours for the same spot. If it can't be fetched, the page shall say so and offer **Try again**. | #13 |
+| VS-06 | Unsafe fishing hours (wind of 35 km/h or more, gusts of 55 km/h or more, or swell of 3.5 m or more) shall never be suggested. On the hour-by-hour strip they shall all be one even red, whatever their score. A key under the strip shall explain the colours ("Darker = better fishing", "Unsafe: strong wind or big swell"), and the note at the bottom shall give the limits. | #13, #21 |
+| VS-07 | A forecast shall be reused for 3 hours for the same spot, separately for Fish and Mussels. If it can't be fetched, the page shall say so and offer **Try again**. | #13, #22 |
 | VS-08 | The Vis code (`vis.js`) shall only run when the Vis page is opened, so it doesn't slow down the rest of the app. It is saved for offline use with the other files, so the page opens without internet. | #13, #17 |
-| VS-09 | A switch at the top of Vis shall change between **🎣 Fish** and **🦪 Mussels**. The choice is remembered, and both sides use the same spot search, quick buttons and location. | Mussels |
-| VS-10 | The Mussels page shall show the 4 lowest daylight low tides of the next 14 days, lowest first, each with date, time, height, a tide curve and the picking time (1½ hours either side of low, cut off at sunrise and sunset). It shall also list all daylight low tides in date order. | Mussels |
-| VS-11 | Heights shall be in metres from the average sea level at the spot over the past 3 months, and the page shall say that printed tide tables use a different starting point. | Mussels |
-| VS-12 | Where the sea forecast ends (about 9 days), later tides shall be worked out from the past 3 months of sea levels and marked as such. Swell shall show as not known yet. | Mussels |
-| VS-13 | Mussel times with swell of 2.5 m or more, wind of 35 km/h or more, or gusts of 55 km/h or more shall be marked unsafe in red, but still listed. | Mussels |
-| VS-14 | The Mussels page shall remind the user to check for red tide warnings, and shall never suggest that the app can tell whether shellfish are safe to eat. | Mussels |
+| VS-09 | A switch at the top of Vis shall change between **🎣 Fish** and **🦪 Mussels**. The choice is remembered, and both sides use the same spot search, quick buttons and location. | #22 |
+| VS-10 | The Mussels page shall show the 4 lowest daylight low tides of the next 14 days, lowest first, each with date, time, height, a tide curve and the picking time (1½ hours either side of low, cut off at sunrise and sunset). Sliding a finger along the curve shall show the height at any time. It shall also list all daylight low tides in date order. | #22 |
+| VS-11 | Heights shall be in metres from the average sea level at the spot over the past 3 months, and the page shall say that printed tide tables use a different starting point. | #22 |
+| VS-12 | Where the sea forecast ends (about 9 days), later tides shall be worked out from the past 3 months of sea levels and marked as such. Swell shall show as not known yet. | #22 |
+| VS-13 | Mussel times with swell of 2.5 m or more, wind of 35 km/h or more, or gusts of 55 km/h or more shall be marked unsafe in red, but still listed. | #22 |
+| VS-14 | The Mussels page shall remind the user to check for red tide warnings, and shall never suggest that the app can tell whether shellfish are safe to eat. | #22 |
 
 ### 5.8 Settings, backup and restore
 
@@ -170,3 +170,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.5 | 2026-12-22 | The same Hide/Show ticked button on recipes, the grocery list and to-do lists (GR-09, TD-03). Filled in remaining details from PRs #17 and #18 (GR-03, GR-05, GR-08, GL-01). |
 | 1.6 | 2026-12-22 | List buttons in the same place on to-do lists and recipes as on the grocery list, and **Clear ticked** on all of them (GR-10, RC-04, TD-03). |
 | 1.7 | 2026-12-22 | Added the Mussels side of Vis: lowest daylight tides for two weeks (VS-09 to VS-14). |
+| 1.8 | 2026-12-22 | Added the unsafe key and even red hours with their exact limits (VS-06), and filled in Mussels details (scope, GR-03, VS-07, VS-10). |
