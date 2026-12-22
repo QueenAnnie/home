@@ -1,5 +1,5 @@
 // Vis (fishing): finds the best upcoming fishing times near you.
-// Loaded only when the Vis tile is opened, so it never slows down the rest of the app.
+// Runs only when the Vis tile is opened, so it never slows down the rest of the app.
 // Forecasts come from Open-Meteo (free, no account): tides and swell from the marine API,
 // wind, pressure, rain and sunrise/sunset from the weather API.
 (function () {

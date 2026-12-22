@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.2 (describes the app as built on `main`, 21 December 2026) |
+| Version | 1.3 (describes the app as built on `main`, 22 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #15 |
 
@@ -120,7 +120,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | VS-05 | Every hour shall be scored on tide movement, dawn and dusk, wind, swell, pressure trend, rain and moon phase. The page shall show the best 4 two-hour windows with the reasons, an hour-by-hour strip and upcoming high and low tides. | #13 |
 | VS-06 | Unsafe hours (strong wind, gusts of 55 km/h or more, or dangerous swell) shall never be suggested. | #13 |
 | VS-07 | A forecast shall be reused for 3 hours for the same spot. If it can't be fetched, the page shall say so and offer **Try again**. | #13 |
-| VS-08 | The Vis code (`vis.js`) shall only be downloaded when the Vis page is first opened, so it doesn't slow down the rest of the app. It is not part of the offline pre-cache. | #13 |
+| VS-08 | The Vis code (`vis.js`) shall only run when the Vis page is opened, so it doesn't slow down the rest of the app. It is saved for offline use with the other files, so the page opens without internet. | #13 |
 
 ### 5.8 Settings, backup and restore
 
@@ -140,8 +140,8 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | NF-03 | **Privacy:** all personal data stays on the phone (browser local storage). Vis sends only the chosen coastal spot's coordinates to Open-Meteo, not the phone's exact location. The site shall ask search engines not to index it (`noindex`, `robots.txt`). |
 | NF-04 | **Usability:** large touch targets, readable while cooking, sheets stay above the keyboard. |
 | NF-05 | **Look:** the existing fonts (Archivo Black, Libre Baskerville, Mr Dafoe) and colour scheme shall be kept consistent across pages. |
-| NF-06 | **Updates:** a new version shall load on the next online open (network first, offline copy as fallback). |
-| NF-07 | **Offline:** everything except Vis shall work offline. Vis needs internet for new forecasts. |
+| NF-06 | **Updates:** app files shall open from the saved copy, and the page itself shall wait at most 3 seconds for the internet. A new version shall download in the background and show straight away if the app hasn't been touched yet, otherwise on the next open. A failed or error response shall never replace the saved copy. |
+| NF-07 | **Offline:** the whole app shall open offline. Vis needs internet for new forecasts. |
 
 ## 7. Known gaps and open points
 
@@ -157,3 +157,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.0 | 2026-12-17 | First issue, written from the app as built (PRs #1 to #9). |
 | 1.1 | 2026-12-18 | Added the Salads category (RC-02). |
 | 1.2 | 2026-12-21 | Added Vis (5.7), recipe scaling (RC-07, RC-08), the full-screen timer alarm and iPhone Clock backup (KT-05, KT-07), and backup of timer presets with a backup reminder (BK-01, BK-02, BK-04). Updated scope, privacy and offline. |
+| 1.3 | 2026-12-22 | Faster opening on weak signal, protected offline copy, and Vis opens offline (VS-08, NF-06, NF-07). |

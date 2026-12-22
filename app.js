@@ -1428,7 +1428,7 @@
   }
 
   // ---------- Vis (fishing) ----------
-  // vis.js is only downloaded the first time this page opens, so it doesn't slow the app down.
+  // vis.js is saved for offline use with the rest of the app, but only runs when this page opens.
   var visLoading = null;
   function viewVis() {
     setTop('Vis', true, true);
@@ -1883,6 +1883,15 @@
   // Ask the browser to keep Home's data and not clear it when the phone is low on space.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    // When an update has just been saved, show it straight away, but only if nothing has been
+    // touched yet and no alarm is ringing. Otherwise it shows the next time the app opens.
+    var touched = false, updating = !!navigator.serviceWorker.controller;
+    ['pointerdown', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, function () { touched = true; }, { capture: true, once: true });
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (updating && !touched && !alarmEl) { updating = false; location.reload(); }
+    });
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 })();
