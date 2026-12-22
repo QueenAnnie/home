@@ -329,9 +329,9 @@
     var html = '<article class="card rdetail c-' + r.cat + '">' + methodIcon(r.method) + titleHtml(r) +
       '<div class="actions">' +
         '<button class="btn primary" id="addList"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Add to grocery list</button>' +
-        (wakeSupported ? '<button class="btn" id="wakeBtn"></button>' : '') +
         '<button class="btn" id="toggleTicked"></button>' +
         '<button class="btn" id="resetTicks">Reset ticks</button>' +
+        WAKE_BTN +
       '</div>';
     var hasIng = r.sections.some(function (s) { return s.type === 'ing'; });
     if (hasIng) html += '<div class="scale" id="scaleBar" role="group" aria-label="Recipe size">' +
@@ -1046,21 +1046,22 @@
         '<button class="shopbtn" data-shop="' + i.id + '" aria-label="Send to grocery list">' + CART_SVG + '</button>' +
         '<button class="del" data-del="' + i.id + '" aria-label="Remove">×</button></li>';
     }
-    var html = '<div class="card panel c-meals todocard">' +
-      '<div class="thead"><h2 class="ttitle" id="ttitle">' + esc(l.name) + '</h2><button class="linkbtn" id="renameBtn">Rename</button></div>' +
-      '<div class="editstart" id="renameRow" hidden><input id="renameInput" value="' + esc(l.name) + '"><button class="btn" id="renameSave">Save</button></div>' +
-      '<form class="addrow" id="addItem"><input id="itemText" placeholder="Add something to do…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
-      (open.length ? '<ul class="ticklist" id="openList">' + open.map(itemHtml).join('') + '</ul>' :
-        '<div class="empty small">' + (l.items.length ? 'All done! 🎉' : 'Nothing here yet.') + '</div>') +
-      '<button class="btn" id="toggleTicked">' + tickedLabel(!showDone, done.length) + '</button>' +
-      (done.length ? (showDone ? '<ul class="ticklist" id="doneList">' + done.map(itemHtml).join('') + '</ul>' +
-          '<button class="linkbtn" id="clearDone">Clear ticked</button>' : '') : '') +
-      '</div>' +
+    // Same order as the grocery list: add row, buttons, then the items.
+    var html = '<form class="addrow" id="addItem"><input id="itemText" placeholder="Add something to do…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
       '<div class="gactions">' +
         '<button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>Send on WhatsApp</button>' +
         '<button class="btn" id="copyBtn">Copy</button>' +
+        '<button class="btn" id="toggleTicked">' + tickedLabel(!showDone, done.length) + '</button>' +
+        '<button class="btn" id="clearDone">Clear ticked</button>' +
         '<button class="btn" id="deleteList">Delete list</button>' +
         WAKE_BTN +
+      '</div>' +
+      '<div class="card panel c-meals todocard">' +
+      '<div class="thead"><h2 class="ttitle" id="ttitle">' + esc(l.name) + '</h2><button class="linkbtn" id="renameBtn">Rename</button></div>' +
+      '<div class="editstart" id="renameRow" hidden><input id="renameInput" value="' + esc(l.name) + '"><button class="btn" id="renameSave">Save</button></div>' +
+      (open.length ? '<ul class="ticklist" id="openList">' + open.map(itemHtml).join('') + '</ul>' :
+        '<div class="empty small">' + (l.items.length ? 'All done! 🎉' : 'Nothing here yet.') + '</div>') +
+      (done.length && showDone ? '<ul class="ticklist" id="doneList">' + done.map(itemHtml).join('') + '</ul>' : '') +
       '</div>';
     app.innerHTML = html;
     wireWakeBtn();
@@ -1100,8 +1101,8 @@
       setTimeout(function () { viewTodo(id); }, 250);
     });
     document.getElementById('toggleTicked').addEventListener('click', function () { showDone = !showDone; save('todoShowDone', showDone); viewTodo(id); });
-    var cd = document.getElementById('clearDone');
-    if (cd) cd.addEventListener('click', function () {
+    document.getElementById('clearDone').addEventListener('click', function () {
+      if (!l.items.some(function (x) { return x.done; })) { toast('Nothing is ticked'); return; }
       var prev = l.items.slice();
       l.items = l.items.filter(function (x) { return !x.done; }); saveTodos(); viewTodo(id);
       undoToast('Ticked items cleared', function () { l.items = prev; saveTodos(); viewTodo(id); });

@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.5 (describes the app as built on `main`, 22 December 2026) |
+| Version | 1.6 (describes the app as built on `main`, 22 December 2026) |
 | Owner | Ané |
-| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #19 |
+| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #20 |
 
 ## 1. Purpose
 
@@ -39,6 +39,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | GR-07 | A **Keep screen on** button shall be available on recipes, the grocery list and each to-do list. The choice is shared across these pages. The screen shall also stay on while a kitchen timer runs. Other pages let the screen sleep. | #7, #9 |
 | GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped, otherwise phones keep the old files. New files shall be added to the `FILES` list there. | README, #17 |
 | GR-09 | Recipes, the grocery list and to-do lists shall each have a **Hide ticked / Show ticked (n)** button that hides or shows ticked items without removing them. Each of the three remembers its own choice. To-do lists start hidden; recipes and the grocery list start shown. Fully ticked grocery groups are hidden too, and a fully ticked recipe section shows "All ticked ✓". | #19 |
+| GR-10 | List buttons shall sit in the same place on every list: above the items, with the add box (where there is one) above them. On a recipe they sit under the title. They come in the same order: send or add, hide/show ticked, clear, then **Keep screen on**. | #20 |
 
 ## 5. Functional requirements
 
@@ -161,3 +162,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.3 | 2026-12-22 | Faster opening on weak signal, protected offline copy, and Vis opens offline (VS-08, NF-06, NF-07). |
 | 1.4 | 2026-12-22 | Undo for single grocery items, Clear ticked and timer presets; a warning when saving fails; backups are confirmed; hidden toasts no longer block taps (GR-03, GR-05, GR-06, GL-01, KT-03, BK-01). |
 | 1.5 | 2026-12-22 | The same Hide/Show ticked button on recipes, the grocery list and to-do lists (GR-09, TD-03). Filled in remaining details from PRs #17 and #18 (GR-03, GR-05, GR-08, GL-01). |
+| 1.6 | 2026-12-22 | List buttons in the same place on to-do lists and recipes as on the grocery list (GR-10). |
