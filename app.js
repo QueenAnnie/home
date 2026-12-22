@@ -75,6 +75,8 @@
   var todos = load('todos', null);
   if (!todos || !Array.isArray(todos.lists)) todos = { lists: [{ id: 'todo', name: 'To Do', items: [] }] };
   var showDone = load('todoShowDone', false);
+  var hideGrocery = load('groceryHideTicked', false);
+  var hideRecipe = load('recipeHideTicked', false);
   var groceryCombined = load('groceryCombined', false);
   // meal plan: { days: { 'YYYY-MM-DD': { recipe: id } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'lunch' | 'supper' } }
   var plan = load('plan', null);
@@ -119,6 +121,22 @@
     toastEl.classList.remove('show', 'act');
     var btn = toastEl.querySelector('.undo');
     if (btn) btn.disabled = true;
+  }
+  // The same Hide/Show ticked button is used on recipes, the grocery list and to-do lists.
+  function tickedLabel(hidden, n) { return (hidden ? 'Show' : 'Hide') + ' ticked' + (n ? ' (' + n + ')' : ''); }
+  // Hides or shows ticked rows inside root. A block whose rows are all hidden gets the class "allticked".
+  function paintTicked(root, blockSel, hide) {
+    var n = 0;
+    root.querySelectorAll(blockSel).forEach(function (block) {
+      var rows = block.querySelectorAll('.ticklist li'), left = 0;
+      rows.forEach(function (li) {
+        var done = li.classList.contains('done');
+        if (done) n++; else left++;
+        li.hidden = hide && done;
+      });
+      block.classList.toggle('allticked', hide && rows.length > 0 && !left);
+    });
+    return n;
   }
   function titleHtml(r, cls) {
     return '<div class="title-block ' + (cls || '') + '">' +
@@ -312,6 +330,7 @@
       '<div class="actions">' +
         '<button class="btn primary" id="addList"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Add to grocery list</button>' +
         (wakeSupported ? '<button class="btn" id="wakeBtn"></button>' : '') +
+        '<button class="btn" id="toggleTicked"></button>' +
         '<button class="btn" id="resetTicks">Reset ticks</button>' +
       '</div>';
     var hasIng = r.sections.some(function (s) { return s.type === 'ing'; });
@@ -350,6 +369,12 @@
       clearTimeout(noteT); noteT = setTimeout(function () { savedMsg.textContent = ''; }, 1500);
     });
 
+    var recipeEl = app.querySelector('.rdetail'), tickedBtn = document.getElementById('toggleTicked');
+    function paintRecipe() { tickedBtn.textContent = tickedLabel(hideRecipe, paintTicked(recipeEl, '.section', hideRecipe)); }
+    paintRecipe();
+    tickedBtn.addEventListener('click', function () {
+      hideRecipe = !hideRecipe; save('recipeHideTicked', hideRecipe); paintRecipe();
+    });
     app.querySelectorAll('.ticklist').forEach(function (ul) {
       var isStep = ul.classList.contains('steps');
       ul.addEventListener('click', function (e) {
@@ -360,6 +385,7 @@
         li.classList.toggle('done', done);
         li.setAttribute('aria-checked', done);
         li.querySelector('.tick').textContent = done ? '✓' : (isStep ? (+k.split('.')[1] + 1) : '');
+        setTimeout(paintRecipe, 250); // a moment to see the tick before it hides
       });
     });
     document.getElementById('resetTicks').addEventListener('click', function () {
@@ -490,6 +516,7 @@
         '<button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z"/></svg>Send on WhatsApp</button>' +
         (canShare ? '<button class="btn" id="shareBtn">Share…</button>' : '') +
         '<button class="btn" id="copyBtn">Copy</button>' +
+        '<button class="btn" id="toggleTicked"></button>' +
         '<button class="btn" id="clearDone">Clear ticked</button>' +
         '<button class="btn" id="clearAll">Clear all</button>' +
         WAKE_BTN +
@@ -523,8 +550,21 @@
           }).join('') + '</ul></div>';
       }).join('') + '</div>';
     }
+    if (grocery.length) html += '<div class="empty" id="allTicked" hidden>Everything is ticked! 🎉</div>';
     app.innerHTML = html;
     wireWakeBtn();
+
+    var tickedBtn = document.getElementById('toggleTicked'), allTicked = document.getElementById('allTicked');
+    var listEl = app.querySelector('.glist') || app;
+    function paintGrocery() {
+      var n = paintTicked(listEl, '.group', hideGrocery);
+      tickedBtn.textContent = tickedLabel(hideGrocery, n);
+      if (allTicked) allTicked.hidden = !(hideGrocery && !listEl.querySelector('.group:not(.allticked)'));
+    }
+    paintGrocery();
+    tickedBtn.addEventListener('click', function () {
+      hideGrocery = !hideGrocery; save('groceryHideTicked', hideGrocery); paintGrocery();
+    });
 
     onMultiPaste(document.getElementById('newItem'), function (items) {
       items.forEach(function (t) { grocery.push({ id: uid(), text: t, recipe: 'Other', done: false }); });
@@ -572,6 +612,7 @@
       var g = grocery.filter(function (x) { return x.id === li.dataset.id; })[0]; if (!g) return;
       g.done = !g.done; save('grocery', grocery); updateCartBadge();
       li.classList.toggle('done', g.done); li.querySelector('.tick').textContent = g.done ? '✓' : '';
+      setTimeout(paintGrocery, 250); // a moment to see the tick before it hides
     });
     document.getElementById('waBtn').addEventListener('click', function () {
       var t = groceryText(); if (!t) { toast('Nothing left to buy'); return; }
@@ -1011,9 +1052,9 @@
       '<form class="addrow" id="addItem"><input id="itemText" placeholder="Add something to do…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
       (open.length ? '<ul class="ticklist" id="openList">' + open.map(itemHtml).join('') + '</ul>' :
         '<div class="empty small">' + (l.items.length ? 'All done! 🎉' : 'Nothing here yet.') + '</div>') +
-      (done.length ? '<button class="linkbtn" id="toggleDone">' + (showDone ? 'Hide' : 'Show') + ' done (' + done.length + ')</button>' +
-        (showDone ? '<ul class="ticklist" id="doneList">' + done.map(itemHtml).join('') + '</ul>' +
-          '<button class="linkbtn" id="clearDone">Clear done items</button>' : '') : '') +
+      '<button class="btn" id="toggleTicked">' + tickedLabel(!showDone, done.length) + '</button>' +
+      (done.length ? (showDone ? '<ul class="ticklist" id="doneList">' + done.map(itemHtml).join('') + '</ul>' +
+          '<button class="linkbtn" id="clearDone">Clear ticked</button>' : '') : '') +
       '</div>' +
       '<div class="gactions">' +
         '<button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>Send on WhatsApp</button>' +
@@ -1058,13 +1099,12 @@
       li.querySelector('.tick').textContent = it.done ? '✓' : '';
       setTimeout(function () { viewTodo(id); }, 250);
     });
-    var tg = document.getElementById('toggleDone');
-    if (tg) tg.addEventListener('click', function () { showDone = !showDone; save('todoShowDone', showDone); viewTodo(id); });
+    document.getElementById('toggleTicked').addEventListener('click', function () { showDone = !showDone; save('todoShowDone', showDone); viewTodo(id); });
     var cd = document.getElementById('clearDone');
     if (cd) cd.addEventListener('click', function () {
       var prev = l.items.slice();
       l.items = l.items.filter(function (x) { return !x.done; }); saveTodos(); viewTodo(id);
-      undoToast('Done items cleared', function () { l.items = prev; saveTodos(); viewTodo(id); });
+      undoToast('Ticked items cleared', function () { l.items = prev; saveTodos(); viewTodo(id); });
     });
     document.getElementById('renameBtn').addEventListener('click', function () {
       var r = document.getElementById('renameRow'); r.hidden = !r.hidden;

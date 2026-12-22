@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.4 (describes the app as built on `main`, 22 December 2026) |
+| Version | 1.5 (describes the app as built on `main`, 22 December 2026) |
 | Owner | Ané |
-| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #15 |
+| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #19 |
 
 ## 1. Purpose
 
@@ -32,12 +32,13 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 |---|---|---|
 | GR-01 | The home screen shall show tiles for Kook (Recipes), Lys (Grocery List), Vas (Fasting), Doen (To Do), Eet (meal plan) and Vis (Best Fishing Times). Tiles shall show live status where relevant (fast elapsed time, items left to do, today's meal). | #2, #3, #4, #13 |
 | GR-02 | A top bar shall show a Back button, a Settings (gear) button and a grocery cart button with a count of unticked items. | #1 |
-| GR-03 | All data shall be saved on the phone automatically, with no Save button. If a change can't be saved (for example, storage is full), a warning shall stay on screen until saving works again. | all |
+| GR-03 | All data shall be saved on the phone automatically, with no Save button. If a change can't be saved (for example, storage is full), a warning shall stay on screen until saving works again. The app shall first drop the saved fishing forecast to make room. | all, #18 |
 | GR-04 | Saved data shall survive app updates and renames. Storage keys keep the `remmers:` prefix for this reason. | #5 |
-| GR-05 | Destructive actions (delete a list, delete a fast, remove or clear grocery items, cancel a fast, move items, delete a timer preset) shall offer **Undo**. | #2, #3, #4, #6 |
-| GR-06 | Short confirmations shall appear as a toast message (for example "3 added to grocery list"). A toast shall only catch taps while it shows an Undo button. | all |
+| GR-05 | Destructive actions (delete a list, delete a fast, remove or clear grocery items, cancel a fast, move items, delete a timer preset) shall offer **Undo**. Undo shall also work after moving to another page, without leaving that page. | #2, #3, #4, #6, #18 |
+| GR-06 | Short confirmations shall appear as a toast message (for example "3 added to grocery list"). A toast shall only catch taps while it shows an Undo button. | all, #18 |
 | GR-07 | A **Keep screen on** button shall be available on recipes, the grocery list and each to-do list. The choice is shared across these pages. The screen shall also stay on while a kitchen timer runs. Other pages let the screen sleep. | #7, #9 |
-| GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped so phones load the new version. | README |
+| GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped, otherwise phones keep the old files. New files shall be added to the `FILES` list there. | README, #17 |
+| GR-09 | Recipes, the grocery list and to-do lists shall each have a **Hide ticked / Show ticked (n)** button that hides or shows ticked items without removing them. Each of the three remembers its own choice. To-do lists start hidden; recipes and the grocery list start shown. Fully ticked grocery groups are hidden too, and a fully ticked recipe section shows "All ticked ✓". | #19 |
 
 ## 5. Functional requirements
 
@@ -58,7 +59,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 
 | ID | Requirement | Source |
 |---|---|---|
-| GL-01 | The user shall be able to add free-text items, tick items off, remove single items, clear ticked items and clear all, with Undo for each removal. | initial |
+| GL-01 | The user shall be able to add free-text items, tick items off, remove single items, clear ticked items and clear all, with Undo for each removal. Undo shall keep anything added since. | initial, #18 |
 | GL-02 | Items shall be grouped by the recipe or source they came from ("Other" for typed items, "From <list name>" for items from a to-do list). A recipe planned more than once in the week shows "×N". | #4, #6 |
 | GL-03 | A **Combine A–Z** view shall list all items alphabetically, ignoring leading amounts and units, as an alternative to **By meal**. The choice is remembered. | #4 |
 | GL-04 | A × on a recipe group shall remove all of that group's items, with Undo. | #4 |
@@ -81,7 +82,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 |---|---|---|
 | TD-01 | The user shall be able to create, rename and delete lists (delete with Undo). The app starts with one list called "To Do". | #3 |
 | TD-02 | Items shall be free text with a tick box. Pasting several lines shall add each line as its own item. | #3 |
-| TD-03 | Done items shall be hidden behind **Show done (n)**, with **Clear done items**. | #3 |
+| TD-03 | Done items shall be listed below the open items when shown (see GR-09), with **Clear ticked** (with Undo). | #3, #19 |
 | TD-04 | Open items shall be shareable via WhatsApp and Copy. | #3 |
 | TD-05 | Each item shall offer **Copy to shopping** (stays, marked 🛒) or **Move to shopping** (removed), with Undo. Copying twice shall not duplicate it on the grocery list. | #6 |
 | TD-06 | The Doen tile shall show how many items are left to do. | #3 |
@@ -103,7 +104,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 |---|---|---|
 | KT-01 | Recipe pages shall show up to 3 favourite timer buttons (default 5m, 30m, 1h) and a ⏱ button in the top bar. | #9 |
 | KT-02 | Several timers can run at once. While any runs, on every page the top bar shall show the soonest timer's name and countdown, a "+N" badge for the others, and a thin progress line (teal, tan in the last minute, grey when paused). | #9 |
-| KT-03 | The ⏱ sheet shall list running timers (rename, pause/resume, cancel), presets (tap to start, ★ to pin to the top bar up to 3, ✕ to delete, with Undo) and a custom timer (optional name, h/min/sec) that can be started once or saved as a preset. | #9 |
+| KT-03 | The ⏱ sheet shall list running timers (rename, pause/resume, cancel), presets (tap to start, ★ to pin to the top bar up to 3, ✕ to delete, with Undo) and a custom timer (optional name, h/min/sec) that can be started once or saved as a preset. | #9, #18 |
 | KT-04 | Timer names: a favourite started on a recipe is called "<Recipe> · 5m"; presets keep their name; custom timers use the name typed, or the same rule. | #9 |
 | KT-05 | When a timer ends the app shall show a full-screen flashing alert with a loud two-tone sound and vibration. It keeps ringing until **Stop** is tapped and offers **+1 min** snooze. It shows how long ago each timer finished. The sound shall play even with the iPhone's silent switch on, where the phone allows it. | #9, 2d4e200 |
 | KT-06 | Timers shall keep correct time if the app is closed and reopened. | #9 |
@@ -120,13 +121,13 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | VS-05 | Every hour shall be scored on tide movement, dawn and dusk, wind, swell, pressure trend, rain and moon phase. The page shall show the best 4 two-hour windows with the reasons, an hour-by-hour strip and upcoming high and low tides. | #13 |
 | VS-06 | Unsafe hours (strong wind, gusts of 55 km/h or more, or dangerous swell) shall never be suggested. | #13 |
 | VS-07 | A forecast shall be reused for 3 hours for the same spot. If it can't be fetched, the page shall say so and offer **Try again**. | #13 |
-| VS-08 | The Vis code (`vis.js`) shall only run when the Vis page is opened, so it doesn't slow down the rest of the app. It is saved for offline use with the other files, so the page opens without internet. | #13 |
+| VS-08 | The Vis code (`vis.js`) shall only run when the Vis page is opened, so it doesn't slow down the rest of the app. It is saved for offline use with the other files, so the page opens without internet. | #13, #17 |
 
 ### 5.8 Settings, backup and restore
 
 | ID | Requirement | Source |
 |---|---|---|
-| BK-01 | **Make a backup** shall save a `home-backup-YYYY-MM-DD.json` file containing notes, grocery list, fasting, to-do lists, meal plan, timer presets and Vis fishing spots. The app shall then ask whether the file saved, and only count the backup if the answer is Yes. | #1 to #5, #15 |
+| BK-01 | **Make a backup** shall save a `home-backup-YYYY-MM-DD.json` file containing notes, grocery list, fasting, to-do lists, meal plan, timer presets and Vis fishing spots. The app shall then ask whether the file saved, and only count the backup if the answer is Yes. | #1 to #5, #15, #18 |
 | BK-02 | **Restore** shall load a backup file and merge it: notes for the same recipe are replaced; grocery items, fasts, lists, items, plan days and timer presets are added if missing (a phone with only the starter presets takes the backup's presets as they are); Vis spots are restored if the phone has none; nothing is deleted. Restoring twice shall not create duplicates. | #1 to #4, #15 |
 | BK-03 | Old `remmers-backup` files shall still restore. A file that is not a Home backup shall be rejected with a message. | #5 |
 | BK-04 | The app shall ask the browser to keep its data permanently, show the last backup date in Settings, and show a backup reminder on the home screen when there is data and no backup in the last 14 days. | #15 |
@@ -159,3 +160,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.2 | 2026-12-21 | Added Vis (5.7), recipe scaling (RC-07, RC-08), the full-screen timer alarm and iPhone Clock backup (KT-05, KT-07), and backup of timer presets with a backup reminder (BK-01, BK-02, BK-04). Updated scope, privacy and offline. |
 | 1.3 | 2026-12-22 | Faster opening on weak signal, protected offline copy, and Vis opens offline (VS-08, NF-06, NF-07). |
 | 1.4 | 2026-12-22 | Undo for single grocery items, Clear ticked and timer presets; a warning when saving fails; backups are confirmed; hidden toasts no longer block taps (GR-03, GR-05, GR-06, GL-01, KT-03, BK-01). |
+| 1.5 | 2026-12-22 | The same Hide/Show ticked button on recipes, the grocery list and to-do lists (GR-09, TD-03). Filled in remaining details from PRs #17 and #18 (GR-03, GR-05, GR-08, GL-01). |
