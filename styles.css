@@ -416,7 +416,24 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .pbtoggle { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; font-size: 15px; }
 .pbtoggle input { width: 20px; height: 20px; }
 
-/* ---------- Vis (fishing) ---------- */
+/* ---------- Vis (fishing and mussels) ---------- */
+.vis-mode { display: flex; margin: 6px 0 10px; border: 2px solid var(--border); border-radius: 16px; background: #fff; overflow: hidden; }
+.vis-mode button { flex: 1; min-height: 44px; border: 0; background: transparent; cursor: pointer; }
+.vis-mode button[aria-pressed="true"] { background: var(--slate); color: #fff; }
+.vis-why span.bad { background: #a5553f; border-color: #a5553f; color: #fff; }
+.mus-warn { padding: 14px 16px; background: #fff; border-color: #a5553f; font-size: 14px; }
+.mus-warn p { margin: 6px 0 0; }
+.mus-warn a { text-decoration: underline; }
+.mus-h { font: 700 22px/1 system-ui, sans-serif; white-space: nowrap; }
+.mus-sub { font-size: 14px; margin-top: 4px; }
+.mus-curve { display: block; width: 100%; max-width: 440px; margin: 8px auto 0; touch-action: pan-y; }
+.mus-curve text { font: 11px system-ui, sans-serif; fill: var(--muted); }
+.mus-curve .m-win { fill: var(--teal); opacity: 0.35; }
+.mus-curve .m-avg { stroke: var(--border); stroke-width: 1; }
+.mus-curve .m-line { fill: none; stroke: var(--slate); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mus-curve .m-dot { fill: var(--slate); stroke: #fff; stroke-width: 2; }
+.mus-curve .m-cross { stroke: var(--ink); stroke-width: 1; }
+.mus-read { display: flex; justify-content: space-around; font-size: 13px; margin-top: 4px; }
 .vis-win { padding: 14px 16px; }
 .vis-when { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 18px; }
 .vis-rate { font: 700 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 10px; color: #fff; background: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
@@ -443,6 +460,9 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .vis-tides div:last-child { border-bottom: 0; }
 .vis-tides span:first-child { flex: 1; color: var(--muted); }
 .vis-tides span:nth-child(2) { width: 48px; }
+.mus-all em { width: 56px; font-style: normal; font-size: 13px; color: #a5553f; }
+.mus-all b { width: 62px; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.mus-all .top b, .mus-all .top span:first-child { font-weight: 700; color: var(--ink); }
 .vis-note { font-size: 12px; color: var(--muted); margin: 12px 4px; }
 .tidelist { display: grid; gap: 10px; margin-bottom: 10px; }
 .tidecard { display: flex; align-items: center; padding: 14px 16px; width: 100%; text-align: left; cursor: pointer; }

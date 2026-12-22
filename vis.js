@@ -1,4 +1,4 @@
-// Vis (fishing): finds the best upcoming fishing times near you.
+// Vis: finds the best upcoming fishing times near you, and the lowest tides for picking mussels.
 // Runs only when the Vis tile is opened, so it never slows down the rest of the app.
 // Forecasts come from Open-Meteo (free, no account): tides and swell from the marine API,
 // wind, pressure, rain and sunrise/sunset from the weather API.
@@ -213,6 +213,113 @@
     };
   }
 
+  // ---------- Mussels: the lowest daylight tides of the next two weeks ----------
+  var PICK_DAYS = 14;
+  var PICK_H = 1.5;             // hours either side of low tide
+  var ROUGH_M = 2.5;            // stricter than fishing (3.5 m), because you stand on the rocks
+  // Speeds of the main tides, in degrees per hour (M2, S2, N2, K2, K1, O1, P1, Q1, L2, NU2, MU2, M4).
+  var TIDES = [28.9841042, 30, 28.4397295, 30.0821373, 15.0410686, 13.9430356, 14.9589314,
+    13.3986609, 29.5284789, 28.5125831, 27.9682084, 57.9682084];
+
+  // The sea forecast stops after about 9 days, but tides follow the moon and sun. So the tide
+  // pattern of the past 3 months is worked out here (least squares) and carried forward.
+  // Returns { mean, at(i) } for hour i of the list, or null if there is too little history.
+  function fitTide(lvl) {
+    var n = 1 + 2 * TIDES.length, mid = lvl.length / 2, used = 0, A = [], i, j, k;
+    for (i = 0; i < n; i++) { A.push([]); for (j = 0; j <= n; j++) A[i].push(0); }
+    function row(h) {
+      var out = [1];
+      TIDES.forEach(function (sp) { var a = sp * (h - mid) * Math.PI / 180; out.push(Math.cos(a), Math.sin(a)); });
+      return out;
+    }
+    lvl.forEach(function (v, h) {
+      if (v == null) return;
+      used++;
+      var b = row(h);
+      for (i = 0; i < n; i++) { for (j = 0; j < n; j++) A[i][j] += b[i] * b[j]; A[i][n] += b[i] * v; }
+    });
+    if (used < 60 * 24) return null;
+    for (i = 0; i < n; i++) {
+      var p = i;
+      for (j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+      var swap = A[i]; A[i] = A[p]; A[p] = swap;
+      if (Math.abs(A[i][i]) < 1e-9) return null;
+      for (j = 0; j < n; j++) {
+        if (j === i) continue;
+        var f = A[j][i] / A[i][i];
+        for (k = i; k <= n; k++) A[j][k] -= f * A[i][k];
+      }
+    }
+    var c = A.map(function (r, x) { return r[n] / r[x]; });
+    return { mean: c[0], at: function (h) { return row(h).reduce(function (sum, b, x) { return sum + b * c[x]; }, 0); } };
+  }
+
+  // Gets the sea and weather, and keeps only what the page needs (from today on), so it saves small.
+  function fetchMussels(lat, lon) {
+    var q = 'latitude=' + lat + '&longitude=' + lon + '&timezone=auto&forecast_days=16';
+    return Promise.all([
+      getJSON('https://api.open-meteo.com/v1/forecast?' + q + '&hourly=wind_speed_10m,wind_gusts_10m&daily=sunrise,sunset&wind_speed_unit=kmh'),
+      getJSON('https://marine-api.open-meteo.com/v1/marine?' + q + '&past_days=92&hourly=sea_level_height_msl,wave_height&cell_selection=sea')
+    ]).then(function (res) {
+      var wx = res[0], sea = res[1].hourly, raw = sea.sea_level_height_msl, fit = fitTide(raw);
+      var start = Math.max(0, sea.time.indexOf(wx.hourly.time[0])), last = -1, sum = 0, cnt = 0;
+      raw.forEach(function (v, i) { if (v != null) { last = i; sum += v; cnt++; } });
+      var mean = fit ? fit.mean : cnt ? sum / cnt : 0;
+      function round(v) { return v == null ? null : Math.round(v * 1000) / 1000; }
+      return {
+        times: sea.time.slice(start),
+        // Heights from the average sea level at this spot over the past 3 months.
+        lvl: raw.slice(start).map(function (v, i) {
+          if (v == null && fit && i + start > last) v = fit.at(i + start);
+          return v == null ? null : round(v - mean);
+        }),
+        wave: sea.wave_height.slice(start),
+        wind: wx.hourly.wind_speed_10m, gust: wx.hourly.wind_gusts_10m, windTimes: wx.hourly.time,
+        rise: wx.daily.sunrise, set: wx.daily.sunset,
+        known: last < start ? null : sea.time[last]
+      };
+    });
+  }
+
+  function analyseMussels(d) {
+    var ms = d.times.map(t), now = Date.now(), known = d.known ? t(d.known) : 0;
+    // Smooth curve through the hourly heights.
+    function level(at) {
+      var x = (at - ms[0]) / H, i = Math.floor(x), f = x - i;
+      var b = d.lvl[i], c = d.lvl[i + 1];
+      if (b == null || c == null) return b == null ? null : b;
+      var a = d.lvl[i - 1] != null ? d.lvl[i - 1] : b, e = d.lvl[i + 2] != null ? d.lvl[i + 2] : c;
+      return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a)));
+    }
+    // Worst value in the picking window. null when the forecast doesn't cover all of it.
+    function worst(times, vals, from, to) {
+      var out = null, gap = false;
+      times.forEach(function (at, i) {
+        if (at < from - H / 2 || at > to + H / 2) return;
+        if (vals[i] == null) gap = true; else out = Math.max(out == null ? 0 : out, vals[i]);
+      });
+      return gap ? null : out;
+    }
+    var windMs = d.windTimes.map(t), lows = [];
+    tideTurns(d.times, d.lvl).forEach(function (tt) {
+      if (tt.high || tt.at > now + PICK_DAYS * 24 * H) return;
+      // Shellfish may only be collected between sunrise and sunset.
+      var day = -1;
+      d.rise.forEach(function (s, i) { if (tt.at >= t(s) && tt.at <= t(d.set[i])) day = i; });
+      if (day < 0) return;
+      var from = Math.max(tt.at - PICK_H * H, t(d.rise[day])), to = Math.min(tt.at + PICK_H * H, t(d.set[day]));
+      if (to < now) return;
+      var wave = worst(ms, d.wave, from, to), wind = worst(windMs, d.wind, from, to), gust = worst(windMs, d.gust, from, to);
+      lows.push({
+        at: tt.at, h: tt.h, from: from, to: to, wave: wave, wind: wind, gust: gust,
+        guess: to > known,
+        unsafe: (wave != null && wave >= ROUGH_M) || (wind != null && wind >= 35) || (gust != null && gust >= 55)
+      });
+    });
+    var best = lows.slice().sort(function (a, b) { return a.h - b.h; }).slice(0, 4);
+    return { lows: lows, best: best, level: level, known: known };
+  }
+
   // ---------- Display ----------
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function hm(ms) { var d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
@@ -274,17 +381,134 @@
     app.innerHTML = html;
   }
 
+  var DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dateName(ms) { var d = new Date(ms); return DAY3[d.getDay()] + ' ' + d.getDate() + ' ' + MON3[d.getMonth()]; }
+  function metres(v) { var s = Math.abs(v).toFixed(1); return (v < 0 && s !== '0.0' ? '−' : '') + s + ' m'; }
+
+  // Tide curve around one low tide, with the picking window shaded. All cards share one height
+  // scale (lo to hi), so a deeper dip really is a lower tide.
+  var CW = 320, CH = 118, CTOP = 8, CBOT = 98, SPAN = 4 * H;
+  function curveX(low, at) { return (at - low.at + SPAN) / (2 * SPAN) * CW; }
+  function curve(low, k, level, lo, hi) {
+    function y(v) { return CTOP + (hi - v) / (hi - lo) * (CBOT - CTOP); }
+    function path(a, b) {
+      var p = [];
+      for (var at = a; at < b; at += H / 6) p.push(at);
+      p.push(b);
+      return p.map(function (at) { var v = level(at); return v == null ? null : curveX(low, at).toFixed(1) + ' ' + y(v).toFixed(1); })
+        .filter(Boolean).join('L');
+    }
+    var x0 = curveX(low, low.from), x1 = curveX(low, low.to), mid = CW / 2;
+    // Near sunrise or sunset the window is cut short, so skip a time that would sit on top of another.
+    function time(x, at) { return x !== mid && Math.abs(x - mid) < 34 ? '' : '<text x="' + x.toFixed(1) + '" y="113" text-anchor="middle">' + hm(at) + '</text>'; }
+    return '<svg class="mus-curve" data-k="' + k + '" viewBox="0 0 ' + CW + ' ' + CH + '" role="img" aria-label="Tide height around ' + hm(low.at) + '">' +
+      '<rect class="m-win" x="' + x0.toFixed(1) + '" y="' + CTOP + '" width="' + (x1 - x0).toFixed(1) + '" height="' + (CBOT - CTOP) + '"/>' +
+      '<line class="m-avg" x1="0" x2="' + CW + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '"/>' +
+      '<text x="' + (CW / 2) + '" y="' + (y(0) - 4).toFixed(1) + '" text-anchor="middle">average sea level</text>' +
+      '<path class="m-line" d="M' + path(low.at - SPAN, low.at + SPAN) + '"/>' +
+      '<circle class="m-dot" cx="' + (CW / 2) + '" cy="' + y(low.h).toFixed(1) + '" r="4.5"/>' +
+      '<line class="m-cross" y1="' + CTOP + '" y2="' + CBOT + '" x1="0" x2="0" visibility="hidden"/>' +
+      time(x0, low.from) + time(mid, low.at) + time(x1, low.to) + '</svg>';
+  }
+
+  function renderMussels(app, esc, res, place) {
+    var html = '<div class="stats">Lowest daylight tides at <b>' + esc(place.name) + '</b>' +
+      (place.manual ? ' (picked by you)' : place.km > 3 ? ', ' + Math.round(place.km) + ' km from you' : '') + ', next 2 weeks</div>';
+    html += '<div class="card panel mus-warn"><b>Check for red tide before you eat any</b>' +
+      '<p>This page only knows the tides. It can\'t tell whether mussels are safe to eat. Poisonous ones look normal, and cooking doesn\'t make them safe. ' +
+      'Look for warnings from the <a href="https://www.dffe.gov.za" target="_blank" rel="noopener">fisheries department</a> or call <a href="tel:+27861112468">086 111 2468</a>.</p></div>';
+
+    if (!res.lows.length) {
+      app.innerHTML = html + '<div class="card panel c-stuff"><h3>No tide data for this spot</h3><p>Try a spot nearby.</p></div>';
+      return;
+    }
+    var lo = 0, hi = 0;
+    res.best.forEach(function (b) {
+      for (var at = b.at - SPAN; at <= b.at + SPAN; at += H / 2) { var v = res.level(at); if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+    });
+    lo -= 0.1; hi += 0.1;
+
+    html += '<div class="count">Lowest first</div>';
+    res.best.forEach(function (b, k) {
+      var chips = [];
+      if (b.wave == null) chips.push(['Swell not known yet']);
+      else chips.push([(b.wave >= ROUGH_M ? 'Too rough, swell ' : b.wave >= 1.5 ? 'Swell ' : 'Calmer sea ') + b.wave.toFixed(1) + ' m', b.wave >= ROUGH_M]);
+      if (b.wind != null) chips.push([(b.wind >= 35 ? 'Unsafe wind ' : 'Wind ') + Math.round(b.wind) + ' km/h', b.wind >= 35]);
+      if (b.gust != null && b.gust >= 55) chips.push(['Unsafe gusts ' + Math.round(b.gust) + ' km/h', true]);
+      if (b.guess) chips.push(['Tide worked out ahead']);
+      html += '<div class="card panel vis-win ' + (k % 2 ? 'c-stuff' : 'c-meals') + '">' +
+        '<div class="vis-when"><span>' + dateName(b.at) + '</span><span class="mus-h">' + metres(b.h) + '</span></div>' +
+        '<div class="mus-sub">Low tide <b>' + hm(b.at) + '</b> · pick <b>' + hm(b.from) + '–' + hm(b.to) + '</b></div>' +
+        curve(b, k, res.level, lo, hi) +
+        '<div class="mus-read" data-read="' + k + '">' + readout(b, res) + '</div>' +
+        '<div class="vis-why">' + chips.map(function (c) { return '<span' + (c[1] ? ' class="bad"' : '') + '>' + esc(c[0]) + '</span>'; }).join('') + '</div></div>';
+    });
+
+    html += '<div class="count">All daylight low tides</div><div class="card panel c-stuff vis-tides mus-all">' +
+      res.lows.map(function (l) {
+        return '<div' + (res.best.indexOf(l) > -1 ? ' class="top"' : '') + '><span>' + dateName(l.at) + '</span><span>' + hm(l.at) + '</span>' +
+          '<em>' + (l.unsafe ? 'Unsafe' : '') + '</em><b>' + metres(l.h) + '</b></div>';
+      }).join('') + '</div>';
+
+    html += '<p class="vis-note">Heights are measured from the average sea level, so −0.8 m means 0.8 m below average. Printed tide tables count from a lower point, so their numbers are different. ' +
+      (res.lows.some(function (l) { return l.guess; }) ? 'The sea forecast runs until ' + dateName(res.known) + '. Later tides are worked out from the past 3 months: usually within about 15 minutes and 0.3 m, and with no swell forecast yet. ' : '') +
+      'Check a tide table before you go.</p>' +
+      '<p class="vis-note">Picking times are 1½ hours either side of low tide. Unsafe means swell of 2.5 m or more, wind of 35 km/h or more, or gusts of 55 km/h or more. Those limits are a guide only, so always watch the sea first.</p>' +
+      '<p class="vis-note">Rules: you need a permit for molluscs, may take up to 30 mussels a day each, and may only collect between sunrise and sunset. Some areas are closed, so check the current rules. Forecast from Open-Meteo.</p>';
+    app.innerHTML = html;
+
+    // Slide a finger along a curve to read the height at any time.
+    Array.prototype.forEach.call(app.querySelectorAll('.mus-curve'), function (svg) {
+      var b = res.best[+svg.dataset.k], out = app.querySelector('[data-read="' + svg.dataset.k + '"]'), cross = svg.querySelector('.m-cross');
+      function move(e) {
+        var r = svg.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        var at = Math.round((b.at - SPAN + f * 2 * SPAN) / (5 * 60000)) * 5 * 60000, v = res.level(at);
+        if (v == null) return;
+        var x = curveX(b, at);
+        cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+        out.innerHTML = '<span>' + hm(at) + ' <b>' + metres(v) + '</b></span>';
+      }
+      function clear() { cross.setAttribute('visibility', 'hidden'); out.innerHTML = readout(b, res); }
+      svg.addEventListener('pointerdown', move);
+      svg.addEventListener('pointermove', move);
+      svg.addEventListener('pointerleave', clear);
+      svg.addEventListener('pointercancel', clear);
+    });
+  }
+  function readout(b, res) {
+    return [['Start', b.from, res.level(b.from)], ['Lowest', b.at, b.h], ['End', b.to, res.level(b.to)]].map(function (p) {
+      return '<span>' + p[0] + ' <b>' + (p[2] == null ? '–' : metres(p[2])) + '</b></span>';
+    }).join('');
+  }
+
+  // What each side of the switch loads, saves and shows.
+  var MODES = {
+    fish: { cache: 'visCache', get: fetchForecast, show: function (app, esc, data, place) { render(app, esc, analyse(data), place); } },
+    mussels: { cache: 'musselCache', get: fetchMussels, show: function (app, esc, data, place) { renderMussels(app, esc, analyseMussels(data), place); } }
+  };
+  var runs = 0;
+
   // Entry point, called by app.js when the Vis page opens.
   // A spot picked in the search box is remembered until "Use my location" is tapped.
   window.HomeVis = function (root, h) {
-    var alive = function () { return root.dataset.view === 'vis'; };
+    // Only the newest run may draw, so a slow answer never lands on the other side of the switch.
+    var run = ++runs, alive = function () { return root.dataset.view === 'vis' && run === runs; };
+    var modeName = h.load('visMode', 'fish') === 'mussels' ? 'mussels' : 'fish', mode = MODES[modeName];
     var manual = h.load('visSpot', null);
     root.innerHTML =
+      '<div class="vis-mode" id="visMode">' + [['fish', '🎣 Fish'], ['mussels', '🦪 Mussels']].map(function (m) {
+        return '<button data-mode="' + m[0] + '" aria-pressed="' + (m[0] === modeName) + '">' + m[1] + '</button>';
+      }).join('') + '</div>' +
       '<input class="search" id="visQ" type="search" placeholder="Search a beach or town…" autocomplete="off">' +
       '<div class="tidelist" id="visFound"></div>' +
       '<div class="pills vis-recent" id="visRecent"></div>' +
       '<div id="visBody"></div>';
     var app = document.getElementById('visBody');
+    document.getElementById('visMode').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === modeName) return;
+      h.save('visMode', b.dataset.mode); window.HomeVis(root, h);
+    });
     var q = document.getElementById('visQ'), found = document.getElementById('visFound');
     q.addEventListener('input', function () {
       var words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -319,10 +543,10 @@
       else pick(b.dataset.name);
     });
 
-    var cache = h.load('visCache', null);
+    var cache = h.load(mode.cache, null);
     var sameSpot = cache && (manual ? cache.place.manual && cache.place.name === manual.name : !cache.place.manual);
     if (sameSpot && Date.now() - cache.at < 3 * H) {
-      try { render(app, h.esc, analyse(cache.data), cache.place); } catch (e) { cache = null; }
+      try { mode.show(app, h.esc, cache.data, cache.place); } catch (e) { cache = null; }
     } else cache = null;
 
     function fail(msg) {
@@ -332,9 +556,9 @@
     }
     function go(place) {
       if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h3>Getting the forecast for ' + h.esc(place.name) + '…</h3></div>';
-      fetchForecast(place.lat, place.lon).then(function (data) {
-        h.save('visCache', { at: Date.now(), data: data, place: place });
-        if (alive()) render(app, h.esc, analyse(data), place);
+      mode.get(place.lat, place.lon).then(function (data) {
+        h.save(mode.cache, { at: Date.now(), data: data, place: place });
+        if (alive()) mode.show(app, h.esc, data, place);
       }).catch(function () { fail('No internet, or the forecast service is down. Try again in a moment.'); });
     }
 

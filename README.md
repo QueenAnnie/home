@@ -1,6 +1,6 @@
 # Home
 
-Ané's home app: recipes (Kook), grocery list (Lys), fasting (Vas), to-do lists (Doen), meal plan (Eet) and best fishing times (Vis).
+Ané's home app: recipes (Kook), grocery list (Lys), fasting (Vas), to-do lists (Doen), meal plan (Eet) and best fishing times and lowest tides for mussels (Vis).
 Open the GitHub Pages link on your phone and use "Add to Home Screen".
 
 - Recipes live in `recipes.js`.
