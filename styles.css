@@ -430,7 +430,12 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .vis-dname { width: 34px; font-size: 13px; color: var(--muted); }
 .vis-strip { flex: 1; display: flex; gap: 1px; height: 22px; }
 .vis-strip i { flex: 1; background: var(--slate); border-radius: 2px; }
-.vis-strip i.bad { background: #a5553f; }
+.vis-strip i.bad { background: #a5553f; opacity: 0.9; }
+.vis-key { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.vis-key span { display: flex; align-items: center; gap: 8px; }
+.vis-key i { width: 14px; height: 14px; border-radius: 3px; flex: 0 0 auto; }
+.vis-key .k-good { background: linear-gradient(90deg, rgba(66,100,112,0.2), var(--slate)); width: 28px; }
+.vis-key .k-bad { background: #a5553f; opacity: 0.9; width: 28px; }
 .vis-axis > span:last-child { flex: 1; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 .vis-axis b { font-weight: 400; }
 .vis-tides { padding: 10px 16px; }

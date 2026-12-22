@@ -247,16 +247,20 @@
       var k = new Date(h.at).toDateString();
       (byDay[k] = byDay[k] || []).push(h);
     });
-    html += '<div class="count">Hour by hour (darker is better)</div><div class="card panel c-meals vis-strips">';
+    html += '<div class="count">Hour by hour</div><div class="card panel c-meals vis-strips">';
     Object.keys(byDay).forEach(function (k) {
       var hs = byDay[k];
       html += '<div class="vis-day"><span class="vis-dname">' + dayName(hs[0].at).slice(0, 3) + '</span><span class="vis-strip">' +
         hs.map(function (h) {
           var past = h.at + H < Date.now();
-          return '<i style="opacity:' + (past ? 0.08 : (0.12 + 0.88 * h.score / 100).toFixed(2)) + '"' + (h.unsafe && !past ? ' class="bad"' : '') + '></i>';
+          // Unsafe hours are one even red, whatever their score, so a dark red never looks "better".
+          if (h.unsafe && !past) return '<i class="bad"></i>';
+          return '<i style="opacity:' + (past ? 0.08 : (0.12 + 0.88 * h.score / 100).toFixed(2)) + '"></i>';
         }).join('') + '</span></div>';
     });
-    html += '<div class="vis-day vis-axis"><span class="vis-dname"></span><span><b>00</b><b>06</b><b>12</b><b>18</b><b>24</b></span></div></div>';
+    html += '<div class="vis-day vis-axis"><span class="vis-dname"></span><span><b>00</b><b>06</b><b>12</b><b>18</b><b>24</b></span></div>' +
+      '<div class="vis-key"><span><i class="k-good"></i>Darker = better fishing</span>' +
+      '<span><i class="k-bad"></i>Unsafe: strong wind or big swell</span></div></div>';
 
     if (res.haveTide && res.turns.length) {
       html += '<div class="count">Tide times</div><div class="card panel c-stuff vis-tides">' +
@@ -266,7 +270,7 @@
     } else {
       html += '<p class="vis-note">No tide data for this spot, so the scores use weather, light and moon only.</p>';
     }
-    html += '<p class="vis-note">Tide times are computer estimates and can be a little off, so check a tide table before a big trip. Scores add up tide, dawn and dusk, wind, swell, pressure, rain and moon. Forecast from Open-Meteo.</p>';
+    html += '<p class="vis-note">Tide times are computer estimates and can be a little off, so check a tide table before a big trip. Scores add up tide, dawn and dusk, wind, swell, pressure, rain and moon. Red hours have wind of 35 km/h or more, gusts of 55 km/h or more, or swell of 3.5 m or more, and are never suggested. Forecast from Open-Meteo.</p>';
     app.innerHTML = html;
   }
 
