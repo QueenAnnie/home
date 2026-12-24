@@ -2682,7 +2682,22 @@
   window.addEventListener('hashchange', route);
   updateCartBadge();
   route();
+  if (openEntry(shownRecipe) && lastY) keepStartPlace(shownRecipe, lastY);
   if (timers.length) { timerTick(); timersChanged(); }
+  // When the app opens on a kept recipe, the fonts arrive after the first draw and change its height.
+  // Go to the saved place again then, unless the page has been touched already.
+  function keepStartPlace(id, y) {
+    var moved = false;
+    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, function () { moved = true; }, { capture: true, once: true, passive: true });
+    });
+    function again() { if (!moved && shownRecipe === id) window.scrollTo(0, y); }
+    if (document.fonts) document.fonts.ready.then(again);
+    window.addEventListener('load', function () {
+      again();
+      if (document.fonts) document.fonts.ready.then(again);
+    });
+  }
 
   // ---------- Offline support ----------
   // Ask the browser to keep Home's data and not clear it when the phone is low on space.

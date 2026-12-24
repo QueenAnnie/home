@@ -37,6 +37,7 @@ test('scaling a recipe carries over to the grocery list', async ({ page }) => {
 });
 
 test('open recipes keep their place, ticks, size and timers when paging between them', async ({ page }) => {
+  await page.route(/\.woff2$/, async (route) => { await new Promise((r) => setTimeout(r, 300)); await route.continue(); });
   await open(page, '#/r/roast-leg-of-lamb');
   const tab = (name) => page.locator('#openBar').getByRole('link', { name });
   const y = () => page.evaluate(() => Math.round(scrollY));
@@ -65,7 +66,8 @@ test('open recipes keep their place, ticks, size and timers when paging between 
   await expect(page.locator('.ticklist.steps li').nth(1).getByRole('checkbox')).toBeChecked();
   await expect(page.locator('.ticklist li .txt').first()).toHaveText(doubled);
   await page.reload();
-  await expect.poll(async () => Math.abs(await y() - 600)).toBeLessThan(40); // fonts arriving late can nudge the page
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(y).toBe(600); // also after the fonts have arrived
   await expect(page.locator('.ticklist li .txt').first()).toHaveText(doubled);
   await tab(/Lamb/).click();
   await expect.poll(y).toBe(300);
