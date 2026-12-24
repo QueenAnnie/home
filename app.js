@@ -113,6 +113,8 @@
     showToast(true, 5000);
   }
   function showToast(canTap, ms) {
+    var home = floatOn();
+    if (toastEl.parentNode !== home) home.appendChild(toastEl);
     toastEl.classList.toggle('act', canTap);
     toastEl.classList.add('show');
     clearTimeout(toast._t);
@@ -140,11 +142,22 @@
     });
     return n;
   }
-  function titleHtml(r, cls) {
-    return '<div class="title-block ' + (cls || '') + '">' +
-      '<div class="big-title">' + esc(r.title) + '</div>' +
-      (r.sub ? '<div class="script">' + esc(r.sub) + '</div>' : '') +
-      '</div>';
+  // The round box in a ticklist row. It's a real button for keyboards and screen readers, named by
+  // the row's .txt (id "x-" + id). Tapping anywhere on the row works too: the list handles the click.
+  function tickHtml(id, done, text) {
+    return '<button type="button" class="tick" role="checkbox" aria-checked="' + !!done + '" aria-labelledby="x-' + esc(id) + '">' + (done ? '✓' : text || '') + '</button>';
+  }
+  function setTick(li, done, text) {
+    var b = li.querySelector('.tick');
+    li.classList.toggle('done', done);
+    b.setAttribute('aria-checked', done);
+    b.textContent = done ? '✓' : text || '';
+  }
+  function titleHtml(r, tag) {
+    return '<' + tag + ' class="title-block">' +
+      '<span class="big-title">' + esc(r.title) + '</span>' +
+      (r.sub ? ' <span class="script">' + esc(r.sub) + '</span>' : '') +
+      '</' + tag + '>';
   }
   function methodIcon(m) {
     if (!m) return '';
@@ -154,14 +167,18 @@
     var open = grocery.filter(function (g) { return !g.done; }).length;
     cartCount.textContent = open;
     cartCount.hidden = open === 0;
+    cartBtn.setAttribute('aria-label', 'Grocery list' + (open ? ', ' + open + ' to buy' : ''));
   }
   function setTop(title, showBack, showCart, showSettings) {
     topTitle.textContent = title || '';
+    topTitle.hidden = !title;
+    topTitle.lang = title === 'Settings' ? 'en' : 'af';
+    document.title = title ? title + ' · Home' : 'Home';
     backBtn.hidden = !showBack;
     cartBtn.style.visibility = showCart === false ? 'hidden' : 'visible';
     settingsBtn.style.visibility = showSettings === false ? 'hidden' : 'visible';
   }
-  var noteIcon = '<svg class="note-flag" viewBox="0 0 24 24" aria-label="Has notes"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  var noteIcon = '<svg class="note-flag" viewBox="0 0 24 24" role="img" aria-label="Has notes"><path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
   // ---------- Wake lock (keep screen on) ----------
   var wakeLock = null;
@@ -186,20 +203,20 @@
   function viewHub() {
     setTop('', false, true);
     app.innerHTML =
-      '<img class="cover" src="img/cover-home.jpg" alt="Home">' + backupNudge() + '<div id="ahead"></div>' +
+      '<h1 class="cover"><img src="img/cover-home.jpg" alt="Home"></h1>' + backupNudge() + '<div id="ahead"></div>' +
       '<div class="tiles">' +
-        '<a class="tile c-meals" href="#/recipes"><div class="big-title">Kook</div><div class="script">Recipes</div></a>' +
-        '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +
+        '<a class="tile c-meals" href="#/recipes"><div class="big-title" lang="af">Kook</div><div class="script">Recipes</div></a>' +
+        '<a class="tile c-stuff" href="#/list"><div class="big-title" lang="af">Lys</div><div class="script">Grocery List</div></a>' +
         '<a class="tile c-nommies" href="#/fast" id="fastTile"></a>' +
-        '<a class="tile c-meals" href="#/todo"><div class="big-title">Doen</div><div class="script">' + todoLeftLabel() + '</div></a>' +
-        '<a class="tile wide c-stuff plantile" href="#/plan"><div class="big-title">Eet</div><div class="script">' + esc(planTileLabel()) + '</div></a>' +
-        '<a class="tile wide c-nommies" href="#/vis"><div class="big-title">Vis</div><div class="script">Best Fishing Times</div></a>' +
+        '<a class="tile c-meals" href="#/todo"><div class="big-title" lang="af">Doen</div><div class="script">' + todoLeftLabel() + '</div></a>' +
+        '<a class="tile wide c-stuff plantile" href="#/plan"><div class="big-title" lang="af">Eet</div><div class="script">' + esc(planTileLabel()) + '</div></a>' +
+        '<a class="tile wide c-nommies" href="#/vis"><div class="big-title" lang="af">Vis</div><div class="script">Best Fishing Times</div></a>' +
         '<div class="tile wide soon">More things coming later…</div>' +
       '</div>';
     var tile = document.getElementById('fastTile');
     function paintTile() {
       if (!fasting.active) {
-        tile.innerHTML = '<div class="big-title">Vas</div><div class="script">Fasting</div>';
+        tile.innerHTML = '<div class="big-title" lang="af">Vas</div><div class="script">Fasting</div>';
         return;
       }
       var el = Date.now() - fasting.active.start, goal = fasting.active.goal * HOUR;
@@ -236,12 +253,12 @@
   function viewRecipes() {
     setTop('Kook', true, true);
     app.innerHTML =
-      '<input class="search" id="q" type="search" placeholder="Search recipes or ingredients…" autocomplete="off" value="' + esc(filters.q) + '">' +
+      '<input class="search" id="q" type="search" aria-label="Search recipes or ingredients" placeholder="Search recipes or ingredients…" autocomplete="off" value="' + esc(filters.q) + '">' +
       '<div class="pills" id="cats">' + CATS.map(function (c) {
-        return '<button class="pill p-' + c.id + (filters.cat === c.id ? ' on' : '') + '" data-cat="' + c.id + '">' + c.label + '</button>';
+        return '<button class="pill p-' + c.id + (filters.cat === c.id ? ' on' : '') + '" data-cat="' + c.id + '" aria-pressed="' + (filters.cat === c.id) + '">' + c.label + '</button>';
       }).join('') + '</div>' +
       '<div class="pills methods" id="methods">' + METHODS.map(function (m) {
-        return '<button class="pill mchip' + (filters.methods.indexOf(m.id) > -1 ? ' on' : '') + '" data-m="' + m.id + '"><img src="icons/' + m.id + '.png" alt="">' + m.label + '</button>';
+        return '<button class="pill mchip' + (filters.methods.indexOf(m.id) > -1 ? ' on' : '') + '" data-m="' + m.id + '" aria-pressed="' + (filters.methods.indexOf(m.id) > -1) + '"><img src="icons/' + m.id + '.png" alt="">' + m.label + '</button>';
       }).join('') + '</div>' +
       '<div class="count" id="count"></div>' +
       '<div class="rlist" id="rlist"></div>';
@@ -251,14 +268,14 @@
     document.getElementById('cats').addEventListener('click', function (e) {
       var b = e.target.closest('[data-cat]'); if (!b) return;
       filters.cat = b.dataset.cat; save('filters', filters);
-      this.querySelectorAll('.pill').forEach(function (p) { p.classList.toggle('on', p === b); });
+      this.querySelectorAll('.pill').forEach(function (p) { p.classList.toggle('on', p === b); p.setAttribute('aria-pressed', p === b); });
       renderList();
     });
     document.getElementById('methods').addEventListener('click', function (e) {
       var b = e.target.closest('[data-m]'); if (!b) return;
       var m = b.dataset.m, i = filters.methods.indexOf(m);
       if (i > -1) filters.methods.splice(i, 1); else filters.methods.push(m);
-      b.classList.toggle('on', i === -1); save('filters', filters);
+      b.classList.toggle('on', i === -1); b.setAttribute('aria-pressed', i === -1); save('filters', filters);
       renderList();
     });
     renderList();
@@ -270,7 +287,7 @@
     });
     document.getElementById('count').textContent = list.length + (list.length === 1 ? ' recipe' : ' recipes');
     document.getElementById('rlist').innerHTML = list.length ? list.map(function (r) {
-      return '<a class="card rcard c-' + r.cat + '" href="#/r/' + r.id + '">' + (notes[r.id] ? noteIcon : '') + methodIcon(r.method) + titleHtml(r) + '</a>';
+      return '<a class="card rcard c-' + r.cat + '" href="#/r/' + r.id + '">' + (notes[r.id] ? noteIcon : '') + methodIcon(r.method) + titleHtml(r, 'h2') + '</a>';
     }).join('') : '<div class="empty">No recipes match. Try another search or filter.</div>';
   }
 
@@ -337,9 +354,10 @@
     var r = byId[id];
     if (!r) { location.hash = '#/recipes'; return; }
     setTop('', true, true);
+    document.title = recipeLabel(r) + ' · Home';
     var ticks = load('ticks:' + id, {});
 
-    var html = '<article class="card rdetail c-' + r.cat + '">' + methodIcon(r.method) + titleHtml(r) +
+    var html = '<article class="card rdetail c-' + r.cat + '">' + methodIcon(r.method) + titleHtml(r, 'h1') +
       '<div class="actions">' +
         '<button class="btn primary" id="addList"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Add to grocery list</button>' +
         '<button class="btn" id="toggleTicked"></button>' +
@@ -354,21 +372,21 @@
       }).join('') + '</div>';
 
     r.sections.forEach(function (s, si) {
-      html += '<section class="section"><h3>' + esc(s.h) + ':</h3>';
+      html += '<section class="section"><h2>' + esc(s.h) + ':</h2>';
       if (s.type === 'note') {
         html += '<ul class="notes">' + s.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
       } else {
         var isStep = s.type === 'step';
         html += '<ul class="ticklist' + (isStep ? ' steps' : '') + '">' + s.items.map(function (t, ii) {
           var key = si + '.' + ii, done = !!ticks[key];
-          return '<li data-k="' + key + '" class="' + (done ? 'done' : '') + '" role="checkbox" aria-checked="' + done + '" tabindex="0">' +
-            '<span class="tick">' + (done ? '✓' : (isStep ? (ii + 1) : '')) + '</span><span class="txt"' + (s.type === 'ing' ? ' data-t="' + esc(t) + '"' : '') + '>' + esc(t) + '</span></li>';
+          return '<li data-k="' + key + '" class="' + (done ? 'done' : '') + '">' +
+            tickHtml(key, done, isStep ? ii + 1 : '') + '<span class="txt" id="x-' + key + '"' + (s.type === 'ing' ? ' data-t="' + esc(t) + '"' : '') + '>' + esc(t) + '</span></li>';
         }).join('') + '</ul>';
       }
       html += '</section>';
     });
-    html += '<section class="section"><h3>My Notes:</h3>' +
-      '<textarea class="notes-box" id="noteBox" placeholder="Your own tips, changes or reminders for this recipe…">' + esc(notes[id] || '') + '</textarea>' +
+    html += '<section class="section"><h2>My Notes:</h2>' +
+      '<textarea class="notes-box" id="noteBox" aria-label="My notes" placeholder="Your own tips, changes or reminders for this recipe…">' + esc(notes[id] || '') + '</textarea>' +
       '<div class="saved" id="savedMsg"></div></section>';
     html += '<div class="hint">Tap an ingredient or step to tick it off.</div></article>';
     app.innerHTML = html;
@@ -395,9 +413,7 @@
         var k = li.dataset.k, done = !ticks[k];
         if (done) ticks[k] = 1; else delete ticks[k];
         save('ticks:' + id, ticks);
-        li.classList.toggle('done', done);
-        li.setAttribute('aria-checked', done);
-        li.querySelector('.tick').textContent = done ? '✓' : (isStep ? (+k.split('.')[1] + 1) : '');
+        setTick(li, done, isStep ? +k.split('.')[1] + 1 : '');
         setTimeout(paintRecipe, 250); // a moment to see the tick before it hides
       });
     });
@@ -445,15 +461,12 @@
     r.sections.forEach(function (s) {
       if (s.type === 'ing') s.items.forEach(function (t) { items.push(k && k !== 1 ? scaleText(t, k) : t); });
     });
-    var bg = document.createElement('div');
-    bg.className = 'sheet-bg';
-    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Add to grocery list">' +
+    var bg = openSheet('Add to grocery list',
       '<h2>Add to grocery list</h2><p>Untick anything you already have.</p>' +
       '<ul class="ticklist">' + items.map(function (t, i) {
-        return '<li data-i="' + i + '" class="done-in"><span class="tick">✓</span><span class="txt">' + esc(t) + '</span></li>';
+        return '<li data-i="' + i + '" class="chosen">' + tickHtml('add' + i, true) + '<span class="txt" id="x-add' + i + '">' + esc(t) + '</span></li>';
       }).join('') + '</ul>' +
-      '<div class="row"><button class="btn" id="sCancel">Cancel</button><button class="btn primary" id="sAdd"></button></div></div>';
-    document.body.appendChild(bg);
+      '<div class="row"><button class="btn" id="sCancel">Cancel</button><button class="btn primary" id="sAdd"></button></div>');
 
     var chosen = items.map(function () { return true; });
     var addBtn = bg.querySelector('#sAdd');
@@ -463,20 +476,17 @@
       addBtn.disabled = n === 0;
     }
     bg.querySelectorAll('li').forEach(function (li) {
-      var tick = li.querySelector('.tick');
-      tick.style.background = 'var(--ink)'; tick.style.color = '#fff';
       li.addEventListener('click', function () {
         var i = +li.dataset.i; chosen[i] = !chosen[i];
+        li.classList.toggle('chosen', chosen[i]);
+        var tick = li.querySelector('.tick');
         tick.textContent = chosen[i] ? '✓' : '';
-        tick.style.background = chosen[i] ? 'var(--ink)' : '';
-        tick.style.color = chosen[i] ? '#fff' : '';
-        li.style.color = chosen[i] ? '' : 'var(--muted)';
+        tick.setAttribute('aria-checked', chosen[i]);
         paint();
       });
     });
     paint();
-    function close() { bg.remove(); }
-    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    function close() { bg.close(); }
     bg.querySelector('#sCancel').addEventListener('click', close);
     addBtn.addEventListener('click', function () {
       var label = r.title + (r.sub ? ' ' + r.sub : '');
@@ -527,7 +537,7 @@
     });
     var canShare = !!navigator.share;
     var html =
-      '<form class="addrow" id="addForm"><input id="newItem" placeholder="Add an item…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
+      '<form class="addrow" id="addForm"><input id="newItem" aria-label="Add an item" placeholder="Add an item…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
       '<div class="gactions">' +
         '<button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z"/></svg>Send on WhatsApp</button>' +
         (canShare ? '<button class="btn" id="shareBtn">Share…</button>' : '') +
@@ -538,8 +548,8 @@
         WAKE_BTN +
       '</div>';
     if (grocery.length) html += '<div class="viewtoggle"><span class="slottoggle">' +
-      '<button data-view="0" class="' + (groceryCombined ? '' : 'on') + '">By meal</button>' +
-      '<button data-view="1" class="' + (groceryCombined ? 'on' : '') + '">Combine A–Z</button></span></div>';
+      '<button data-view="0" aria-pressed="' + !groceryCombined + '" class="' + (groceryCombined ? '' : 'on') + '">By meal</button>' +
+      '<button data-view="1" aria-pressed="' + !!groceryCombined + '" class="' + (groceryCombined ? 'on' : '') + '">Combine A–Z</button></span></div>';
     if (!grocery.length) {
       html += '<div class="empty">Your list is empty.<br>Open a recipe and tap “Add to grocery list”.</div>';
     } else if (groceryCombined) {
@@ -547,22 +557,22 @@
         return (a.done - b.done) || itemSortKey(a.text).localeCompare(itemSortKey(b.text)) || a.text.localeCompare(b.text);
       });
       html += '<div class="glist"><div class="card group c-stuff"><ul class="ticklist">' + all.map(function (g) {
-        return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span>' +
-          '<span class="txt">' + esc(g.text) + (g.todo ? ' <span class="shopmark">📋</span>' : '') + ' <small class="from">· ' + esc(g.recipe || 'Other') + '</small></span>' +
-          '<button class="listbtn" data-tolist="' + g.id + '" aria-label="Send to a to-do list">' + LIST_SVG + '</button>' +
-          '<button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
+        return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '">' + tickHtml(g.id, g.done) +
+          '<span class="txt" id="x-' + g.id + '">' + esc(g.text) + (g.todo ? ' <span class="shopmark">📋</span>' : '') + ' <small class="from">· ' + esc(g.recipe || 'Other') + '</small></span>' +
+          '<button class="listbtn" data-tolist="' + g.id + '" aria-label="Send ' + esc(g.text) + ' to a to-do list">' + LIST_SVG + '</button>' +
+          '<button class="del" data-del="' + g.id + '" aria-label="Remove ' + esc(g.text) + '">×</button></li>';
       }).join('') + '</ul></div></div>';
     } else {
       html += '<div class="glist">' + order.map(function (k) {
         var r = RECIPES.filter(function (x) { return (x.title + (x.sub ? ' ' + x.sub : '')) === k; })[0];
         var times = r ? plannedTimes(r.id) : 0;
-        return '<div class="card group c-' + (r ? r.cat : 'stuff') + '"><div class="ghead"><h3>' + esc(k) +
-          (times > 1 ? ' <span class="times">×' + times + '</span>' : '') + '</h3>' +
-          '<button class="del gdel" data-group="' + esc(k) + '" aria-label="Remove this meal’s items">×</button></div><ul class="ticklist">' +
+        return '<div class="card group c-' + (r ? r.cat : 'stuff') + '"><div class="ghead"><h2>' + esc(k) +
+          (times > 1 ? ' <span class="times">×' + times + '</span>' : '') + '</h2>' +
+          '<button class="del gdel" data-group="' + esc(k) + '" aria-label="Remove all items for ' + esc(k) + '">×</button></div><ul class="ticklist">' +
           groups[k].map(function (g) {
-            return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '"><span class="tick">' + (g.done ? '✓' : '') + '</span><span class="txt">' + esc(g.text) + (g.todo ? ' <span class="shopmark">📋</span>' : '') + '</span>' +
-              '<button class="listbtn" data-tolist="' + g.id + '" aria-label="Send to a to-do list">' + LIST_SVG + '</button>' +
-              '<button class="del" data-del="' + g.id + '" aria-label="Remove">×</button></li>';
+            return '<li data-id="' + g.id + '" class="' + (g.done ? 'done' : '') + '">' + tickHtml(g.id, g.done) + '<span class="txt" id="x-' + g.id + '">' + esc(g.text) + (g.todo ? ' <span class="shopmark">📋</span>' : '') + '</span>' +
+              '<button class="listbtn" data-tolist="' + g.id + '" aria-label="Send ' + esc(g.text) + ' to a to-do list">' + LIST_SVG + '</button>' +
+              '<button class="del" data-del="' + g.id + '" aria-label="Remove ' + esc(g.text) + '">×</button></li>';
           }).join('') + '</ul></div>';
       }).join('') + '</div>';
     }
@@ -627,7 +637,7 @@
       var li = e.target.closest('li[data-id]'); if (!li) return;
       var g = grocery.filter(function (x) { return x.id === li.dataset.id; })[0]; if (!g) return;
       g.done = !g.done; save('grocery', grocery); updateCartBadge();
-      li.classList.toggle('done', g.done); li.querySelector('.tick').textContent = g.done ? '✓' : '';
+      setTick(li, g.done);
       setTimeout(paintGrocery, 250); // a moment to see the tick before it hides
     });
     document.getElementById('waBtn').addEventListener('click', function () {
@@ -746,31 +756,31 @@
     var st = fastStats();
     var html = '<div class="card panel c-nommies fastcard">';
     if (!a) {
-      html += '<h3>Choose your plan</h3><p>Hours fasting : hours eating</p>' +
+      html += '<h2>Choose your plan</h2><p>Hours fasting : hours eating</p>' +
         '<div class="plans">' + PLANS.map(function (p) {
-          return '<button class="pill' + (fasting.plan === p.h ? ' on' : '') + '" data-plan="' + p.h + '">' + p.label + '</button>';
+          return '<button class="pill' + (fasting.plan === p.h ? ' on' : '') + '" aria-pressed="' + (fasting.plan === p.h) + '" data-plan="' + p.h + '">' + p.label + '</button>';
         }).join('') + '</div>' +
         '<div class="bigring">' + ringSvg(0, 200, 28) + '<div class="ringtxt"><b>0:00:00</b><span>Goal ' + fasting.plan + 'h</span></div></div>' +
         '<button class="btn primary bigbtn" id="startFast">Start fast</button>';
     } else {
       var goalEnd = a.start + a.goal * HOUR;
-      html += '<h3>' + planLabel(a.goal) + ' fast</h3>' +
+      html += '<h2>' + planLabel(a.goal) + ' fast</h2>' +
         '<div class="plans" id="activePlans">' + PLANS.map(function (p) {
-          return '<button class="pill' + (a.goal === p.h ? ' on' : '') + '" data-plan="' + p.h + '">' + p.label + '</button>';
+          return '<button class="pill' + (a.goal === p.h ? ' on' : '') + '" aria-pressed="' + (a.goal === p.h) + '" data-plan="' + p.h + '">' + p.label + '</button>';
         }).join('') + '</div>' +
         '<div class="bigring" id="bigRing"></div>' +
         '<div class="fastmeta">' +
           '<button id="editStartBtn"><span>Started ✎</span><b>' + fmtWhen(a.start) + '</b></button>' +
           '<button id="editGoalBtn"><span>Goal ✎</span><b>' + fmtWhen(goalEnd) + '</b></button>' +
         '</div>' +
-        '<div class="editstart" id="editRow" hidden><label id="editLabel"></label><input type="datetime-local" id="timeInput">' +
+        '<div class="editstart" id="editRow" hidden><label id="editLabel" for="timeInput"></label><input type="datetime-local" id="timeInput">' +
         '<button class="btn" id="saveTime">Save</button></div>' +
         '<button class="btn primary bigbtn" id="stopFast">End fast</button>' +
         '<div class="fastlinks"><span></span><button class="linkbtn" id="cancelFast">Cancel without saving</button></div>';
     }
     html += '</div>';
 
-    html += '<div class="card panel c-meals"><h3>History</h3>';
+    html += '<div class="card panel c-meals"><h2>History</h2>';
     if (!st.list.length) {
       html += '<p>Your finished fasts will show here.</p>';
     } else {
@@ -782,7 +792,7 @@
           var dur = x.end - x.start, ok = dur >= x.goal * HOUR;
           return '<li><div class="frow"><span class="fok' + (ok ? ' yes' : '') + '">' + (ok ? '✓' : '') + '</span>' +
             '<button class="fwhen" data-edit="' + x.start + '">' + fmtWhen(x.start) + ' ✎<small>' + planLabel(x.goal) + ' · ended ' + fmtWhen(x.end) + '</small></button>' +
-            '<b>' + fmtDur(dur) + '</b><button class="del" data-start="' + x.start + '" aria-label="Delete">×</button></div>' +
+            '<b>' + fmtDur(dur) + '</b><button class="del" data-start="' + x.start + '" aria-label="Delete the fast of ' + fmtWhen(x.start) + '">×</button></div>' +
             '<div class="hedit" hidden><label>Started<input type="datetime-local" class="hs" value="' + toLocalInput(x.start) + '"></label>' +
             '<label>Ended<input type="datetime-local" class="he" value="' + toLocalInput(x.end) + '"></label>' +
             '<button class="btn" data-save="' + x.start + '">Save</button></div></li>';
@@ -924,17 +934,13 @@
 
   // Copy or move a to-do item to the grocery list, under "From <list name>".
   function openShopMenu(l, it, done) {
-    var bg = document.createElement('div');
-    bg.className = 'sheet-bg';
-    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Send to grocery list">' +
+    var bg = openSheet('Send to grocery list',
       '<h2>' + esc(it.text) + '</h2><p>Send to your grocery list:</p>' +
       '<div class="shopopts">' +
         '<button class="btn" id="shCopy"><b>Copy to shopping</b><small>Stays on “' + esc(l.name) + '” with a 🛒 mark, so you can still pack it.</small></button>' +
         '<button class="btn" id="shMove"><b>Move to shopping</b><small>Taken off “' + esc(l.name) + '”, so you can buy it later.</small></button>' +
-      '</div><div class="row"><button class="btn" id="shCancel">Cancel</button></div></div>';
-    document.body.appendChild(bg);
-    function close() { bg.remove(); }
-    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+      '</div><div class="row"><button class="btn" id="shCancel">Cancel</button></div>');
+    function close() { bg.close(); }
     bg.querySelector('#shCancel').addEventListener('click', close);
     var group = 'From ' + l.name;
     function addToGrocery() {
@@ -971,29 +977,25 @@
 
   // Copy or move a grocery item to a To Do list of your choice.
   function openToListMenu(g, done) {
-    var bg = document.createElement('div');
-    bg.className = 'sheet-bg';
     var lastList = load('lastToList', null);
     var chosen = findList(lastList) ? lastList : (todos.lists[0] && todos.lists[0].id);
-    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Send to a to-do list">' +
+    var bg = openSheet('Send to a to-do list',
       '<h2>' + esc(g.text) + '</h2><p>Which list?</p>' +
       '<div class="pickl" id="pickL">' + todos.lists.map(function (l) {
-        return '<button class="pill' + (l.id === chosen ? ' on' : '') + '" data-l="' + esc(l.id) + '">' + esc(l.name) + '</button>';
-      }).join('') + '<button class="pill" data-new="1">+ New list</button></div>' +
-      '<div class="editstart" id="newLRow" hidden><input id="newLName" placeholder="New list name…"></div>' +
+        return '<button class="pill' + (l.id === chosen ? ' on' : '') + '" aria-pressed="' + (l.id === chosen) + '" data-l="' + esc(l.id) + '">' + esc(l.name) + '</button>';
+      }).join('') + '<button class="pill" data-new="1" aria-pressed="' + !chosen + '">+ New list</button></div>' +
+      '<div class="editstart" id="newLRow" hidden><input id="newLName" aria-label="New list name" placeholder="New list name…"></div>' +
       '<div class="shopopts">' +
         '<button class="btn" id="tlCopy"><b>Copy to list</b><small>Stays on the grocery list with a 📋 mark.</small></button>' +
         '<button class="btn" id="tlMove"><b>Move to list</b><small>Taken off the grocery list.</small></button>' +
-      '</div><div class="row"><button class="btn" id="tlCancel">Cancel</button></div></div>';
-    document.body.appendChild(bg);
+      '</div><div class="row"><button class="btn" id="tlCancel">Cancel</button></div>');
     var newMode = !chosen;
     if (newMode) { bg.querySelector('#newLRow').hidden = false; bg.querySelector('[data-new]').classList.add('on'); }
-    function close() { bg.remove(); }
-    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    function close() { bg.close(); }
     bg.querySelector('#tlCancel').addEventListener('click', close);
     bg.querySelector('#pickL').addEventListener('click', function (e) {
       var b = e.target.closest('.pill'); if (!b) return;
-      bg.querySelectorAll('#pickL .pill').forEach(function (x) { x.classList.toggle('on', x === b); });
+      bg.querySelectorAll('#pickL .pill').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
       newMode = !!b.dataset.new; chosen = b.dataset.l || null;
       bg.querySelector('#newLRow').hidden = !newMode;
       if (newMode) bg.querySelector('#newLName').focus();
@@ -1038,7 +1040,7 @@
       return '<a class="card tlist c-meals" href="#/todo/' + encodeURIComponent(l.id) + '"><span class="tname">' + esc(l.name) + '</span>' +
         '<span class="tcount">' + (n ? n + ' to do' : (l.items.length ? 'All done ✓' : 'Empty')) + '</span></a>';
     }).join('') + '</div>' +
-      '<form class="addrow" id="newListForm"><input id="newListName" placeholder="New list name…" autocomplete="off"><button class="btn primary" type="submit">Add list</button></form>';
+      '<form class="addrow" id="newListForm"><input id="newListName" aria-label="New list name" placeholder="New list name…" autocomplete="off"><button class="btn primary" type="submit">Add list</button></form>';
     app.innerHTML = html;
     document.getElementById('newListForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1057,13 +1059,13 @@
     var open = l.items.filter(function (i) { return !i.done; });
     var done = l.items.filter(function (i) { return i.done; });
     function itemHtml(i) {
-      return '<li data-id="' + i.id + '" class="' + (i.done ? 'done' : '') + '"><span class="tick">' + (i.done ? '✓' : '') + '</span>' +
-        '<span class="txt">' + esc(i.text) + (i.shop ? ' <span class="shopmark" title="On the grocery list">🛒</span>' : '') + '</span>' +
-        '<button class="shopbtn" data-shop="' + i.id + '" aria-label="Send to grocery list">' + CART_SVG + '</button>' +
-        '<button class="del" data-del="' + i.id + '" aria-label="Remove">×</button></li>';
+      return '<li data-id="' + i.id + '" class="' + (i.done ? 'done' : '') + '">' + tickHtml(i.id, i.done) +
+        '<span class="txt" id="x-' + i.id + '">' + esc(i.text) + (i.shop ? ' <span class="shopmark" title="On the grocery list">🛒</span>' : '') + '</span>' +
+        '<button class="shopbtn" data-shop="' + i.id + '" aria-label="Send ' + esc(i.text) + ' to grocery list">' + CART_SVG + '</button>' +
+        '<button class="del" data-del="' + i.id + '" aria-label="Remove ' + esc(i.text) + '">×</button></li>';
     }
     // Same order as the grocery list: add row, buttons, then the items.
-    var html = '<form class="addrow" id="addItem"><input id="itemText" placeholder="Add something to do…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
+    var html = '<form class="addrow" id="addItem"><input id="itemText" aria-label="Add something to do" placeholder="Add something to do…" autocomplete="off"><button class="btn primary" type="submit">Add</button></form>' +
       '<div class="gactions">' +
         '<button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>Send on WhatsApp</button>' +
         '<button class="btn" id="copyBtn">Copy</button>' +
@@ -1074,7 +1076,7 @@
       '</div>' +
       '<div class="card panel c-meals todocard">' +
       '<div class="thead"><h2 class="ttitle" id="ttitle">' + esc(l.name) + '</h2><button class="linkbtn" id="renameBtn">Rename</button></div>' +
-      '<div class="editstart" id="renameRow" hidden><input id="renameInput" value="' + esc(l.name) + '"><button class="btn" id="renameSave">Save</button></div>' +
+      '<div class="editstart" id="renameRow" hidden><input id="renameInput" aria-label="List name" value="' + esc(l.name) + '"><button class="btn" id="renameSave">Save</button></div>' +
       (open.length ? '<ul class="ticklist" id="openList">' + open.map(itemHtml).join('') + '</ul>' :
         '<div class="empty small">' + (l.items.length ? 'All done! 🎉' : 'Nothing here yet.') + '</div>') +
       (done.length && showDone ? '<ul class="ticklist" id="doneList">' + done.map(itemHtml).join('') + '</ul>' : '') +
@@ -1112,8 +1114,7 @@
       var li = e.target.closest('li[data-id]'); if (!li) return;
       var it = l.items.filter(function (x) { return x.id === li.dataset.id; })[0]; if (!it) return;
       it.done = !it.done; saveTodos();
-      li.classList.add(it.done ? 'done' : 'undone');
-      li.querySelector('.tick').textContent = it.done ? '✓' : '';
+      setTick(li, it.done);
       setTimeout(function () { viewTodo(id); }, 250);
     });
     document.getElementById('toggleTicked').addEventListener('click', function () { showDone = !showDone; save('todoShowDone', showDone); viewTodo(id); });
@@ -1332,7 +1333,37 @@
       (note ? '<p>' + note + '</p>' : '') + '</div>';
   }
 
-  // A pop-up built on the browser's own <dialog>, so focus, Esc and the page behind are handled.
+  // ---------- Pop-ups ----------
+  // Pop-ups use the browser's own <dialog>, so focus, Esc and the page behind are handled.
+  // openSheet: a full-screen backdrop with a sheet inside that stays above the keyboard.
+  // Close it with .close(); route() closes any that are open when the page changes.
+  function openSheet(label, html, onClose) {
+    var bg = document.createElement('dialog'), pressed = false;
+    bg.className = 'sheet-bg';
+    bg.setAttribute('aria-label', label);
+    bg.innerHTML = '<div class="sheet" tabindex="-1">' + html + '</div>';
+    document.body.appendChild(bg);
+    // Close on a tap beside the sheet. The press must start there too.
+    bg.addEventListener('pointerdown', function (e) { pressed = e.target === bg; });
+    bg.addEventListener('click', function (e) { if (pressed && e.target === bg) bg.close(); });
+    bg.showModal();
+    bg.firstElementChild.focus(); // not a text box, so the keyboard stays away until it's wanted
+    var unfit = keepAboveKeyboard(bg);
+    bg.addEventListener('close', function () {
+      unfit(); freeFloating(bg); bg.remove();
+      if (onClose) onClose();
+    });
+    return bg;
+  }
+  // The page behind an open pop-up can't be tapped, so messages with buttons move into the pop-up.
+  function floatOn() {
+    var open = document.querySelectorAll('dialog.sheet-bg[open], dialog.sheetdlg[open]');
+    return open[open.length - 1] || document.body;
+  }
+  function freeFloating(dlg) {
+    [toastEl, backupEl].forEach(function (el) { if (el && dlg.contains(el)) floatOn().appendChild(el); });
+  }
+  // openDialog: a small form where the chosen button's value is passed to onChoice.
   function openDialog(id, html, onChoice) {
     var dlg = document.createElement('dialog');
     dlg.className = 'sheet sheetdlg';
@@ -1355,14 +1386,14 @@
     });
     dlg.addEventListener('close', function () {
       var v = dlg.returnValue;
-      dlg.remove();
+      freeFloating(dlg); dlg.remove();
       if (v) onChoice(v, dlg);
     });
     dlg.showModal();
     return dlg;
   }
   function closeDialogs() {
-    document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+    document.querySelectorAll('dialog.sheet-bg[open], dialog.sheetdlg[open]').forEach(function (d) { d.close(); });
   }
 
   // ---------- Eet: Work week and Holiday ----------
@@ -1847,15 +1878,12 @@
   function openMealPicker(dayKey, done) {
     var cur = plan.days[dayKey];
     var d = parseYmd(dayKey);
-    var bg = document.createElement('div');
-    bg.className = 'sheet-bg';
-    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Choose a meal">' +
+    var bg = openSheet('Choose a meal',
       '<h2>' + WEEKDAY[(d.getDay() + 6) % 7] + ' ' + slotOf(d) + '</h2>' +
       '<p>Pick a recipe, or type anything (like “Braai” or “Eat out”).</p>' +
-      '<input class="search" id="mealQ" placeholder="Search or type a meal…" autocomplete="off" value="' + esc(cur && cur.text ? cur.text : '') + '">' +
+      '<input class="search" id="mealQ" aria-label="Search or type a meal" placeholder="Search or type a meal…" autocomplete="off" value="' + esc(cur && cur.text ? cur.text : '') + '">' +
       '<div id="mealOpts" class="mealopts"></div>' +
-      '<div class="row">' + (cur ? '<button class="btn" id="mClear">Clear day</button>' : '') + '<button class="btn" id="mCancel">Cancel</button></div></div>';
-    document.body.appendChild(bg);
+      '<div class="row">' + (cur ? '<button class="btn" id="mClear">Clear day</button>' : '') + '<button class="btn" id="mCancel">Cancel</button></div>');
     var q = bg.querySelector('#mealQ'), opts = bg.querySelector('#mealOpts');
     var sorted = RECIPES.slice().sort(function (a, b) {
       var ca = a.cat === 'meals' || a.cat === 'salads' ? 0 : 1, cb = b.cat === 'meals' || b.cat === 'salads' ? 0 : 1;
@@ -1884,8 +1912,7 @@
     }
     paint();
     q.addEventListener('input', paint);
-    function close() { bg.remove(); }
-    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    function close() { bg.close(); }
     bg.querySelector('#mCancel').addEventListener('click', close);
     var clr = bg.querySelector('#mClear');
     if (clr) clr.addEventListener('click', function () { close(); setMeal(dayKey, null, done); });
@@ -1911,17 +1938,13 @@
     var stillPlanned = Object.keys(plan.days).some(function (k) { return plan.days[k].recipe === oldR.id; });
     if (stillPlanned) return;
     hideToast();
-    var bg = document.createElement('div');
-    bg.className = 'sheet-bg';
-    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Update grocery list">' +
+    var bg = openSheet('Update grocery list',
       '<h2>Update grocery list?</h2>' +
       '<p>' + esc(recipeLabel(oldR)) + ' is on your grocery list. Remove its items' +
       (newR ? ' and add ' + esc(recipeLabel(newR)) + ' instead' : '') + '? Items you already ticked as bought stay.</p>' +
-      '<div class="row"><button class="btn" id="uNo">Not now</button><button class="btn primary" id="uYes">Update list</button></div></div>';
-    document.body.appendChild(bg);
-    function close() { bg.remove(); }
+      '<div class="row"><button class="btn" id="uNo">Not now</button><button class="btn primary" id="uYes">Update list</button></div>');
+    function close() { bg.close(); }
     bg.querySelector('#uNo').addEventListener('click', close);
-    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
     bg.querySelector('#uYes').addEventListener('click', function () {
       var removed = removeRecipeFromGrocery(oldR), added = newR ? addRecipeToGrocery(newR) : 0;
       save('grocery', grocery); updateCartBadge(); close();
@@ -2079,18 +2102,18 @@
     var nGroc = grocery.length, nFast = fasting.history.length, nTodo = todoLeft();
     app.innerHTML =
       '<div class="stats">On this phone: ' + nNotes + (nNotes === 1 ? ' recipe note' : ' recipe notes') + ' · ' + nGroc + (nGroc === 1 ? ' grocery item' : ' grocery items') + ' · ' + nFast + (nFast === 1 ? ' fast' : ' fasts') + ' · ' + nTodo + ' to-dos</div>' +
-      '<div class="card panel c-meals"><h3>Backup</h3>' +
+      '<div class="card panel c-meals"><h2>Backup</h2>' +
         '<p>Saves your recipe notes, grocery list, fasting history, to-do lists, meal plan, timer presets and fishing spots as a small file in your Downloads.</p>' +
         '<p class="where">' + esc(lastBackupLabel()) + '</p>' +
         '<button class="btn primary" id="backupBtn">Make a backup</button>' +
         '<p class="where" id="backupWhere" hidden>If Chrome asks, tap <b>Download</b>. The file is saved in the <b>Files</b> app under <b>On My iPhone › Chrome</b>, named like <i>' + backupFileName() + '</i>.</p>' +
         '<div id="backupAsk" hidden><p class="where"><b>Did the file save?</b> The backup reminder only resets if you tap Yes.</p>' +
           '<div class="askrow"><button class="btn" id="backupNo">No</button><button class="btn primary" id="backupYes">Yes, it saved</button></div></div></div>' +
-      '<div class="card panel c-stuff"><h3>Restore</h3>' +
+      '<div class="card panel c-stuff"><h2>Restore</h2>' +
         '<p>Tap the button and pick your backup file from <b>On My iPhone › Chrome</b> in Files. Loads it back in. Notes from the file replace notes for the same recipe. Grocery items, fasts, to-dos, planned meals and timer presets are added. Nothing else is deleted.</p>' +
         '<button class="btn" id="restoreBtn">Choose backup file</button>' +
         '<input type="file" id="restoreFile" accept="application/json,.json" hidden></div>' +
-      '<div class="card panel c-meals"><h3>iPhone backup timer</h3>' +
+      '<div class="card panel c-meals"><h2>iPhone backup timer</h2>' +
         '<p>This app can only ring while it\'s open. Turn this on and, when you start a timer, you get a <b>Set</b> button that also starts the same timer in the iPhone Clock app, which rings even when the phone is locked.</p>' +
         '<label class="pbtoggle"><input type="checkbox" id="pbOn"' + (load('phoneBackup', false) ? ' checked' : '') + '> Offer an iPhone timer when I start one</label>' +
         '<p class="where"><b>One-time setup</b> in the Shortcuts app: tap <b>+</b>, name it <b>' + PHONE_SHORTCUT + '</b>, add the action <b>Start Timer</b>, tap the time and pick <b>Shortcut Input</b>, then set the unit to <b>seconds</b>.</p>' +
@@ -2248,7 +2271,7 @@
     var t = setTimeout(close, 10000);
     el.querySelector('a').addEventListener('click', function () { setTimeout(close, 300); });
     el.querySelector('button').addEventListener('click', close);
-    document.body.appendChild(el);
+    floatOn().appendChild(el);
   }
   function pauseTimer(id) {
     timers.forEach(function (t) {
@@ -2298,7 +2321,7 @@
     if (key !== tbarKey) {
       tbarKey = key;
       if (first) {
-        tbar.innerHTML = '<button class="trun' + (first.end ? '' : ' paused') + '" id="tOpen" aria-label="Timers">' + clockIcon +
+        tbar.innerHTML = '<button class="trun' + (first.end ? '' : ' paused') + '" id="tOpen" title="Timers">' + clockIcon +
           '<span class="tclock"></span><span class="trname">' + esc(first.end ? first.name : 'Paused') + '</span>' +
           (list.length > 1 ? '<span class="tmore">+' + (list.length - 1) + '</span>' : '') + '</button>';
       } else if (onRecipes) {
@@ -2307,7 +2330,7 @@
         }).join('') + '<button class="tchip ticon" id="tOpen" aria-label="Timers and presets">' + clockIcon + '</button>';
       } else tbar.innerHTML = '';
       tbar.hidden = !first && !onRecipes;
-      topTitle.style.visibility = tbar.hidden ? '' : 'hidden';
+      topTitle.style.opacity = tbar.hidden ? '' : 0; // no room beside the timers, but screen readers still find it
     }
     tline.hidden = !first;
     if (first) {
@@ -2356,21 +2379,18 @@
   function openTimerSheet() {
     if (tsheet) return;
     unlockAudio();
-    var bg = document.createElement('div');
-    bg.className = 'sheet-bg';
-    bg.innerHTML = '<div class="sheet tsheet" role="dialog" aria-label="Timers">' +
+    var bg = openSheet('Timers',
       '<div id="tsRun"></div>' +
       '<h2>Presets</h2><p>Tap to start. ★ puts it in the top bar (up to ' + MAX_FAVS + ').</p><ul class="tmlist" id="tsPre"></ul>' +
       '<h2 id="tfTitle">Custom timer</h2>' +
-      '<div class="tform"><input id="tfName" placeholder="Name (optional)" autocomplete="off">' +
+      '<div class="tform"><input id="tfName" aria-label="Timer name (optional)" placeholder="Name (optional)" autocomplete="off">' +
         '<div class="tnums"><label><input id="tfH" type="number" inputmode="numeric" min="0" max="99" placeholder="0"><span>h</span></label>' +
         '<label><input id="tfM" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>min</span></label>' +
         '<label><input id="tfS" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>sec</span></label></div></div>' +
       '<div class="row"><button class="btn" id="tfCancelEdit" hidden>Cancel</button><button class="btn" id="tfSave">Save as preset</button><button class="btn primary" id="tfStart">Start</button></div>' +
-      '<div class="row"><button class="btn" id="tsClose">Close</button></div></div>';
-    document.body.appendChild(bg);
+      '<div class="row"><button class="btn" id="tsClose">Close</button></div>', function () { tsheet = null; });
+    bg.firstElementChild.classList.add('tsheet');
     var runEl = bg.querySelector('#tsRun'), preEl = bg.querySelector('#tsPre');
-    var unfit = keepAboveKeyboard(bg);
 
     function renderRun() {
       var list = sortedTimers();
@@ -2378,8 +2398,8 @@
         return '<li class="trow' + (t.end ? '' : ' paused') + '" data-id="' + t.id + '">' +
           '<input class="tnm" value="' + esc(t.name) + '" aria-label="Timer name">' +
           '<span class="tclock"></span>' +
-          '<button class="tbtn" data-act="pause" aria-label="' + (t.end ? 'Pause' : 'Resume') + '">' + (t.end ? '❚❚' : '▶') + '</button>' +
-          '<button class="tbtn" data-act="cancel" aria-label="Cancel">✕</button>' +
+          '<button class="tbtn" data-act="pause" aria-label="' + (t.end ? 'Pause ' : 'Resume ') + esc(t.name) + '">' + (t.end ? '❚❚' : '▶') + '</button>' +
+          '<button class="tbtn" data-act="cancel" aria-label="Cancel ' + esc(t.name) + '">✕</button>' +
           '<span class="tadj"><button class="tchip" data-act="minus">−1m</button><button class="tchip" data-act="plus">+1m</button></span>' +
           '<span class="tline"><span></span></span></li>';
       }).join('') + '</ul>' : '';
@@ -2397,10 +2417,10 @@
     function renderPre() {
       preEl.innerHTML = presets.length ? presets.map(function (p) {
         return '<li class="prow" data-id="' + p.id + '">' +
-          '<button class="tstar' + (p.fav ? ' on' : '') + '" data-act="fav" aria-label="Show in top bar">' + (p.fav ? '★' : '☆') + '</button>' +
+          '<button class="tstar' + (p.fav ? ' on' : '') + '" data-act="fav" aria-pressed="' + !!p.fav + '" aria-label="Show ' + esc(presetLabel(p)) + ' in top bar">' + (p.fav ? '★' : '☆') + '</button>' +
           '<button class="pstart" data-act="start"><span>' + esc(presetLabel(p)) + '</span>' + (p.name ? '<small>' + shortDur(p.secs) + '</small>' : '') + '</button>' +
-          '<button class="tbtn" data-act="edit" aria-label="Edit preset">✎</button>' +
-          '<button class="tbtn" data-act="del" aria-label="Delete preset">✕</button></li>';
+          '<button class="tbtn" data-act="edit" aria-label="Edit ' + esc(presetLabel(p)) + '">✎</button>' +
+          '<button class="tbtn" data-act="del" aria-label="Delete ' + esc(presetLabel(p)) + '">✕</button></li>';
       }).join('') : '<li class="empty">No presets yet. Make one below.</li>';
     }
     renderRun(); renderPre();
@@ -2486,24 +2506,23 @@
       toast(presetLabel(p) + ' saved');
     });
 
-    function close() { unfit(); bg.remove(); tsheet = null; }
-    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
-    bg.querySelector('#tsClose').addEventListener('click', close);
-    tsheet = { refresh: renderRun, tick: tickRun, close: close };
+    bg.querySelector('#tsClose').addEventListener('click', function () { bg.close(); });
+    tsheet = { refresh: renderRun, tick: tickRun };
   }
 
   function ringAlarm(done) {
-    closeDialogs(); // an open dialog would sit on top of the alarm and block its Stop button
     if (backupEl) { backupEl.remove(); backupEl = null; }
     if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
     if (!alarmEl) {
-      alarmEl = document.createElement('div');
+      alarmEl = document.createElement('dialog'); // opened last, so it sits on top of any pop-up
       alarmEl.className = 'alarm-full';
       alarmEl.setAttribute('role', 'alertdialog');
       alarmEl.setAttribute('aria-label', 'Timer done');
       alarmEl.innerHTML = '<div class="abell">⏰</div><h2>Time\'s up!</h2><ul class="anames"></ul>' +
         '<button class="astop" id="aOk">Stop</button><button class="asnooze" id="aSnooze">+1 min</button>';
       document.body.appendChild(alarmEl);
+      alarmEl.addEventListener('close', function () { if (this === alarmEl) alarmStop(); });
+      alarmEl.showModal();
       alarmEl.done = [];
       alarmEl.paint = function () {
         alarmEl.querySelector('.anames').innerHTML = alarmEl.done.map(function (t) {

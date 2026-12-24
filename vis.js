@@ -355,7 +355,7 @@
       (res.water != null ? ' · water ' + Math.round(res.water) + '°C' : '') + '</div>';
 
     if (!res.windows.length) {
-      html += '<div class="card panel c-stuff"><h3>No good times coming up</h3><p>Wind or swell looks unsafe for the next few days. Check again later.</p></div>';
+      html += '<div class="card panel c-stuff"><h2>No good times coming up</h2><p>Wind or swell looks unsafe for the next few days. Check again later.</p></div>';
     }
     res.windows.forEach(function (w, k) {
       html += '<div class="card panel vis-win ' + (k % 2 ? 'c-stuff' : 'c-meals') + '">' +
@@ -463,7 +463,7 @@
       'Look for warnings from the <a href="https://www.dffe.gov.za" target="_blank" rel="noopener">fisheries department</a> or call <a href="tel:+27861112468">086 111 2468</a>.</p></div>';
 
     if (!res.lows.length) {
-      app.innerHTML = html + '<div class="card panel c-stuff"><h3>No tide data for this spot</h3><p>Try a spot nearby.</p></div>';
+      app.innerHTML = html + '<div class="card panel c-stuff"><h2>No tide data for this spot</h2><p>Try a spot nearby.</p></div>';
       return;
     }
     var lo = 0, hi = 0;
@@ -574,7 +574,7 @@
       '<div class="vis-mode" id="visMode">' + [['fish', '🎣 Fish'], ['mussels', '🦪 Mussels']].map(function (m) {
         return '<button data-mode="' + m[0] + '" aria-pressed="' + (m[0] === modeName) + '">' + m[1] + '</button>';
       }).join('') + '</div>' +
-      '<input class="search" id="visQ" type="search" placeholder="Search a beach or town…" autocomplete="off">' +
+      '<input class="search" id="visQ" aria-label="Search a beach or town" type="search" placeholder="Search a beach or town…" autocomplete="off">' +
       '<div class="tidelist" id="visFound"></div>' +
       '<div class="pills vis-recent" id="visRecent"></div>' +
       '<div id="visBody"></div>';
@@ -598,9 +598,9 @@
     // Recently picked spots (newest first) as quick buttons, with "My location" always first.
     var recent = h.load('visRecent', []).filter(function (n) { return SPOTS.some(function (s) { return s[0] === n; }); }).slice(0, 3);
     var recentEl = document.getElementById('visRecent');
-    recentEl.innerHTML = '<button class="pill' + (manual ? '' : ' on') + '" data-here="1">📍 Me</button>' +
+    recentEl.innerHTML = '<button class="pill' + (manual ? '' : ' on') + '" aria-pressed="' + !manual + '" data-here="1">📍 Me</button>' +
       recent.map(function (n) {
-        return '<button class="pill' + (manual && manual.name === n ? ' on' : '') + '" data-name="' + h.esc(n) + '">' + h.esc(n) + '</button>';
+        return '<button class="pill' + (manual && manual.name === n ? ' on' : '') + '" aria-pressed="' + !!(manual && manual.name === n) + '" data-name="' + h.esc(n) + '">' + h.esc(n) + '</button>';
       }).join('');
     function pick(name) {
       var s = SPOTS.filter(function (x) { return x[0] === name; })[0]; if (!s) return;
@@ -625,11 +625,11 @@
 
     function fail(msg) {
       if (!alive() || cache) return;
-      app.innerHTML = '<div class="card panel c-stuff"><h3>Couldn\'t get the forecast</h3><p>' + msg + '</p><button class="btn" id="visRetry">Try again</button></div>';
+      app.innerHTML = '<div class="card panel c-stuff"><h2>Couldn\'t get the forecast</h2><p>' + msg + '</p><button class="btn" id="visRetry">Try again</button></div>';
       document.getElementById('visRetry').addEventListener('click', function () { window.HomeVis(root, h); });
     }
     function go(place) {
-      if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h3>Getting the forecast for ' + h.esc(place.name) + '…</h3></div>';
+      if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h2>Getting the forecast for ' + h.esc(place.name) + '…</h2></div>';
       mode.get(place.lat, place.lon).then(function (data) {
         h.save(mode.cache, { at: Date.now(), data: data, place: place });
         if (alive()) mode.show(app, h.esc, data, place);
@@ -637,7 +637,7 @@
     }
 
     if (manual) return go(manual);
-    if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h3>Finding where you are…</h3><p>Allow location when your phone asks, or search for a spot above.</p></div>';
+    if (!cache) app.innerHTML = '<div class="card panel c-stuff"><h2>Finding where you are…</h2><p>Allow location when your phone asks, or search for a spot above.</p></div>';
     if (!('geolocation' in navigator)) return fail('This phone or browser can\'t share your location. Search for a spot above.');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var place = nearest(pos.coords.latitude, pos.coords.longitude);
