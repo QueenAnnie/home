@@ -824,5 +824,47 @@ window.RECIPES = [
         "Frozen lamb needs a day or two in the fridge to thaw."
       ]}
     ]
+  },
+  {
+    id: "mustard-gammon", title: "Gammon", sub: "Garlic & Mustard", cat: "meals", method: "oven",
+    mins: 170,
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "2 kg smoked gammon, raw",
+        "3 tablespoons Dijon or wholegrain mustard",
+        "2½ tablespoons olive oil",
+        "2½ teaspoons garlic powder",
+        "1⅓ teaspoons smoked paprika",
+        "1⅓ teaspoons dried thyme or rosemary",
+        "Black pepper, to taste"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Check the packet: this method is for raw (uncooked) gammon. If yours is already cooked, see the notes.",
+        "Put the gammon in a large pot and cover it with cold water. Don't add salt. Bring to a gentle simmer, which takes 20 to 30 minutes.",
+        "Once it simmers, cook for 20 minutes per 500 g plus 20 minutes extra (1 hour 40 minutes for 2 kg). It's done at 70°C in the middle. If it isn't there yet, simmer it longer.",
+        "Mix the mustard, oil, garlic powder, paprika, herbs and pepper. Heat the oven to 200°C (fan 180°C).",
+        "Take the gammon out of the pot. Peel off the skin, pat it dry and score the fat. Rub the mustard mix all over.",
+        "Brown in the oven for 20 to 25 minutes.",
+        "Rest for 10 minutes, then carve."
+      ]},
+      { h: "With the roast lamb (lunch at 13:00)", type: "step", items: [
+        "09:55: gammon into cold water, bring to a gentle simmer.",
+        "10:15: lamb out of the fridge.",
+        "10:40: oven on at 220°C (fan 200°C).",
+        "11:00: lamb in.",
+        "11:20: add the water or stock to the lamb, turn down to 180°C (fan 160°C).",
+        "12:00: start checking the lamb, about 55°C for pink.",
+        "12:05: gammon out of the pot if it's 70°C in the middle. Peel, dry, score and rub.",
+        "12:15: lamb out to rest. Oven up to 200°C (fan 180°C), gammon in.",
+        "12:40: gammon out to rest, carve the lamb.",
+        "12:50: carve the gammon."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "Already cooked (ready to eat) gammon ONLY, 1 kg in the air fryer: mix 1½ tbsp mustard, 1¼ tbsp olive oil, 1¼ tsp garlic powder, ⅔ tsp smoked paprika, ⅔ tsp dried thyme or rosemary and black pepper.",
+        "Pat the cooked gammon dry, rub it with the mix and wrap it loosely in foil. Air fry at 160°C (preheated) for 15–20 minutes, then open the foil and air fry at 190°C for 5–8 minutes until browned. Check that it's hot in the middle (74°C) and rest it for 5 minutes.",
+        "Don't use the air fryer method for raw gammon. It won't cook through.",
+        "Delicious with roasted vegetables, a fresh salad or cauliflower mash."
+      ]}
+    ]
   }
 ];
