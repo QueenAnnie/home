@@ -473,3 +473,30 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .vis-recent .pill.on { background: var(--teal); border-color: var(--teal); color: #fff; box-shadow: none; }
 .nudge { display: block; margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: #fdf3e1; color: var(--ink); font-size: 14px; text-decoration: none; text-align: center; }
 .nudge u { font-weight: 700; }
+
+/* ---------- Eet: fasting and mussel ideas ---------- */
+.day.idea { border: 2px dashed var(--slate); background: #eaf4f1; }
+.ideabox { margin-top: 8px; font-size: 16px; }
+.ideabox b { font-weight: 400; font-size: 18px; }
+.ideabox p { margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
+.idearow { display: flex; gap: 8px; }
+.idearow .btn { min-height: 44px; }
+.fastline, .tideline { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.1); font-size: 14px; }
+.fastline { display: flex; justify-content: space-between; gap: 8px; }
+.fastline b, .tideline b { color: var(--slate); }
+.tideline.bad { color: #a5553f; font-weight: 700; }
+.musfoot { text-align: center; }
+.musfoot .linkbtn { min-height: 44px; font-size: 14px; }
+.musfoot p { margin: 0; font-size: 13px; color: var(--muted); }
+.musfoot a, .sheetdlg a { text-decoration: underline; }
+.sheetdlg { position: fixed; inset: auto 0 0; margin: 0 auto; color: var(--ink); }
+.sheetdlg:modal { overscroll-behavior: contain; }
+.sheetdlg::backdrop { background: rgba(0, 0, 0, 0.35); overflow: hidden; overscroll-behavior: contain; }
+.sheetdlg h1 { margin: 0 0 4px; font-weight: 400; font-size: 22px; }
+.sheetdlg .row .btn { min-height: 44px; }
+.musdate { display: block; margin: 4px 0 14px; font-size: 15px; }
+.musdate input { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 10px 14px; border: 2px solid var(--border); border-radius: 14px; background: #fff; font-size: 16px; }
+.muscheck { margin: 0 0 12px; padding: 10px 12px; border: 2px solid #a5553f; border-radius: 14px; background: #fff; font-size: 13px; }
+.mustick label { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid rgba(0, 0, 0, 0.07); }
+.mustick input { width: 22px; height: 22px; flex: 0 0 22px; accent-color: var(--slate); }
+.mustick small { color: var(--muted); }

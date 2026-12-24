@@ -489,6 +489,35 @@
   };
   var runs = 0;
 
+  // The daylight low tides for the meal plan (Eet), at the spot picked in Vis or else where the phone is.
+  // Shares its saved forecast with the Mussels page. Rejects with 'far', 'location' or 'forecast'.
+  var COAST_KM = 80;
+  window.HomeMussels = function (h) {
+    var manual = h.load('visSpot', null), cache = h.load('musselCache', null);
+    function result(data, place) {
+      if (!manual && place.km > COAST_KM) throw 'far';
+      return { lows: analyseMussels(data).lows, place: place };
+    }
+    function get(place) {
+      if (!manual && place.km > COAST_KM) return Promise.reject('far');
+      return fetchMussels(place.lat, place.lon).then(function (data) {
+        h.save('musselCache', { at: Date.now(), data: data, place: place });
+        return result(data, place);
+      }).catch(function () { throw 'forecast'; });
+    }
+    var sameSpot = cache && (manual ? cache.place.manual && cache.place.name === manual.name : !cache.place.manual);
+    if (sameSpot && Date.now() - cache.at < 3 * H) {
+      return new Promise(function (resolve) { resolve(result(cache.data, cache.place)); });
+    }
+    if (manual) return get(manual);
+    return new Promise(function (resolve, reject) {
+      if (!('geolocation' in navigator)) { reject('location'); return; }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        resolve(nearest(pos.coords.latitude, pos.coords.longitude));
+      }, function () { reject('location'); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
+    }).then(get);
+  };
+
   // Entry point, called by app.js when the Vis page opens.
   // A spot picked in the search box is remembered until "Use my location" is tapped.
   window.HomeVis = function (root, h) {
