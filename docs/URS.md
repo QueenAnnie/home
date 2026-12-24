@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.12 (describes the app as built on `main`, 24 December 2026) |
+| Version | 1.13 (describes the app as built on `main`, 24 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #25 |
 
@@ -40,6 +40,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped, otherwise phones keep the old files. New files shall be added to the `FILES` list there. | README, #17 |
 | GR-09 | Recipes, the grocery list and to-do lists shall each have a **Hide ticked / Show ticked (n)** button that hides or shows ticked items without removing them. Each of the three remembers its own choice. To-do lists start hidden; recipes and the grocery list start shown. Fully ticked grocery groups are hidden too, and a fully ticked recipe section shows "All ticked ✓". | #19 |
 | GR-10 | List buttons shall sit in the same place on every list: above the items, with the add box (where there is one) above them. On a recipe they sit under the title. They come in the same order: send or add, hide/show ticked, clear, then **Keep screen on**. | #20 |
+| GR-11 | Pop-ups shall use the browser's own dialog. They shall close with their button, by tapping beside them, or when going back, and the page behind shall not scroll or be tappable. Undo messages shall stay tappable above an open pop-up. | v1.13 |
 
 ## 5. Functional requirements
 
@@ -161,10 +162,11 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | NF-01 | **Platform:** iPhone Safari/Chrome as a home-screen web app; also usable in any modern desktop browser for testing. |
 | NF-02 | **Hosting:** static files on GitHub Pages over HTTPS, using relative paths only. No build step and no third-party scripts. The only outside service is the Open-Meteo forecast used by Vis. |
 | NF-03 | **Privacy:** all personal data stays on the phone (browser local storage). Vis sends only the chosen coastal spot's coordinates to Open-Meteo, not the phone's exact location. The site shall ask search engines not to index it (`noindex`, `robots.txt`). |
-| NF-04 | **Usability:** large touch targets, readable while cooking, sheets stay above the keyboard. |
-| NF-05 | **Look:** the existing fonts (Archivo Black, Libre Baskerville, Mr Dafoe) and colour scheme shall be kept consistent across pages. |
+| NF-04 | **Usability:** readable while cooking, sheets stay above the keyboard. Everything tappable shall have a tap area of at least 44 by 44 points. Text shall contrast with its background by at least 4.5 to 1, or 3 to 1 for titles of 24px and up. Every button, box and tick box shall have its own name for screen readers. |
+| NF-05 | **Look:** the existing fonts (Archivo Black, Libre Baskerville, Mr Dafoe) and colour scheme shall be kept consistent across pages. The light tan is for fills and lines; titles use its darker shades. Words on teal, tan and WhatsApp green are dark. |
 | NF-06 | **Updates:** app files shall open from the saved copy, and the page itself shall wait at most 3 seconds for the internet. A new version shall download in the background and show straight away if the app hasn't been touched yet, otherwise on the next open. A failed or error response shall never replace the saved copy. |
 | NF-07 | **Offline:** the whole app shall open offline. Vis needs internet for new forecasts. |
+| NF-08 | **Checks:** the tests in `tests/` shall pass, in Safari's engine and in Chrome, before a change goes live. They run by themselves on every pull request. |
 
 ## 7. Known gaps and open points
 
@@ -190,3 +192,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.10 | 2026-12-24 | Meals can be moved to another day, and every day can be breakfast, lunch or supper (MP-01, MP-06, MP-07, MP-09, MP-13, MP-14). |
 | 1.11 | 2026-12-24 | Added the hour-by-hour strip to Mussels (VS-15). |
 | 1.12 | 2026-12-24 | Added Work week and Holiday modes: cooking times, double batches and leftovers, planning a week in one tap, and the evening-before reminder (MP-15 to MP-20). Mussel ideas moved into Holiday (MP-04, MP-07, MP-08). |
+| 1.13 | 2026-12-24 | Sturdier pop-ups, darker text, bigger tap areas, names for screen readers, and automatic tests (GR-11, NF-04, NF-05, NF-08). |
