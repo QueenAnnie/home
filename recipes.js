@@ -866,5 +866,58 @@ window.RECIPES = [
         "Delicious with roasted vegetables, a fresh salad or cauliflower mash."
       ]}
     ]
+  },
+  {
+    id: "christmas-lunch", title: "Christmas Lunch", sub: "Lamb & Gammon", cat: "meals", method: "oven",
+    mins: 180, prep: "Push the garlic paste into the Christmas lamb and put it back in the fridge",
+    sections: [
+      { h: "Lamb", type: "ing", items: [
+        "2 kg leg of lamb, bone in",
+        "2 tablespoons garlic from a jar, drained",
+        "4 rosemary sprigs",
+        "3 tablespoons olive oil",
+        "2 teaspoons coarse salt",
+        "1 teaspoon black pepper",
+        "2 onions, thickly sliced",
+        "1 cup water or stock"
+      ]},
+      { h: "Gammon", type: "ing", items: [
+        "2 kg smoked gammon, raw",
+        "3 tablespoons Dijon or wholegrain mustard",
+        "2½ tablespoons olive oil",
+        "2½ teaspoons garlic powder",
+        "1⅓ teaspoons smoked paprika",
+        "1⅓ teaspoons dried thyme or rosemary",
+        "Black pepper, to taste"
+      ]},
+      { h: "The night before", type: "step", items: [
+        "LAMB: chop the leaves of 4 rosemary sprigs. Mix with 2 tbsp drained jar garlic, 3 tbsp olive oil, 2 tsp coarse salt and 1 tsp black pepper.",
+        "LAMB: pat it dry and make about 20 small, deep slits all over. Push most of the paste into the slits and rub the rest over the lamb. Cover and put it in the fridge.",
+        "GAMMON: keep it in the fridge. Check that it fits in your pot with room for water to cover it."
+      ]},
+      { h: "On the day (lunch at 13:00)", type: "step", items: [
+        "09:55 GAMMON: put it in the pot and cover with cold water. Don't add salt. Bring to a gentle simmer (20 to 30 minutes), then keep it just simmering until 12:05. Top up with hot water if it's no longer covered.",
+        "10:15 LAMB: take it out of the fridge. Slice 2 onions thickly and put them in the roasting tin.",
+        "10:30 GAMMON: mix the rub: 3 tbsp mustard, 2½ tbsp olive oil, 2½ tsp garlic powder, 1⅓ tsp smoked paprika, 1⅓ tsp dried thyme or rosemary and black pepper. Set aside.",
+        "10:40 OVEN: on at 220°C (fan 200°C).",
+        "10:55 LAMB: wipe any garlic bits off the top so they don't burn. Put the lamb on the onions.",
+        "11:00 LAMB: into the oven for 20 minutes.",
+        "11:20 LAMB: pour 1 cup water or stock around it, not over it. Turn the oven down to 180°C (fan 160°C).",
+        "12:00 LAMB: start checking. It's ready for pink at about 55°C in the thickest part, away from the bone. If it gets there early, take it out and start resting it.",
+        "12:05 GAMMON: check that it's 70°C in the middle. If not, simmer it longer. Then lift it out, peel off the skin, pat dry, score the fat and rub the mustard mix all over. Put it in a clean oven tray.",
+        "12:15 LAMB: out of the oven. Move it to a board and cover loosely with foil to rest. Keep the tin and its juices for the gravy.",
+        "12:15 GAMMON: turn the oven up to 200°C (fan 180°C) and put the gammon in for 20 to 25 minutes, until browned.",
+        "12:20 GRAVY: spoon the fat off the lamb tin juices. Simmer them on the stove while you scrape up the sticky bits, then strain. Taste before you add salt.",
+        "12:40 GAMMON: out of the oven to rest for 10 minutes.",
+        "12:40 LAMB: carve across the grain.",
+        "12:50 GAMMON: carve.",
+        "13:00: serve with the gravy. Merry Christmas!"
+      ]},
+      { h: "Notes", type: "note", items: [
+        "Lunch at another time? Move every time by the same amount.",
+        "No meat thermometer? Push a skewer into the thickest part of the lamb: pink juices mean pink lamb. For the gammon, stick to the full simmering time, and it should be hot all the way through and firm, not jelly-like, in the middle.",
+        "If the lamb needs longer, leave it in and keep the gammon in its warm pot. Lunch just moves a little later."
+      ]}
+    ]
   }
 ];
