@@ -5,7 +5,7 @@
 | Document | URS-HOME-001 |
 | Version | 1.11 (describes the app as built on `main`, 24 December 2026) |
 | Owner | Ané |
-| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #22 |
+| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #25 |
 
 ## 1. Purpose
 
@@ -137,7 +137,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | VS-12 | Where the sea forecast ends (about 9 days), later tides shall be worked out from the past 3 months of sea levels and marked as such. Swell shall show as not known yet. | #22 |
 | VS-13 | Mussel times with swell of 2.5 m or more, wind of 35 km/h or more, or gusts of 55 km/h or more shall be marked unsafe in red, but still listed. | #22 |
 | VS-14 | The Mussels page shall remind the user to check for red tide warnings, and shall never suggest that the app can tell whether shellfish are safe to eat. | #22 |
-| VS-15 | The Mussels page shall show an hour-by-hour strip for the next 14 days, like the fishing one: the lower the tide, the darker the hour. Unsafe daylight hours shall be one even red (limits as in VS-13) and night hours a thin line. A key shall explain the colours, and the strip shall say from which day there is no swell forecast. | #NN |
+| VS-15 | The Mussels page shall show an hour-by-hour strip for the next 14 days, like the fishing one: the lower the tide, the darker the hour. Unsafe daylight hours shall be one even red (limits as in VS-13) and night hours a thin line. A key shall explain the colours, and the strip shall say from which day there is no swell forecast. | #25 |
 
 ### 5.8 Settings, backup and restore
 
