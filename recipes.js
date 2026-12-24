@@ -868,7 +868,7 @@ window.RECIPES = [
     ]
   },
   {
-    id: "christmas-lunch", title: "Christmas Lunch", sub: "Lamb & Gammon", cat: "meals", method: "oven",
+    id: "christmas-lunch", title: "Christmas Lunch", sub: "Lamb, Gammon & Beans", cat: "meals", method: "oven",
     mins: 180, prep: "Push the garlic paste into the Christmas lamb and put it back in the fridge",
     sections: [
       { h: "Lamb", type: "ing", items: [
@@ -890,6 +890,16 @@ window.RECIPES = [
         "1⅓ teaspoons dried thyme or rosemary",
         "Black pepper, to taste"
       ]},
+      { h: "Green beans", type: "ing", items: [
+        "750 g green beans, tops trimmed",
+        "1 large onion, sliced",
+        "1 tablespoon garlic from a jar",
+        "½ teaspoon chili flakes (more if you like it hot)",
+        "3 tablespoons butter",
+        "1 teaspoon salt",
+        "½ teaspoon black pepper",
+        "1½ cups water"
+      ]},
       { h: "The night before", type: "step", items: [
         "LAMB: chop the leaves of 4 rosemary sprigs. Mix with 2 tbsp drained jar garlic, 3 tbsp olive oil, 2 tsp coarse salt and 1 tsp black pepper.",
         "LAMB: pat it dry and make about 20 small, deep slits all over. Push most of the paste into the slits and rub the rest over the lamb. Cover and put it in the fridge.",
@@ -908,15 +918,47 @@ window.RECIPES = [
         "12:15 LAMB: out of the oven. Move it to a board and cover loosely with foil to rest. Keep the tin and its juices for the gravy.",
         "12:15 GAMMON: turn the oven up to 200°C (fan 180°C) and put the gammon in for 20 to 25 minutes, until browned.",
         "12:20 GRAVY: spoon the fat off the lamb tin juices. Simmer them on the stove while you scrape up the sticky bits, then strain. Taste before you add salt.",
+        "12:25 BEANS: put 750 g trimmed beans, 1 sliced onion, 1 tbsp jar garlic, ½ tsp chili flakes, 3 tbsp butter, 1 tsp salt, ½ tsp pepper and 1½ cups water in a wide pan. Boil uncovered on medium-high, stirring now and then, until the water is gone and the beans are tender (about 20 minutes).",
         "12:40 GAMMON: out of the oven to rest for 10 minutes.",
         "12:40 LAMB: carve across the grain.",
         "12:50 GAMMON: carve.",
+        "12:50 BEANS: once the water is gone, let them fry in the butter for 2 to 3 minutes until the onion starts to brown. Taste, then take off the heat and put a lid on to keep warm.",
         "13:00: serve with the gravy. Merry Christmas!"
       ]},
       { h: "Notes", type: "note", items: [
         "Lunch at another time? Move every time by the same amount.",
         "No meat thermometer? Push a skewer into the thickest part of the lamb: pink juices mean pink lamb. For the gammon, stick to the full simmering time, and it should be hot all the way through and firm, not jelly-like, in the middle.",
         "If the lamb needs longer, leave it in and keep the gammon in its warm pot. Lunch just moves a little later."
+      ]}
+    ]
+  },
+  {
+    id: "green-beans", title: "Green Beans", sub: "Butter, Garlic & Chili", cat: "meals", method: "stove",
+    mins: 25,
+    sections: [
+      { h: "Ingredients (serves 6)", type: "ing", items: [
+        "750 g green beans, tops trimmed",
+        "1 large onion, sliced",
+        "1 tablespoon garlic from a jar",
+        "½ teaspoon chili flakes (more if you like it hot)",
+        "3 tablespoons butter",
+        "1 teaspoon salt",
+        "½ teaspoon black pepper",
+        "1½ cups water"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Put the beans, onion, garlic, chili flakes, butter, salt and pepper in a wide pan.",
+        "Add the water. It should come about halfway up the beans.",
+        "Bring to the boil, then keep it bubbling on medium-high, uncovered. Stir now and then.",
+        "Cook for about 20 minutes, until the water has boiled away and the beans are tender.",
+        "Let the beans fry in the butter for 2 to 3 more minutes, until the onion starts to brown.",
+        "Taste, add more salt and pepper if needed, and serve."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "Beans soft but still water in the pan? Turn the heat up to boil it off quickly.",
+        "Water gone but beans still too firm? Add a splash more water and keep going.",
+        "For 3 people, halve everything except the water: use 1 cup.",
+        "With fresh garlic: use 3 cloves, chopped."
       ]}
     ]
   }
