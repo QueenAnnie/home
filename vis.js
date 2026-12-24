@@ -317,7 +317,23 @@
       });
     });
     var best = lows.slice().sort(function (a, b) { return a.h - b.h; }).slice(0, 4);
-    return { lows: lows, best: best, level: level, known: known };
+
+    // Every hour from today, for the hour-by-hour strip: the lower the tide, the better (0 to 1).
+    var end = new Date(); end.setHours(0, 0, 0, 0); end.setDate(end.getDate() + PICK_DAYS);
+    var windAt = {}, hours = [];
+    d.windTimes.forEach(function (s, i) { windAt[s] = i; });
+    d.times.forEach(function (s, i) {
+      if (ms[i] >= end.getTime()) return;
+      var mid = ms[i] + H / 2, w = windAt[s];
+      hours.push({
+        at: ms[i], h: level(mid), noSwell: d.wave[i] == null,
+        day: d.rise.some(function (r, k) { return mid >= t(r) && mid <= t(d.set[k]); }),
+        unsafe: d.wave[i] >= ROUGH_M || (w != null && (d.wind[w] >= 35 || d.gust[w] >= 55))
+      });
+    });
+    var deep = Math.min.apply(null, hours.map(function (o) { return o.day && o.h != null ? o.h : 0; }));
+    hours.forEach(function (o) { o.good = o.h != null && o.h < 0 && deep < 0 ? o.h / deep : 0; });
+    return { lows: lows, best: best, level: level, known: known, hours: hours };
   }
 
   // ---------- Display ----------
@@ -412,6 +428,33 @@
       time(x0, low.from) + time(mid, low.at) + time(x1, low.to) + '</svg>';
   }
 
+  // Hour-by-hour strip per day, like the fishing one: darker means a lower tide.
+  function musselStrips(hours) {
+    var html = '<div class="count">Hour by hour</div><div class="card panel c-meals vis-strips mus-strips">', day = '', told = false;
+    hours.forEach(function (o, i) {
+      var k = new Date(o.at).toDateString();
+      if (k !== day) {
+        if (day) html += '</span></div>';
+        // Swell is only forecast for about 9 days, so say where that stops.
+        if (!told && hours.slice(i, i + 24).some(function (x) { return x.day && x.noSwell; })) {
+          told = true;
+          html += '<div class="mus-gap">No swell forecast yet from here</div>';
+        }
+        html += '<div class="vis-day"><span class="vis-dname">' + DAY3[new Date(o.at).getDay()] + ' ' + new Date(o.at).getDate() + '</span><span class="vis-strip">';
+        day = k;
+      }
+      var past = o.at + H < Date.now();
+      if (!o.day) html += '<i class="night"></i>';
+      else if (o.unsafe && !past) html += '<i class="bad"></i>';
+      else html += '<i style="opacity:' + (past ? 0.08 : (0.1 + 0.9 * o.good).toFixed(2)) + '"></i>';
+    });
+    return html + '</span></div>' +
+      '<div class="vis-day vis-axis"><span class="vis-dname"></span><span><b>00</b><b>06</b><b>12</b><b>18</b><b>24</b></span></div>' +
+      '<div class="vis-key"><span><i class="k-good"></i>Darker = lower tide, better picking</span>' +
+      '<span><i class="k-bad"></i>Unsafe: strong wind or big swell</span>' +
+      '<span><i class="k-night"></i>Night: no picking allowed</span></div></div>';
+  }
+
   function renderMussels(app, esc, res, place) {
     var html = '<div class="stats">Lowest daylight tides at <b>' + esc(place.name) + '</b>' +
       (place.manual ? ' (picked by you)' : place.km > 3 ? ', ' + Math.round(place.km) + ' km from you' : '') + ', next 2 weeks</div>';
@@ -444,6 +487,8 @@
         '<div class="mus-read" data-read="' + k + '">' + readout(b, res) + '</div>' +
         '<div class="vis-why">' + chips.map(function (c) { return '<span' + (c[1] ? ' class="bad"' : '') + '>' + esc(c[0]) + '</span>'; }).join('') + '</div></div>';
     });
+
+    html += musselStrips(res.hours);
 
     html += '<div class="count">All daylight low tides</div><div class="card panel c-stuff vis-tides mus-all">' +
       res.lows.map(function (l) {
