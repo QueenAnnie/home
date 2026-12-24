@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.9 (describes the app as built on branch `connect-meals-tides-fasting`, 24 December 2026) |
+| Version | 1.10 (describes the app as built on branch `connect-meals-tides-fasting`, 24 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #22 |
 
@@ -92,18 +92,20 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 
 | ID | Requirement | Source |
 |---|---|---|
-| MP-01 | The plan shall show one week, Monday to Sunday, one meal per day: weekdays supper, Saturday lunch or supper (toggle), Sunday lunch. | #4 |
+| MP-01 | The plan shall show one week, Monday to Sunday, one meal per day. Each day has a menu to pick breakfast, lunch or supper. It starts as supper, and as lunch on Sundays. | #4, v1.10 |
 | MP-02 | Tapping a day shall let the user search and pick a recipe (meals first) or type free text (for example "Braai"), or clear the day. | #4 |
 | MP-03 | The user shall be able to browse back up to 4 weeks and plan ahead without limit. Older weeks shall be removed automatically. | #4 |
 | MP-04 | **Add this week to grocery list** shall add the ingredients of every planned recipe, skipping free-text meals and items already on the list. | #4 |
 | MP-05 | When a planned meal whose items are on the grocery list is changed or cleared, the app shall ask "Update grocery list?". Yes removes the old meal's unticked items (unless the recipe is still planned on another day) and adds the new meal's. Ticked items stay. **Not now** changes nothing. | #4 |
-| MP-06 | The Eet tile shall show today's meal ("Tonight: …" or "Lunch: …"). | #4 |
-| MP-07 | On the day the running fast reaches its goal, Eet shall show that time, linked to Vas. If a recipe is planned and the goal falls around that meal (10:00 to 15:00 for lunch, from 16:00 for supper), it shall also show when to start cooking: 30 minutes earlier. | v1.9 |
+| MP-06 | The Eet tile shall show today's meal ("Tonight: …", "Lunch: …" or "Breakfast: …"). | #4, v1.10 |
+| MP-07 | On the day the running fast reaches its goal, Eet shall show that time, linked to Vas. If a recipe is planned and the goal falls around that meal (05:00 to 10:00 for breakfast, 10:00 to 15:00 for lunch, from 16:00 for supper), it shall also show when to start cooking: 30 minutes earlier. | v1.9 |
 | MP-08 | Mussel ideas shall be off until the user turns them on from Eet with a last day at the coast. After that day they shall switch themselves off. | v1.9 |
-| MP-09 | While on, each week shall show at most one mussel idea: the lowest daylight tide that is not marked unsafe (VS-13), has a full swell and wind forecast, ends its picking time by 12:00 for lunch or 18:00 for supper, and falls on a day with no meal. A week that already has the mussel recipe gets no idea. **No thanks** hides that day's idea, with Undo. | v1.9 |
+| MP-09 | While on, each week shall show at most one mussel idea: the lowest daylight tide that is not marked unsafe (VS-13), has a full swell and wind forecast, ends its picking time by 08:00 for breakfast, 12:00 for lunch or 18:00 for supper, and falls on a day with no meal. A week that already has the mussel recipe gets no idea. **No thanks** hides that day's idea, with Undo. | v1.9 |
 | MP-10 | Tides shall be for the spot picked in Vis, or otherwise the spot nearest to the phone. The page shall name the spot. If the phone is more than 80 km from the coast, no ideas shall show. | v1.9 |
 | MP-11 | **Plan it** shall show the picking time, the red tide and permit warning, and the ingredients to untick. The mussels themselves start unticked. It then plans the recipe and adds the ticked items to the grocery list, with Undo. Unticked items shall also be left out by **Add this week to grocery list**. | v1.9 |
 | MP-12 | A planned mussel day shall keep showing its picking time, and shall warn if the forecast turns unsafe. | v1.9 |
+| MP-13 | A planned meal shall be movable to another day of the week by dragging the handle on its card, with the page scrolling near the edges. Tapping the handle shall list the days of this week and the next to pick from, and the up and down arrow keys shall move it one day. | v1.10 |
+| MP-14 | Moving a meal onto a day that has one shall swap the two. A meal time picked for a meal moves with it. Every move shall offer Undo. Moving does not change the grocery list. | v1.10 |
 
 ### 5.6 Kitchen timers
 
@@ -178,3 +180,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.7 | 2026-12-22 | Added the Mussels side of Vis: lowest daylight tides for two weeks (VS-09 to VS-14). |
 | 1.8 | 2026-12-22 | Added the unsafe key and even red hours with their exact limits (VS-06), and filled in Mussels details (scope, GR-03, VS-07, VS-10). |
 | 1.9 | 2026-12-24 | Connected Eet with Vas, Lys and Vis: fast end and cooking time, and mussel ideas for holidays at the coast (MP-07 to MP-12, VS-08). Added a mussel recipe. |
+| 1.10 | 2026-12-24 | Meals can be moved to another day, and every day can be breakfast, lunch or supper (MP-01, MP-06, MP-07, MP-09, MP-13, MP-14). |
