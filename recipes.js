@@ -901,7 +901,7 @@ window.RECIPES = [
         "Optional: 1 teaspoon redcurrant jelly or Mrs Ball's chutney"
       ]},
       { h: "Coconut rice", type: "ing", items: [
-        "2 cups Bandai rice",
+        "2 cups basmati rice",
         "1 tin (400 ml) coconut milk",
         "2 cups boiling water",
         "1 chicken stock cube",
@@ -1017,7 +1017,7 @@ window.RECIPES = [
     mins: 25,
     sections: [
       { h: "Ingredients (serves 6)", type: "ing", items: [
-        "2 cups Bandai rice",
+        "2 cups basmati rice",
         "1 tin (400 ml) coconut milk",
         "2 cups boiling water",
         "1 chicken stock cube",
