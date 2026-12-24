@@ -12,6 +12,7 @@
   --arrow: #8f7880;
   --bg: #f4f1ec;
   --radius: 22px;
+  --openbar: 0px; /* height of the open recipes bar, when it shows */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -59,7 +60,7 @@ a { color: inherit; text-decoration: none; }
   background: var(--slate); color: #fff; font: 700 12px/20px system-ui, sans-serif; text-align: center;
 }
 
-main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; margin: 0 auto; }
+main { padding: 4px 14px calc(var(--safe-bottom) + var(--openbar) + 28px); max-width: 720px; margin: 0 auto; }
 
 /* ---------- Shared card look ---------- */
 .card {
@@ -177,6 +178,27 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 .notes li { margin: 6px 0; font-style: italic; }
 .hint { color: var(--muted); font-size: 13px; margin-top: 16px; text-align: center; }
 
+/* ---------- Open recipes bar ---------- */
+.hasopen { --openbar: 68px; }
+.openbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  padding: 6px max(12px, calc((100% - 692px) / 2)) calc(var(--safe-bottom) + 6px);
+  background: rgba(244, 241, 236, 0.94); border-top: 1px solid rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.openbar::-webkit-scrollbar { display: none; }
+.otab {
+  flex: 1 0 140px; min-width: 0; height: 56px; padding: 4px 10px; text-align: center;
+  display: flex; flex-direction: column; justify-content: center; line-height: 1.3;
+  border: 2px solid var(--border); border-radius: 14px;
+}
+.otab b, .otab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.otab b { font-size: 14px; }
+.otab span { font-size: 12px; color: var(--muted); }
+.otab[aria-current] { background: var(--slate); border-color: var(--slate); color: #fff; }
+.otab[aria-current] span { color: #fff; }
+
 /* ---------- Grocery list ---------- */
 .glist .group { padding: 14px 16px 8px; margin-bottom: 12px; }
 .glist .group h2 { margin: 0 0 4px; font-family: 'Archivo Black', sans-serif; color: var(--tan); text-transform: uppercase; font-size: 18px; font-weight: 400; }
@@ -211,7 +233,7 @@ main { padding: 4px 14px calc(var(--safe-bottom) + 28px); max-width: 720px; marg
 
 /* ---------- Toast ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 20px); transform: translate(-50%, 20px);
+  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + var(--openbar) + 20px); transform: translate(-50%, 20px);
   background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 14px;
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: 90vw; text-align: center;
 }
@@ -418,7 +440,7 @@ dialog .toast { top: calc(var(--safe-top) + 10px); bottom: auto; }
 
 /* ---------- iPhone backup offer ---------- */
 .pbackup {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 70px); z-index: 61;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + var(--openbar) + 70px); z-index: 61;
   display: flex; align-items: center; gap: 10px; width: min(460px, 92vw);
   background: var(--bg); border: 2px solid var(--border); border-radius: 18px; padding: 10px 10px 10px 14px; font-size: 14px;
   box-shadow: 0 6px 20px rgba(0,0,0,.15);

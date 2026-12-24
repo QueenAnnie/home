@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.13 (describes the app as built on `main`, 24 December 2026) |
+| Version | 1.14 (describes the app as built on `main`, 24 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #25 |
 
@@ -39,7 +39,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | GR-07 | A **Keep screen on** button shall be available on recipes, the grocery list and each to-do list. The choice is shared across these pages. The screen shall also stay on while a kitchen timer runs. Other pages let the screen sleep. | #7, #9 |
 | GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped, otherwise phones keep the old files. New files shall be added to the `FILES` list there. | README, #17 |
 | GR-09 | Recipes, the grocery list and to-do lists shall each have a **Hide ticked / Show ticked (n)** button that hides or shows ticked items without removing them. Each of the three remembers its own choice. To-do lists start hidden; recipes and the grocery list start shown. Fully ticked grocery groups are hidden too, and a fully ticked recipe section shows "All ticked ✓". | #19 |
-| GR-10 | List buttons shall sit in the same place on every list: above the items, with the add box (where there is one) above them. On a recipe they sit under the title. They come in the same order: send or add, hide/show ticked, clear, then **Keep screen on**. | #20 |
+| GR-10 | List buttons shall sit in the same place on every list: above the items, with the add box (where there is one) above them. On a recipe they sit under the title. They come in the same order: send or add, hide/show ticked, clear, then **Keep screen on**. Recipes end with **Keep recipe open**. | #20 |
 | GR-11 | Pop-ups shall use the browser's own dialog. They shall close with their button, by tapping beside them, or when going back, and the page behind shall not scroll or be tappable. Undo messages shall stay tappable above an open pop-up. | v1.13 |
 
 ## 5. Functional requirements
@@ -54,8 +54,9 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | RC-04 | A recipe page shall show its sections: ingredients, numbered steps and notes. Ingredients and steps can be ticked off by tapping; ticks are remembered per recipe and can be cleared with **Clear ticked** (with Undo), which never removes the ingredients or steps. | initial, #20 |
 | RC-05 | **Add to grocery list** shall open a sheet listing all ingredients ticked, so the user can untick what they already have before adding. Items already on the list for that recipe shall not be added twice. | initial |
 | RC-06 | Each recipe shall have a **My Notes** box that saves as the user types. Recipes with a note shall show a pencil mark in the list. | #1 |
-| RC-07 | Recipes with ingredients shall have a **Make ½× 1× 2× 3×** switch that scales ingredient amounts (whole numbers, decimals, fractions, ranges and amounts in brackets). Pack sizes after "x" stay the same, ml and g are rounded to kitchen-friendly numbers, and changed numbers are shown in bold. Steps and notes are not scaled. The switch starts at 1× each time a recipe opens. | #12 |
+| RC-07 | Recipes with ingredients shall have a **Make ½× 1× 2× 3×** switch that scales ingredient amounts (whole numbers, decimals, fractions, ranges and amounts in brackets). Pack sizes after "x" stay the same, ml and g are rounded to kitchen-friendly numbers, and changed numbers are shown in bold. Steps and notes are not scaled. The switch starts at 1× each time a recipe opens, unless the recipe is kept open (RC-09). | #12, v1.14 |
 | RC-08 | **Add to grocery list** shall add the scaled amounts. | #12 |
+| RC-09 | **Keep recipe open** shall give a recipe a tab in a bar at the bottom of the home screen, the recipe list and recipe pages. One tap on a tab, or a swipe left or right on an open recipe, shall switch recipes. Each open recipe shall keep its ticks, its place on the page and its size (RC-07), also after the app closes. Tapping the button again removes the tab. Timers keep running when switching, and Back goes to the recipe list. | v1.14 |
 
 ### 5.2 Grocery list (Lys)
 
@@ -193,3 +194,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.11 | 2026-12-24 | Added the hour-by-hour strip to Mussels (VS-15). |
 | 1.12 | 2026-12-24 | Added Work week and Holiday modes: cooking times, double batches and leftovers, planning a week in one tap, and the evening-before reminder (MP-15 to MP-20). Mussel ideas moved into Holiday (MP-04, MP-07, MP-08). |
 | 1.13 | 2026-12-24 | Sturdier pop-ups, bigger tap areas, names for screen readers, and automatic tests (GR-11, NF-04, NF-05, NF-08). |
+| 1.14 | 2026-12-24 | Paging between open recipes (RC-09, RC-07, GR-10). |

@@ -77,6 +77,9 @@
   var showDone = load('todoShowDone', false);
   var hideGrocery = load('groceryHideTicked', false);
   var hideRecipe = load('recipeHideTicked', false);
+  // Recipes kept open while cooking, in the order they were opened: [{ id, y: scroll position, k: size }]
+  var openRecipes = load('openRecipes', []);
+  openRecipes = (Array.isArray(openRecipes) ? openRecipes : []).filter(function (o) { return o && byId[o.id]; });
   var groceryCombined = load('groceryCombined', false);
   // meal plan: { days: { 'YYYY-MM-DD': { recipe: id, have: [ingredients not needed], x: 2 } | { left: recipe id } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'breakfast' | 'lunch' | 'supper' } }
   // x: 2 is a double batch, and left is a day that eats its leftovers.
@@ -363,12 +366,14 @@
         '<button class="btn" id="toggleTicked"></button>' +
         '<button class="btn" id="clearDone">Clear ticked</button>' +
         WAKE_BTN +
+        '<button class="btn" id="keepOpen"></button>' +
       '</div>';
     var hasIng = r.sections.some(function (s) { return s.type === 'ing'; });
+    var scale = (openEntry(id) || {}).k || 1; // starts at 1×, unless the recipe was kept open at another size
     if (hasIng) html += '<div class="scale" id="scaleBar" role="group" aria-label="Recipe size">' +
       '<span class="scale-lbl">Make</span>' +
       [[0.5, '½×'], [1, '1×'], [2, '2×'], [3, '3×']].map(function (o) {
-        return '<button class="pill' + (o[0] === 1 ? ' on' : '') + '" data-k="' + o[0] + '" aria-pressed="' + (o[0] === 1) + '">' + o[1] + '</button>';
+        return '<button class="pill' + (o[0] === scale ? ' on' : '') + '" data-k="' + o[0] + '" aria-pressed="' + (o[0] === scale) + '">' + o[1] + '</button>';
       }).join('') + '</div>';
 
     r.sections.forEach(function (s, si) {
@@ -423,7 +428,10 @@
       save('ticks:' + id, {}); viewRecipe(id);
       undoToast('Ticks cleared', function () { save('ticks:' + id, ticks); viewRecipe(id); });
     });
-    var scale = 1; // always starts at 1× when a recipe is opened
+    function paintScale() {
+      app.querySelectorAll('.txt[data-t]').forEach(function (el) { el.innerHTML = scaleLine(el.dataset.t, scale); });
+    }
+    if (scale !== 1) paintScale();
     var scaleBar = document.getElementById('scaleBar');
     if (scaleBar) scaleBar.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-k]'); if (!b) return;
@@ -431,12 +439,91 @@
       scaleBar.querySelectorAll('button').forEach(function (x) {
         x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b);
       });
-      app.querySelectorAll('.txt[data-t]').forEach(function (el) { el.innerHTML = scaleLine(el.dataset.t, scale); });
+      paintScale();
+      var o = openEntry(id);
+      if (o) { o.k = scale; save('openRecipes', openRecipes); }
     });
     document.getElementById('addList').addEventListener('click', function () { openAddSheet(r, scale); });
 
+    var keepBtn = document.getElementById('keepOpen');
+    function paintKeep() {
+      var on = !!openEntry(id);
+      keepBtn.classList.toggle('on', on);
+      keepBtn.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M7 3h10v18l-5-4-5 4z" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' +
+        (on ? 'Recipe stays open' : 'Keep recipe open');
+    }
+    paintKeep();
+    keepBtn.addEventListener('click', function () {
+      if (openEntry(id)) openRecipes = openRecipes.filter(function (o) { return o.id !== id; });
+      else {
+        openRecipes.push({ id: id, y: window.scrollY, k: scale });
+        if (openRecipes.length === 1) toast('Now keep another recipe open to page between them');
+      }
+      save('openRecipes', openRecipes); paintKeep(); paintOpenBar();
+    });
+
     wireWakeBtn();
   }
+
+  // ---------- Paging between open recipes ----------
+  // Recipes marked "Keep recipe open" get a tab at the bottom. Each keeps its place and size.
+  var openBar = document.getElementById('openBar'), openBarKey = '', shownRecipe = null, lastY = 0;
+  function openEntry(id) { return openRecipes.filter(function (o) { return o.id === id; })[0]; }
+  function paintOpenBar() {
+    var show = openRecipes.length > 0 && /^(#\/?|#\/(recipes|r\/.+))?$/.test(location.hash);
+    var cur = (currentRecipe() || {}).id, key = openRecipes.map(function (o) { return o.id; }).join('|');
+    openBar.hidden = !show;
+    document.body.classList.toggle('hasopen', show);
+    if (key !== openBarKey) {
+      openBarKey = key;
+      openBar.innerHTML = openRecipes.map(function (o) {
+        var r = byId[o.id];
+        return '<a class="otab c-' + r.cat + '" href="#/r/' + r.id + '" data-id="' + r.id + '"><b>' + esc(r.title) + '</b>' + (r.sub ? ' <span>' + esc(r.sub) + '</span>' : '') + '</a>';
+      }).join('');
+    }
+    openBar.querySelectorAll('.otab').forEach(function (a) {
+      if (a.dataset.id !== cur) { a.removeAttribute('aria-current'); return; }
+      a.setAttribute('aria-current', 'page');
+      if (show) openBar.scrollLeft = a.offsetLeft - (openBar.clientWidth - a.offsetWidth) / 2;
+    });
+  }
+  // Remembers how far down the recipe on screen is, also for when the phone closes the app.
+  function rememberPlace() {
+    var o = shownRecipe && openEntry(shownRecipe);
+    if (o && o.y !== lastY) { o.y = lastY; save('openRecipes', openRecipes); }
+  }
+  // From one recipe to another the page is replaced, so Back doesn't step through every switch.
+  function showOpen(id) { location.replace('#/r/' + id); }
+  openBar.addEventListener('click', function (e) {
+    var a = e.target.closest('.otab');
+    if (!a || !currentRecipe() || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    if (a.dataset.id !== currentRecipe().id) showOpen(a.dataset.id);
+  });
+  window.addEventListener('scroll', function () { lastY = window.scrollY; }, { passive: true });
+  window.addEventListener('pagehide', rememberPlace);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') rememberPlace(); });
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // route() sets the position itself
+
+  // Swipe left or right on an open recipe for the next or previous one. The screen edges are left
+  // alone (that is the iPhone's own Back swipe), and so are typing, zooming and scrolling.
+  var swipe = null;
+  app.addEventListener('touchstart', function (e) {
+    var t = e.touches[0], zoomed = window.visualViewport && window.visualViewport.scale > 1.05;
+    swipe = null;
+    if (e.touches.length > 1 || zoomed || openRecipes.length < 2 || !openEntry(shownRecipe)) return;
+    if (t.clientX < 30 || t.clientX > window.innerWidth - 30 || e.target.closest('textarea')) return;
+    swipe = { x: t.clientX, y: t.clientY, at: Date.now() };
+  }, { passive: true });
+  app.addEventListener('touchcancel', function () { swipe = null; });
+  app.addEventListener('touchend', function (e) {
+    var s = swipe; swipe = null;
+    if (!s || e.touches.length) return;
+    var t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - s.at > 700) return;
+    var n = openRecipes.length, i = openRecipes.indexOf(openEntry(shownRecipe));
+    showOpen(openRecipes[(i + (dx < 0 ? 1 : n - 1)) % n].id);
+  });
 
   // Keep-screen-on button: used on recipes, the grocery list and To Do lists.
   var WAKE_BTN = wakeSupported ? '<button class="btn" id="wakeBtn"></button>' : '';
@@ -2564,6 +2651,7 @@
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
+    rememberPlace();
     stopTick();
     closeDialogs();
     app.dataset.view = '';
@@ -2580,7 +2668,10 @@
     else if (parts[0] === 'vis') viewVis();
     else viewHub();
     tbarKey = ''; paintTimerBar();
-    window.scrollTo(0, 0);
+    shownRecipe = parts[0] === 'r' && currentRecipe() ? currentRecipe().id : null;
+    paintOpenBar();
+    lastY = (openEntry(shownRecipe) || { y: 0 }).y || 0;
+    window.scrollTo(0, lastY);
   }
   backBtn.addEventListener('click', function () {
     var h = location.hash;
@@ -2591,7 +2682,22 @@
   window.addEventListener('hashchange', route);
   updateCartBadge();
   route();
+  if (openEntry(shownRecipe) && lastY) keepStartPlace(shownRecipe, lastY);
   if (timers.length) { timerTick(); timersChanged(); }
+  // When the app opens on a kept recipe, the fonts arrive after the first draw and change its height.
+  // Go to the saved place again then, unless the page has been touched already.
+  function keepStartPlace(id, y) {
+    var moved = false;
+    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, function () { moved = true; }, { capture: true, once: true, passive: true });
+    });
+    function again() { if (!moved && shownRecipe === id) window.scrollTo(0, y); }
+    if (document.fonts) document.fonts.ready.then(again);
+    window.addEventListener('load', function () {
+      again();
+      if (document.fonts) document.fonts.ready.then(again);
+    });
+  }
 
   // ---------- Offline support ----------
   // Ask the browser to keep Home's data and not clear it when the phone is low on space.
