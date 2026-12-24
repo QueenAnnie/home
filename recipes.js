@@ -791,5 +791,38 @@ window.RECIPES = [
         "Keep fresh mussels cold under a damp cloth, not in water, and cook them the same day."
       ]}
     ]
+  },
+  {
+    id: "roast-leg-of-lamb", title: "Roast Leg of Lamb", sub: "Garlic & Rosemary", cat: "meals", method: "oven",
+    mins: 150, prep: "Push the garlic and rosemary paste into the lamb, cover it and put it back in the fridge",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "2 kg leg of lamb, bone in",
+        "2 tablespoons garlic from a jar, drained",
+        "4 rosemary sprigs",
+        "3 tablespoons olive oil",
+        "2 teaspoons coarse salt",
+        "1 teaspoon black pepper",
+        "2 onions, thickly sliced",
+        "1 cup water or stock"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Make the paste (can be done the night before): chop the rosemary and mix it with the garlic, oil, salt and pepper.",
+        "Pat the lamb dry and make about 20 small, deep slits all over. Push most of the paste into the slits and rub the rest over the lamb. Cover and keep in the fridge.",
+        "Take the lamb out of the fridge 45 minutes before roasting. Heat the oven to 220°C (fan 200°C).",
+        "Wipe any garlic bits off the top of the lamb so they don't burn.",
+        "Put the onions in a roasting tin with the lamb on top. Roast for 20 minutes.",
+        "Pour the water or stock around the lamb, not over it. Turn the oven down to 180°C (fan 160°C) and roast for about 55 minutes for pink. Start checking after 40 minutes: it's ready at about 55°C in the thickest part, away from the bone.",
+        "Rest the lamb under loose foil for 25 minutes. Don't skip this, it keeps the juices in.",
+        "Make the gravy while it rests: spoon the fat off the tin juices, then simmer them while you scrape up the sticky bits. Strain and season.",
+        "Carve across the grain and serve with the gravy."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "With fresh garlic: use 6 cloves, cut into slivers. Push a sliver and a tuft of rosemary into each slit, then rub the lamb with the oil, salt and pepper just before roasting.",
+        "Medium: roast for about 70 minutes at 180°C and take it out at 60°C.",
+        "Well done: roast for 90 to 100 minutes at 180°C and take it out at 70°C.",
+        "Frozen lamb needs a day or two in the fridge to thaw."
+      ]}
+    ]
   }
 ];
