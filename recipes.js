@@ -868,7 +868,7 @@ window.RECIPES = [
     ]
   },
   {
-    id: "christmas-lunch", title: "Christmas Lunch", sub: "Lamb, Gammon, Gravy & Beans", cat: "meals", method: "oven",
+    id: "christmas-lunch", title: "Christmas Lunch", sub: "Lamb, Gammon & Sides", cat: "meals", method: "oven",
     mins: 180, prep: "Push the garlic paste into the Christmas lamb and put it back in the fridge",
     sections: [
       { h: "Lamb", type: "ing", items: [
@@ -899,6 +899,13 @@ window.RECIPES = [
         "Salt & pepper",
         "Optional: a splash of red wine",
         "Optional: 1 teaspoon redcurrant jelly or Mrs Ball's chutney"
+      ]},
+      { h: "Coconut rice", type: "ing", items: [
+        "2 cups Bandai rice",
+        "1 tin (400 ml) coconut milk",
+        "2 cups boiling water",
+        "1 chicken stock cube",
+        "½ teaspoon salt"
       ]},
       { h: "Green beans", type: "ing", items: [
         "750 g green beans, tops trimmed",
@@ -931,10 +938,13 @@ window.RECIPES = [
         "12:17 GRAVY: add a splash of red wine if you're using it and let it bubble for a minute, scraping up the sticky bits. Slowly stir in 1½ cups stock, then add 1 tsp jar garlic, a rosemary sprig and 1 tsp redcurrant jelly or chutney.",
         "12:20 GRAVY: simmer for 5 to 8 minutes until it coats a spoon. Pour in any juices from the resting lamb, season, and strain into a jug. Keep it warm.",
         "12:25 BEANS: put 750 g trimmed beans, 1 sliced onion, 1 tbsp jar garlic, ½ tsp chili flakes, 3 tbsp butter, 1 tsp salt, ½ tsp pepper and 1½ cups water in a wide pan. Boil uncovered on medium-high, stirring now and then, until the water is gone and the beans are tender (about 20 minutes).",
+        "12:30 RICE: rinse 2 cups rice until the water runs clear. In a large microwave-safe bowl, crumble 1 stock cube into 2 cups boiling water and stir until it dissolves. Add the rice, 1 tin coconut milk and ½ tsp salt and stir.",
+        "12:34 RICE: microwave uncovered on high for 16 minutes, stirring once halfway (12:42).",
         "12:40 GAMMON: out of the oven to rest for 10 minutes.",
         "12:40 LAMB: carve across the grain.",
         "12:50 GAMMON: carve.",
         "12:50 BEANS: once the water is gone, let them fry in the butter for 2 to 3 minutes until the onion starts to brown. Taste, then take off the heat and put a lid on to keep warm.",
+        "12:50 RICE: out of the microwave. Fluff with a fork, cover with a plate and let it stand until serving.",
         "13:00: serve with the gravy. Merry Christmas!"
       ]},
       { h: "Notes", type: "note", items: [
@@ -999,6 +1009,31 @@ window.RECIPES = [
         "If your tin can't go on the stove, scrape everything into a pot first.",
         "Too thick? Add a splash of stock or water. Too thin? Simmer a few minutes longer.",
         "Taste before adding salt: the tin juices and stock are already salty."
+      ]}
+    ]
+  },
+  {
+    id: "coconut-rice", title: "Coconut Rice", sub: "In the Microwave", cat: "meals", method: "stove",
+    mins: 25,
+    sections: [
+      { h: "Ingredients (serves 6)", type: "ing", items: [
+        "2 cups Bandai rice",
+        "1 tin (400 ml) coconut milk",
+        "2 cups boiling water",
+        "1 chicken stock cube",
+        "½ teaspoon salt"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Rinse the rice until the water runs clear, then drain.",
+        "In a large microwave-safe bowl, crumble the stock cube into the boiling water and stir until it dissolves.",
+        "Add the rice, coconut milk and salt and stir.",
+        "Microwave uncovered on high for 16 minutes, stirring once halfway.",
+        "Fluff with a fork, cover with a plate and let it stand for 5 minutes before serving."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "Use a big bowl: coconut milk bubbles up a lot in the microwave.",
+        "Still a bit wet after 16 minutes? Give it 2 more minutes. Too dry or firm? Stir in a splash of boiling water and microwave for 2 minutes.",
+        "Taste before adding more salt: the stock cube is already salty."
       ]}
     ]
   }
