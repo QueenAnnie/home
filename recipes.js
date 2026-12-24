@@ -814,7 +814,7 @@ window.RECIPES = [
         "Put the onions in a roasting tin with the lamb on top. Roast for 20 minutes.",
         "Pour the water or stock around the lamb, not over it. Turn the oven down to 180°C (fan 160°C) and roast for about 55 minutes for pink. Start checking after 40 minutes: it's ready at about 55°C in the thickest part, away from the bone.",
         "Rest the lamb under loose foil for 25 minutes. Don't skip this, it keeps the juices in.",
-        "Make the gravy while it rests: spoon the fat off the tin juices, then simmer them while you scrape up the sticky bits. Strain and season.",
+        "Make the gravy while it rests: see the Lamb Gravy recipe.",
         "Carve across the grain and serve with the gravy."
       ]},
       { h: "Notes", type: "note", items: [
@@ -868,7 +868,7 @@ window.RECIPES = [
     ]
   },
   {
-    id: "christmas-lunch", title: "Christmas Lunch", sub: "Lamb, Gammon & Beans", cat: "meals", method: "oven",
+    id: "christmas-lunch", title: "Christmas Lunch", sub: "Lamb, Gammon, Gravy & Beans", cat: "meals", method: "oven",
     mins: 180, prep: "Push the garlic paste into the Christmas lamb and put it back in the fridge",
     sections: [
       { h: "Lamb", type: "ing", items: [
@@ -889,6 +889,16 @@ window.RECIPES = [
         "1⅓ teaspoons smoked paprika",
         "1⅓ teaspoons dried thyme or rosemary",
         "Black pepper, to taste"
+      ]},
+      { h: "Gravy", type: "ing", items: [
+        "Onions and juices left in the lamb's roasting tin",
+        "1 tablespoon flour",
+        "1½ cups stock (a stock cube in hot water is fine)",
+        "1 teaspoon garlic from a jar",
+        "1 rosemary sprig",
+        "Salt & pepper",
+        "Optional: a splash of red wine",
+        "Optional: 1 teaspoon redcurrant jelly or Mrs Ball's chutney"
       ]},
       { h: "Green beans", type: "ing", items: [
         "750 g green beans, tops trimmed",
@@ -917,7 +927,9 @@ window.RECIPES = [
         "12:05 GAMMON: check that it's 70°C in the middle. If not, simmer it longer. Then lift it out, peel off the skin, pat dry, score the fat and rub the mustard mix all over. Put it in a clean oven tray.",
         "12:15 LAMB: out of the oven. Move it to a board and cover loosely with foil to rest. Keep the tin and its juices for the gravy.",
         "12:15 GAMMON: turn the oven up to 200°C (fan 180°C) and put the gammon in for 20 to 25 minutes, until browned.",
-        "12:20 GRAVY: spoon the fat off the lamb tin juices. Simmer them on the stove while you scrape up the sticky bits, then strain. Taste before you add salt.",
+        "12:15 GRAVY: tip the lamb tin a little and spoon off most of the fat, leaving about 1 tbsp. Put the tin on the stove on medium heat (or scrape everything into a pot if the tin can't go on the stove). Stir in 1 tbsp flour and cook for 1 minute, squashing the onions.",
+        "12:17 GRAVY: add a splash of red wine if you're using it and let it bubble for a minute, scraping up the sticky bits. Slowly stir in 1½ cups stock, then add 1 tsp jar garlic, a rosemary sprig and 1 tsp redcurrant jelly or chutney.",
+        "12:20 GRAVY: simmer for 5 to 8 minutes until it coats a spoon. Pour in any juices from the resting lamb, season, and strain into a jug. Keep it warm.",
         "12:25 BEANS: put 750 g trimmed beans, 1 sliced onion, 1 tbsp jar garlic, ½ tsp chili flakes, 3 tbsp butter, 1 tsp salt, ½ tsp pepper and 1½ cups water in a wide pan. Boil uncovered on medium-high, stirring now and then, until the water is gone and the beans are tender (about 20 minutes).",
         "12:40 GAMMON: out of the oven to rest for 10 minutes.",
         "12:40 LAMB: carve across the grain.",
@@ -959,6 +971,34 @@ window.RECIPES = [
         "Water gone but beans still too firm? Add a splash more water and keep going.",
         "For 3 people, halve everything except the water: use 1 cup.",
         "With fresh garlic: use 3 cloves, chopped."
+      ]}
+    ]
+  },
+  {
+    id: "lamb-gravy", title: "Lamb Gravy", sub: "From the Roasting Tin", cat: "meals", method: "stove",
+    mins: 15,
+    sections: [
+      { h: "Ingredients (about 2 cups)", type: "ing", items: [
+        "Onions and juices left in the lamb's roasting tin",
+        "1 tablespoon flour",
+        "1½ cups stock (a stock cube in hot water is fine)",
+        "1 teaspoon garlic from a jar",
+        "1 rosemary sprig",
+        "Salt & pepper",
+        "Optional: a splash of red wine",
+        "Optional: 1 teaspoon redcurrant jelly or Mrs Ball's chutney"
+      ]},
+      { h: "Steps (while the lamb rests)", type: "step", items: [
+        "Tip the tin a little and spoon off most of the fat, leaving about 1 tbsp.",
+        "Put the tin on the stove on medium heat. Stir in the flour and cook for 1 minute, squashing the onions.",
+        "Add the wine if you're using it and let it bubble for a minute, scraping up the sticky bits.",
+        "Slowly stir in the stock, then add the garlic, rosemary and jelly or chutney.",
+        "Simmer for 5 to 8 minutes until it coats a spoon. Pour in any juices from the resting lamb, season, and strain into a jug."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "If your tin can't go on the stove, scrape everything into a pot first.",
+        "Too thick? Add a splash of stock or water. Too thin? Simmer a few minutes longer.",
+        "Taste before adding salt: the tin juices and stock are already salty."
       ]}
     ]
   }
