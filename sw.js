@@ -1,7 +1,7 @@
 // Offline support: saves the whole app on the phone the first time it's opened.
 // ALWAYS bump VERSION when any file changes. Files open straight from the saved copy,
 // so without a bump phones keep using the old ones.
-var VERSION = 'home-v39';
+var VERSION = 'home-v40';
 var PAGE_WAIT = 3000; // how long to wait for the internet before opening the saved page
 var FILES = [
   "./",
