@@ -1,5 +1,8 @@
 // Home – recipe data.
 // cat: meals | stuff | nommies      method: stove | oven | airfryer | ferment
+// For the meal plan (all optional):
+//   supper: true = Eet may suggest it as a supper      mins: rough cooking time, start to finish
+//   batch: true = good to cook double for leftovers    thaw / prep: reminder the evening before
 // Section type: ing (ingredients, can go on the grocery list) | step (tickable) | note
 window.RECIPES = [
   {
@@ -322,6 +325,7 @@ window.RECIPES = [
   },
   {
     id: "butternut-sop", title: "Butternut", sub: "Sop", cat: "meals", method: "oven",
+    supper: true, mins: 105, batch: true,
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1 butternut squash (1.5kg / 3-pound), halved lengthwise",
@@ -341,6 +345,7 @@ window.RECIPES = [
   },
   {
     id: "pork-banger-pasta", title: "Pork Banger Pasta", sub: "With Basil Pesto", cat: "meals", method: "stove",
+    supper: true, mins: 40, batch: true, thaw: "bangers",
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1 packet Eskort pork bangers",
@@ -392,6 +397,7 @@ window.RECIPES = [
   },
   {
     id: "frikadelle", title: "Frikadelle", sub: "Met Sous", cat: "meals", method: "stove",
+    supper: true, mins: 60, batch: true, thaw: "mince",
     sections: [
       { h: "Frikadelle", type: "ing", items: [
         "1 pakkie mince",
@@ -472,6 +478,7 @@ window.RECIPES = [
   },
   {
     id: "hoender-pasta-sous", title: "Hoender Pasta", sub: "Sous", cat: "meals", method: "stove",
+    supper: true, mins: 30, batch: true, thaw: "chicken",
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "Pasta",
@@ -544,6 +551,7 @@ window.RECIPES = [
   },
   {
     id: "korean-mayak-eggs", title: "Korean", sub: "Mayak Eggs", cat: "meals", method: "stove",
+    prep: "Make the eggs tonight, they go in the fridge overnight",
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "½ cup water",
@@ -704,6 +712,7 @@ window.RECIPES = [
   },
   {
     id: "coconut-chicken-rice", title: "Coconut", sub: "Chicken & Rice", cat: "meals", method: "stove",
+    supper: true, mins: 35, thaw: "chicken",
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "4 chicken breasts or 8 deboned chicken thighs",
@@ -728,6 +737,7 @@ window.RECIPES = [
   },
   {
     id: "pan-fried-kob", title: "Pan-Fried Kob", sub: "Lemon Garlic Butter", cat: "meals", method: "stove",
+    supper: true, mins: 15, thaw: "kob",
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 kob fillets, skin on",
@@ -753,6 +763,7 @@ window.RECIPES = [
   },
   {
     id: "mussels-white-wine", title: "Mussels", sub: "Garlic & White Wine", cat: "meals", method: "stove",
+    mins: 30,
     pick: "1 kg fresh mussels in the shell",
     sections: [
       { h: "Ingredients", type: "ing", items: [
