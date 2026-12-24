@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.10 (describes the app as built on branch `connect-meals-tides-fasting`, 24 December 2026) |
+| Version | 1.10 (describes the app as built on `main`, 24 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #22 |
 
