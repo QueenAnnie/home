@@ -36,6 +36,73 @@ test('scaling a recipe carries over to the grocery list', async ({ page }) => {
   expect(list[0].text).toBe(doubled);
 });
 
+test('open recipes keep their place, ticks, size and timers when paging between them', async ({ page }) => {
+  await open(page, '#/r/roast-leg-of-lamb');
+  const tab = (name) => page.locator('#openBar').getByRole('link', { name });
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  await page.locator('#keepOpen').click();
+  await page.locator('#backBtn').click();
+  await page.locator('.rcard[href="#/r/mustard-gammon"]').click();
+  await page.locator('#keepOpen').click();
+  await page.locator('#scaleBar [data-k="2"]').click();
+  const doubled = await page.locator('.ticklist li .txt').first().innerText();
+  await page.locator('.tchip[data-p]').first().click();
+  await page.locator('.ticklist.steps li').nth(1).click();
+  await page.evaluate(() => scrollTo(0, 600));
+  await expect.poll(y).toBe(600);
+
+  await tab(/Lamb/).click();
+  await expect(page.locator('#app h1')).toContainText('Roast Leg of Lamb');
+  await expect(tab(/Lamb/)).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#tOpen')).toContainText('Gammon');
+  expect(await y()).toBe(0);
+  await page.evaluate(() => scrollTo(0, 300));
+  await expect.poll(y).toBe(300);
+
+  await tab(/Gammon/).click();
+  await expect(page.locator('#app h1')).toContainText('Gammon');
+  await expect.poll(y).toBe(600);
+  await expect(page.locator('.ticklist.steps li').nth(1).getByRole('checkbox')).toBeChecked();
+  await expect(page.locator('.ticklist li .txt').first()).toHaveText(doubled);
+  await page.reload();
+  await expect.poll(async () => Math.abs(await y() - 600)).toBeLessThan(40); // fonts arriving late can nudge the page
+  await expect(page.locator('.ticklist li .txt').first()).toHaveText(doubled);
+  await tab(/Lamb/).click();
+  await expect.poll(y).toBe(300);
+  await page.goBack();
+  await expect(page.locator('#q')).toBeVisible(); // switching doesn't pile up behind Back
+
+  await tab(/Lamb/).click();
+  await page.locator('#keepOpen').click();
+  await expect(tab(/Lamb/)).toHaveCount(0);
+  await expect(tab(/Gammon/)).toBeVisible();
+  expect(page.problems).toEqual([]);
+});
+
+test('swiping pages between open recipes, but not from the edge or while scrolling', async ({ page }) => {
+  const kept = ['roast-leg-of-lamb', 'mustard-gammon', 'christmas-lunch'].map((id) => ({ id, y: 0, k: 1 }));
+  await open(page, '#/r/roast-leg-of-lamb', { openRecipes: kept });
+  const swipe = (x1, y1, x2, y2) => page.locator('.section').first().evaluate((el, [x1, y1, x2, y2]) => {
+    const fire = (type, x, y) => {
+      const touch = { identifier: 1, target: el, clientX: x, clientY: y };
+      const e = new Event(type, { bubbles: true });
+      Object.assign(e, { touches: type === 'touchend' ? [] : [touch], changedTouches: [touch] });
+      el.dispatchEvent(e);
+    };
+    fire('touchstart', x1, y1); fire('touchend', x2, y2);
+  }, [x1, y1, x2, y2]);
+  const title = page.locator('#app h1');
+  await swipe(10, 300, 200, 300);
+  await swipe(200, 300, 100, 500);
+  await expect(title).toContainText('Roast Leg of Lamb');
+  await swipe(300, 300, 150, 310);
+  await expect(title).toContainText('Mustard');
+  await swipe(100, 300, 250, 310);
+  await expect(title).toContainText('Roast Leg of Lamb');
+  await swipe(100, 300, 250, 310);
+  await expect(title).toContainText('Christmas Lunch');
+});
+
 test('grocery items can be added, ticked, removed and brought back', async ({ page }) => {
   await open(page, '#/list', { grocery: GROCERY });
   await page.getByLabel('Add an item').fill('Tea');

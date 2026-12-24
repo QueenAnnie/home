@@ -10,6 +10,7 @@ const SCREENS = {
   recipes: ['#/recipes'],
   recipe: ['#/r/lemon-poppy-muffins', { notes: { 'lemon-poppy-muffins': 'Less sugar' } }],
   'recipe on mauve, ticked': ['#/r/kombucha', { 'ticks:kombucha': { '0.0': 1 } }],
+  'two open recipes': ['#/r/roast-leg-of-lamb', { openRecipes: [{ id: 'roast-leg-of-lamb', y: 0, k: 1 }, { id: 'mustard-gammon', y: 0, k: 1 }] }],
   'grocery by meal': ['#/list', { grocery: GROCERY }],
   'grocery combined': ['#/list', { grocery: GROCERY, groceryCombined: true }],
   'to-do lists': ['#/todo', { todos: TODOS }],
