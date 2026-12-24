@@ -750,5 +750,35 @@ window.RECIPES = [
         "Thick fillets may need 1–2 extra minutes."
       ]}
     ]
+  },
+  {
+    id: "mussels-white-wine", title: "Mussels", sub: "Garlic & White Wine", cat: "meals", method: "stove",
+    pick: "1 kg fresh mussels in the shell",
+    sections: [
+      { h: "Ingredients", type: "ing", items: [
+        "1 kg fresh mussels in the shell",
+        "40 g butter",
+        "1 onion, finely chopped",
+        "4 garlic cloves, crushed",
+        "250 ml dry white wine",
+        "125 ml fresh cream",
+        "3 tablespoons fresh parsley, chopped",
+        "1 lemon, cut into wedges",
+        "Crusty bread, to serve"
+      ]},
+      { h: "Steps", type: "step", items: [
+        "Check for red tide warnings first. If there is a warning for your area, don't eat the mussels. Cooking doesn't make them safe.",
+        "Clean: scrub the mussels under cold water and pull off the beards. Throw away any that are cracked, or that stay open when you tap them.",
+        "Melt the butter in a large pot over medium heat. Fry the onion until soft, about 5 minutes, then add the garlic for 1 minute.",
+        "Turn the heat up, pour in the wine and let it boil for 2 minutes.",
+        "Add the mussels, put the lid on and steam for 4 to 6 minutes, shaking the pot now and then, until the shells open wide.",
+        "Take the pot off the heat. Throw away any mussels that stayed shut.",
+        "Stir in the cream and parsley, and serve straight away with the lemon and bread."
+      ]},
+      { h: "Notes", type: "note", items: [
+        "Taste the sauce before adding salt, because mussels are already salty.",
+        "Keep fresh mussels cold under a damp cloth, not in water, and cook them the same day."
+      ]}
+    ]
   }
 ];

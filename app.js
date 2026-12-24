@@ -78,7 +78,8 @@
   var hideGrocery = load('groceryHideTicked', false);
   var hideRecipe = load('recipeHideTicked', false);
   var groceryCombined = load('groceryCombined', false);
-  // meal plan: { days: { 'YYYY-MM-DD': { recipe: id } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'lunch' | 'supper' } }
+  // meal plan: { days: { 'YYYY-MM-DD': { recipe: id, have: [ingredients not needed] } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'breakfast' | 'lunch' | 'supper' } }
+  // sat holds the meal time picked for any day. The name is from when only Saturday had a choice.
   var plan = load('plan', null);
   if (!plan || typeof plan.days !== 'object') plan = { days: {}, sat: {} };
   if (!plan.sat) plan.sat = {};
@@ -1154,11 +1155,10 @@
     if (m.recipe && byId[m.recipe]) return recipeLabel(byId[m.recipe]);
     return m.text || '';
   }
+  var SLOTS = { breakfast: 'Breakfast', lunch: 'Lunch', supper: 'Supper' };
   function slotOf(date) {
     var wd = (date.getDay() + 6) % 7; // 0 = Monday
-    if (wd === 6) return 'lunch';
-    if (wd === 5) return plan.sat[ymd(date)] || 'supper';
-    return 'supper';
+    return plan.sat[ymd(date)] || (wd === 6 ? 'lunch' : 'supper');
   }
   function savePlan() { save('plan', plan); }
   // How many times a recipe is planned from the start of this week onwards (for the ×2 label).
@@ -1181,16 +1181,18 @@
   function planTileLabel() {
     var today = new Date(), m = plan.days[ymd(today)];
     if (!m) return 'Meal Plan';
-    return (slotOf(today) === 'lunch' ? 'Lunch: ' : 'Tonight: ') + mealName(m);
+    return ({ breakfast: 'Breakfast: ', lunch: 'Lunch: ' }[slotOf(today)] || 'Tonight: ') + mealName(m);
   }
   function ingredientsOf(r) {
     var items = [];
     r.sections.forEach(function (s) { if (s.type === 'ing') s.items.forEach(function (t) { items.push(t); }); });
     return items;
   }
-  function addRecipeToGrocery(r) {
+  // skip: ingredients to leave out because they were unticked when the meal was planned.
+  function addRecipeToGrocery(r, skip) {
     var label = recipeLabel(r), have = {}, n = 0;
     grocery.forEach(function (g) { have[g.recipe + '|' + g.text] = 1; });
+    (skip || []).forEach(function (t) { have[label + '|' + t] = 1; });
     ingredientsOf(r).forEach(function (t) {
       if (have[label + '|' + t]) return;
       grocery.push({ id: uid(), text: t, recipe: label, done: false }); n++;
@@ -1208,13 +1210,295 @@
     return grocery.some(function (g) { return g.recipe === label; });
   }
 
+  // ---------- Eet: fasting and mussel tides ----------
+  // On the day the running fast ends, show when, and when to start cooking a recipe planned for then.
+  var COOK_MIN = 30;
+  function fastLine(k, date, m) {
+    if (!fasting.active) return '';
+    var end = fasting.active.start + fasting.active.goal * HOUR;
+    if (ymd(new Date(end)) !== k) return '';
+    var h = new Date(end).getHours(), slot = slotOf(date), extra = '';
+    var hours = { breakfast: [5, 10], lunch: [10, 15], supper: [16, 24] }[slot];
+    if (m && m.recipe && byId[m.recipe] && h >= hours[0] && h < hours[1]) {
+      var cook = end - COOK_MIN * 60000;
+      extra = Date.now() >= cook ? '<b>Time to start cooking</b>' : 'Start cooking <b>' + fmtTime(cook) + '</b>';
+    } else if (h >= hours[1]) extra = 'After ' + slot;
+    return '<a class="fastline" href="#/fast"><span>' + (Date.now() < end ? 'Fast ends' : 'Fast goal reached') + ' <b>' + fmtTime(end) + '</b></span><span>' + extra + '</span></a>';
+  }
+
+  // Mussel ideas are for holidays at the coast, so they switch themselves off after the last day.
+  // mussels: { on: true, until: 'YYYY-MM-DD', no: { 'YYYY-MM-DD': 1 } }
+  var MUSSELS = 'mussels-white-wine';
+  var mussels = load('musselIdeas', null);
+  if (!mussels || typeof mussels !== 'object') mussels = { on: false, until: '', no: {} };
+  if (!mussels.no) mussels.no = {};
+  var tides = null;       // { at, spot, lows, place } or { at, spot, error }
+  var tidesLoading = false;
+  var planShown = '';     // Monday of the week on screen
+  function saveMussels() { save('musselIdeas', mussels); }
+  function musselsOn() { return !!mussels.on && ymd(new Date()) <= mussels.until; }
+  function spotName() { var s = load('visSpot', null); return s ? s.name : ''; }
+  function loadMusselTides() {
+    if (!musselsOn() || tidesLoading) return;
+    var spot = spotName(), age = tides ? Date.now() - tides.at : 0;
+    if (tides && tides.spot === spot && age < (tides.error ? 60000 : 3 * HOUR)) return;
+    tidesLoading = true;
+    function finish(t) {
+      t.at = Date.now(); t.spot = spot; tides = t; tidesLoading = false;
+      if (app.dataset.view === 'plan' && !mealDrag) viewPlan(planShown);
+    }
+    loadVis().then(function () { return window.HomeMussels({ load: load, save: save }); }).then(finish, function (why) {
+      finish({ error: typeof why === 'string' ? why : 'forecast' });
+    });
+  }
+  // The lowest tide of the week that isn't marked unsafe, is over in time for the meal, and falls on an open day.
+  function musselIdea(mon) {
+    if (!musselsOn() || !tides || !tides.lows) return null;
+    var best = null, i, k;
+    for (i = 0; i < 7; i++) {
+      k = plan.days[ymd(addDays(mon, i))];
+      if (k && k.recipe === MUSSELS) return null; // one mussel meal a week is enough
+    }
+    var from = ymd(mon), to = ymd(addDays(mon, 6));
+    tides.lows.forEach(function (low) {
+      var d = new Date(low.at), day = ymd(d), end = new Date(low.to);
+      if (day < from || day > to || day > mussels.until || plan.days[day] || mussels.no[day]) return;
+      if (low.at < Date.now() || low.unsafe || low.guess || low.wave == null || low.wind == null || low.gust == null) return;
+      if (end.getHours() + end.getMinutes() / 60 > { breakfast: 8, lunch: 12, supper: 18 }[slotOf(d)]) return;
+      if (!best || low.h < best.low.h) best = { day: day, low: low };
+    });
+    return best;
+  }
+  function ideaHtml(low) {
+    return '<div class="ideabox"><b>🦪 Mussels?</b><p>Low tide ' + fmtTime(low.at) + ' at ' + esc(tides.place.name) + ' · swell ' + low.wave.toFixed(1) + ' m</p>' +
+      '<div class="idearow"><button class="btn primary" data-idea="yes">Plan it</button><button class="btn" data-idea="no">No thanks</button></div></div>';
+  }
+  // A planned mussel day keeps showing its picking time, and says so if the forecast turns bad.
+  function tideLine(k, m) {
+    if (!m || m.recipe !== MUSSELS || !musselsOn() || !tides || !tides.lows) return '';
+    var lows = tides.lows.filter(function (l) { return ymd(new Date(l.at)) === k; }).sort(function (a, b) { return a.h - b.h; });
+    if (!lows.length) return '';
+    var ok = lows.filter(function (l) { return !l.unsafe; })[0];
+    if (!ok) return '<div class="tideline bad">The forecast now looks unsafe for picking. Rather choose another day.</div>';
+    return '<div class="tideline">Pick <b>' + fmtTime(ok.from) + '–' + fmtTime(ok.to) + '</b> at ' + esc(tides.place.name) + (ok.guess ? ' (swell not known yet)' : '') + '</div>';
+  }
+  function musselFooter() {
+    var on = musselsOn(), note = '';
+    if (on) {
+      var why = tides && tides.error;
+      note = tidesLoading ? 'Checking the tides…' :
+        why === 'far' ? 'You’re too far from the coast for mussel ideas right now.' :
+        why === 'location' ? 'Couldn’t find where you are. Allow location, or pick a spot in <a href="#/vis">Vis</a>.' :
+        why ? 'Couldn’t get the tides. Check your internet and open this page again.' :
+        tides && tides.place ? 'Tides for ' + esc(tides.place.name) + (tides.place.manual ? ', picked in Vis' : ', the spot nearest to you') + '.' : '';
+    }
+    var u = on ? parseYmd(mussels.until) : null;
+    return '<div class="musfoot"><button class="linkbtn" id="musselBtn">' + (on ? '🦪 Mussel ideas on until ' + u.getDate() + ' ' + MONTHS[u.getMonth()] :
+      '🦪 At the coast? Get mussel ideas') + '</button>' + (note ? '<p>' + note + '</p>' : '') + '</div>';
+  }
+
+  // A pop-up built on the browser's own <dialog>, so focus, Esc and the page behind are handled.
+  function openDialog(id, html, onChoice) {
+    var dlg = document.createElement('dialog');
+    dlg.className = 'sheet sheetdlg';
+    dlg.setAttribute('aria-labelledby', id);
+    dlg.setAttribute('closedby', 'any');
+    dlg.innerHTML = '<form method="dialog">' + html + '</form>';
+    document.body.appendChild(dlg);
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      // Safari: close on a tap outside. Both press and release must be outside.
+      var pressed = false, outside = function (e) {
+        var r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      dlg.addEventListener('pointerdown', function (e) { pressed = outside(e); });
+      dlg.addEventListener('pointerup', function (e) { if (pressed && outside(e)) dlg.close(); });
+    }
+    // Plain buttons, so Enter in a field always means the main button.
+    dlg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-close]'); if (b) dlg.close(b.dataset.close);
+    });
+    dlg.addEventListener('close', function () {
+      var v = dlg.returnValue;
+      dlg.remove();
+      if (v) onChoice(v, dlg);
+    });
+    dlg.showModal();
+    return dlg;
+  }
+  function closeDialogs() {
+    document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+  }
+
+  function openMusselSettings() {
+    var on = musselsOn(), today = ymd(new Date()), spot = spotName();
+    openDialog('musTitle', '<h1 id="musTitle">Mussel ideas</h1>' +
+      '<p>When a low tide falls on a day with no meal, and the wind and swell aren’t marked unsafe, Eet suggests mussels. It stops by itself after your last day at the coast.</p>' +
+      '<label class="musdate">Last day at the coast<input type="date" name="until" required min="' + today + '" value="' + (on ? mussels.until : ymd(addDays(new Date(), 14))) + '"></label>' +
+      '<p>' + (spot ? 'Using <b>' + esc(spot) + '</b>, the spot you picked in Vis. To follow your phone instead, tap 📍 Me in <a href="#/vis">Vis</a>.' :
+        'Uses your phone’s location to find the nearest spot on the coast. You can also pick a spot in <a href="#/vis">Vis</a>.') + '</p>' +
+      '<div class="row"><button type="button" class="btn" data-close="' + (on ? 'off' : '') + '">' + (on ? 'Turn off' : 'Cancel') + '</button>' +
+      '<button class="btn primary" value="on">' + (on ? 'Save' : 'Turn on') + '</button></div>',
+      function (choice, dlg) {
+        if (choice === 'on') {
+          mussels.on = true; mussels.until = dlg.querySelector('[name=until]').value;
+          if (tides && tides.error) tides = null; // try again straight away
+        } else mussels.on = false;
+        saveMussels();
+        if (app.dataset.view === 'plan') viewPlan(planShown);
+        toast(choice === 'on' ? 'Mussel ideas are on' : 'Mussel ideas are off');
+      });
+  }
+
+  function openMusselSheet(idea) {
+    var r = byId[MUSSELS], low = idea.low, items = ingredientsOf(r), day = parseYmd(idea.day);
+    var dlg = openDialog('planMusTitle', '<h1 id="planMusTitle">Mussels on ' + WEEKDAY[(day.getDay() + 6) % 7] + '</h1>' +
+      '<p>Pick ' + fmtTime(low.from) + '–' + fmtTime(low.to) + ' at ' + esc(tides.place.name) + ', lowest at ' + fmtTime(low.at) + '. Always watch the sea first.</p>' +
+      '<div class="muscheck"><b>Check for red tide before you eat any.</b> The app can’t tell if mussels are safe, and cooking doesn’t help. Call <a href="tel:+27861112468">086 111 2468</a>. You also need a permit.</div>' +
+      '<p>Untick what you already have:</p><div class="mustick">' + items.map(function (t, i) {
+        return '<label><input type="checkbox" data-i="' + i + '"' + (t === r.pick ? '' : ' checked') + '><span>' + esc(t) + (t === r.pick ? ' <small>(you’re picking these)</small>' : '') + '</span></label>';
+      }).join('') + '</div>' +
+      '<div class="row"><button type="button" class="btn" data-close="">Cancel</button><button class="btn primary" value="plan" id="musPlan"></button></div>',
+      function () {
+        var have = [], ids = {};
+        dlg.querySelectorAll('[data-i]').forEach(function (c) { if (!c.checked) have.push(items[+c.dataset.i]); });
+        grocery.forEach(function (g) { ids[g.id] = 1; });
+        plan.days[idea.day] = { recipe: r.id, have: have }; savePlan();
+        var n = addRecipeToGrocery(r, have);
+        var added = {};
+        grocery.forEach(function (g) { if (!ids[g.id]) added[g.id] = 1; });
+        save('grocery', grocery); updateCartBadge();
+        if (app.dataset.view === 'plan') viewPlan(planShown);
+        undoToast('Mussels planned, ' + n + ' added to grocery list', function () {
+          delete plan.days[idea.day]; savePlan();
+          grocery = grocery.filter(function (g) { return !added[g.id]; });
+          save('grocery', grocery); updateCartBadge();
+          viewPlan(planShown);
+        });
+      });
+    function paint() {
+      var n = dlg.querySelectorAll('[data-i]:checked').length;
+      dlg.querySelector('#musPlan').textContent = n ? 'Plan it, add ' + n + (n === 1 ? ' item' : ' items') : 'Plan it';
+    }
+    dlg.addEventListener('change', paint); paint();
+  }
+
+  // ---------- Eet: moving a meal to another day ----------
+  var GRIP_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var mealDrag = null; // the drag in progress, so a late tide forecast doesn't redraw the page under it
+  // A day that already has a meal swaps with it, so nothing is lost. A meal time that was picked
+  // for a meal travels with it; otherwise the meal takes the usual time of its new day.
+  function moveMeal(from, to) {
+    if (from === to || !plan.days[from]) return;
+    var a = plan.days[from], b = plan.days[to], sa = plan.sat[from], sb = plan.sat[to], name = mealName(a);
+    function put(k, meal, slot) {
+      if (meal) plan.days[k] = meal; else delete plan.days[k];
+      if (slot) plan.sat[k] = slot; else delete plan.sat[k];
+    }
+    put(to, a, sa || (b ? '' : sb));
+    put(from, b, b ? sb : '');
+    savePlan(); viewPlan(planShown);
+    var d = parseYmd(to);
+    undoToast((b ? 'Swapped ' + name + ' and ' + mealName(b) : name + ' moved to ' + WEEKDAY[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]), function () {
+      put(from, a, sa); put(to, b, sb); savePlan(); viewPlan(planShown);
+    });
+  }
+  function openMoveSheet(from) {
+    var start = parseYmd(planShown), html = '';
+    for (var i = 0; i < 14; i++) {
+      var d = addDays(start, i), k = ymd(d), m = plan.days[k];
+      if (i === 7) html += '<p class="mvweek">The week after</p>';
+      html += '<button class="mopt' + (k === from ? ' on' : '') + '" value="' + k + '"' + (k === from ? ' disabled' : '') + '><span>' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '</span>' +
+        '<small>' + (k === from ? 'Now here' : m ? 'Swap with ' + esc(mealName(m)) : 'Open') + '</small></button>';
+    }
+    openDialog('mvTitle', '<h1 id="mvTitle">Move ' + esc(mealName(plan.days[from])) + '</h1><div class="mvlist">' + html + '</div>' +
+      '<div class="row"><button type="button" class="btn" data-close="">Cancel</button></div>', function (to) { moveMeal(from, to); });
+  }
+  function wireMealMove(days) {
+    function cardAt(y) {
+      var best = null, gap = Infinity;
+      days.querySelectorAll('[data-day]').forEach(function (c) {
+        var r = c.getBoundingClientRect(), g = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+        if (g < gap) { gap = g; best = c; }
+      });
+      return gap < 40 ? best : null;
+    }
+    function mark(d) {
+      var c = cardAt(d.y), k = c && c.dataset.day;
+      d.to = k && k !== d.from ? k : null;
+      days.querySelectorAll('.drop').forEach(function (x) { if (x !== c) x.classList.remove('drop'); });
+      if (d.to) c.classList.add('drop');
+      d.ghost.style.transform = 'translateY(' + (d.y - d.half) + 'px)';
+    }
+    function begin(d) {
+      var row = d.grip.closest('.mealrow'), r = row.getBoundingClientRect();
+      d.ghost = document.createElement('div');
+      d.ghost.className = 'mealghost'; d.ghost.textContent = mealName(plan.days[d.from]);
+      d.ghost.style.left = r.left + 'px'; d.ghost.style.width = r.width + 'px';
+      document.body.appendChild(d.ghost);
+      d.half = d.ghost.offsetHeight / 2;
+      d.grip.closest('.day').classList.add('lifted');
+      // Near the top or bottom of the screen, scroll so every day can be reached.
+      d.scroll = setInterval(function () {
+        var step = d.y < 120 ? -8 : d.y > window.innerHeight - 80 ? 8 : 0;
+        if (step) { window.scrollBy(0, step); mark(d); }
+      }, 16);
+    }
+    function end(drop) {
+      var d = mealDrag; if (!d) return;
+      mealDrag = null; clearInterval(d.scroll);
+      document.removeEventListener('keydown', esckey);
+      if (!d.ghost) return;
+      d.ghost.remove();
+      d.grip.dataset.dragged = '1'; // the click that follows a drag must not open the day list
+      setTimeout(function () { delete d.grip.dataset.dragged; }, 50);
+      if (!days.isConnected) return;
+      if (drop && d.to) moveMeal(d.from, d.to); else viewPlan(planShown);
+    }
+    function esckey(e) { if (e.key === 'Escape') end(false); }
+    days.addEventListener('pointerdown', function (e) {
+      var g = e.target.closest('[data-grip]');
+      if (!g || e.button !== 0 || mealDrag) return;
+      mealDrag = { grip: g, from: g.dataset.grip, y0: e.clientY, y: e.clientY, id: e.pointerId };
+      g.setPointerCapture(e.pointerId);
+      document.addEventListener('keydown', esckey);
+    });
+    days.addEventListener('pointermove', function (e) {
+      var d = mealDrag; if (!d || e.pointerId !== d.id) return;
+      d.y = e.clientY;
+      if (!d.ghost) { if (Math.abs(d.y - d.y0) < 5) return; begin(d); }
+      mark(d);
+    });
+    days.addEventListener('pointerup', function (e) { if (mealDrag && e.pointerId === mealDrag.id) end(true); });
+    ['pointercancel', 'lostpointercapture'].forEach(function (ev) {
+      days.addEventListener(ev, function (e) { if (mealDrag && e.pointerId === mealDrag.id) end(false); });
+    });
+    days.addEventListener('click', function (e) {
+      var g = e.target.closest('[data-grip]');
+      if (g && !g.dataset.dragged) openMoveSheet(g.dataset.grip);
+    });
+    days.addEventListener('keydown', function (e) {
+      var g = e.target.closest('[data-grip]');
+      if (!g || mealDrag || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      var to = ymd(addDays(parseYmd(g.dataset.grip), e.key === 'ArrowUp' ? -1 : 1));
+      if (!days.querySelector('[data-day="' + to + '"]')) return;
+      moveMeal(g.dataset.grip, to);
+      var next = app.querySelector('[data-grip="' + to + '"]'); if (next) next.focus();
+    });
+  }
+
   function viewPlan(weekKey) {
     setTop('Eet', true, true);
+    app.dataset.view = 'plan';
     var thisMon = mondayOf(new Date());
     var minMon = addDays(thisMon, -28);
     var mon = weekKey ? mondayOf(parseYmd(weekKey)) : thisMon;
     if (mon < minMon) mon = minMon;
     var todayKey = ymd(new Date());
+    planShown = ymd(mon);
+    loadMusselTides();
+    var idea = musselIdea(mon);
     var html = '<div class="weeknav">' +
       '<button class="iconbtn" id="prevWeek" aria-label="Previous week"' + (mon <= minMon ? ' disabled' : '') + '>‹</button>' +
       '<div class="weektitle"><b>' + (ymd(mon) === ymd(thisMon) ? 'This week' : ymd(mon) === ymd(addDays(thisMon, 7)) ? 'Next week' :
@@ -1226,36 +1510,49 @@
     for (var i = 0; i < 7; i++) {
       var d = addDays(mon, i), k = ymd(d), m = plan.days[k], slot = slotOf(d);
       var r = m && m.recipe && byId[m.recipe];
-      html += '<div class="card day c-' + (r ? r.cat : 'meals') + (k === todayKey ? ' today' : '') + '" data-day="' + k + '">' +
+      html += '<div class="card day c-' + (r ? r.cat : 'meals') + (k === todayKey ? ' today' : '') + (idea && idea.day === k ? ' idea' : '') + '" data-day="' + k + '">' +
         '<div class="dayhead"><span class="dname">' + WEEKDAY[i] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (k === todayKey ? ' · Today' : '') + '</span>' +
-        (i === 5 ? '<span class="slottoggle"><button data-slot="lunch" class="' + (slot === 'lunch' ? 'on' : '') + '">Lunch</button>' +
-          '<button data-slot="supper" class="' + (slot === 'supper' ? 'on' : '') + '">Supper</button></span>' :
-          '<span class="slot">' + (slot === 'lunch' ? 'Lunch' : 'Supper') + '</span>') + '</div>' +
-        '<button class="meal" data-pick="' + k + '">' + (m ? esc(mealName(m)) : '<span class="placeholder">+ Choose a meal</span>') + '</button></div>';
+        '<select class="slotpick" data-slot="' + k + '" aria-label="Meal time for ' + WEEKDAY[i] + '">' + Object.keys(SLOTS).map(function (x) {
+          return '<option value="' + x + '"' + (x === slot ? ' selected' : '') + '>' + SLOTS[x] + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="mealrow"><button class="meal" data-pick="' + k + '">' + (m ? esc(mealName(m)) : '<span class="placeholder">+ Choose a meal</span>') + '</button>' +
+        (m ? '<button class="grip" data-grip="' + k + '" aria-label="Move ' + esc(mealName(m)) + ' to another day. Tap to pick a day, drag, or use the up and down arrow keys.">' + GRIP_SVG + '</button>' : '') + '</div>' +
+        (idea && idea.day === k ? ideaHtml(idea.low) : '') + tideLine(k, m) + fastLine(k, d, m) + '</div>';
     }
     html += '</div><button class="btn primary bigbtn wide" id="weekToList">Add this week to grocery list</button>' +
-      '<p class="hint">Free-text meals (like “Braai”) are skipped.</p>';
+      '<p class="hint">Free-text meals (like “Braai”) are skipped.</p>' + musselFooter();
     app.innerHTML = html;
 
+    app.querySelector('.days').addEventListener('change', function (e) {
+      var sl = e.target.closest('[data-slot]'); if (!sl) return;
+      var key = sl.dataset.slot;
+      plan.sat[key] = sl.value; savePlan(); viewPlan(ymd(mon));
+      var again = app.querySelector('[data-slot="' + key + '"]'); if (again) again.focus({ preventScroll: true });
+    });
+    wireMealMove(app.querySelector('.days'));
     document.getElementById('prevWeek').addEventListener('click', function () { location.hash = '#/plan/' + ymd(addDays(mon, -7)); });
     document.getElementById('nextWeek').addEventListener('click', function () { location.hash = '#/plan/' + ymd(addDays(mon, 7)); });
     var tw = document.getElementById('thisWeek');
     if (tw) tw.addEventListener('click', function () { location.hash = '#/plan'; });
     app.querySelector('.days').addEventListener('click', function (e) {
-      var sb = e.target.closest('[data-slot]');
-      if (sb) {
-        var key = sb.closest('[data-day]').dataset.day;
-        plan.sat[key] = sb.dataset.slot; savePlan(); viewPlan(ymd(mon)); return;
+      var ib = e.target.closest('[data-idea]');
+      if (ib && ib.dataset.idea === 'yes') { openMusselSheet(idea); return; }
+      if (ib) {
+        var no = idea.day;
+        mussels.no[no] = 1; saveMussels(); viewPlan(ymd(mon));
+        undoToast('Mussel idea hidden', function () { delete mussels.no[no]; saveMussels(); viewPlan(ymd(mon)); });
+        return;
       }
       var pk = e.target.closest('[data-pick]');
       if (pk) openMealPicker(pk.dataset.pick, function () { viewPlan(ymd(mon)); });
     });
+    document.getElementById('musselBtn').addEventListener('click', openMusselSettings);
     document.getElementById('weekToList').addEventListener('click', function () {
       var meals = 0, items = 0, seen = {};
       for (var i = 0; i < 7; i++) {
         var m = plan.days[ymd(addDays(mon, i))];
         if (m && m.recipe && byId[m.recipe] && !seen[m.recipe]) {
-          seen[m.recipe] = 1; meals++; items += addRecipeToGrocery(byId[m.recipe]);
+          seen[m.recipe] = 1; meals++; items += addRecipeToGrocery(byId[m.recipe], m.have);
         }
       }
       save('grocery', grocery); updateCartBadge();
@@ -1270,7 +1567,7 @@
     var bg = document.createElement('div');
     bg.className = 'sheet-bg';
     bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Choose a meal">' +
-      '<h2>' + WEEKDAY[(d.getDay() + 6) % 7] + ' ' + (slotOf(d) === 'lunch' ? 'lunch' : 'supper') + '</h2>' +
+      '<h2>' + WEEKDAY[(d.getDay() + 6) % 7] + ' ' + slotOf(d) + '</h2>' +
       '<p>Pick a recipe, or type anything (like “Braai” or “Eat out”).</p>' +
       '<input class="search" id="mealQ" placeholder="Search or type a meal…" autocomplete="off" value="' + esc(cur && cur.text ? cur.text : '') + '">' +
       '<div id="mealOpts" class="mealopts"></div>' +
@@ -1441,11 +1738,14 @@
         Object.keys(data.plan.days).forEach(function (k) {
           var m = data.plan.days[k];
           if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || plan.days[k] || !m) return;
-          if (typeof m.recipe === 'string' && byId[m.recipe]) plan.days[k] = { recipe: m.recipe };
+          if (typeof m.recipe === 'string' && byId[m.recipe]) {
+            plan.days[k] = { recipe: m.recipe };
+            if (Array.isArray(m.have)) plan.days[k].have = m.have.filter(function (t) { return typeof t === 'string'; });
+          }
           else if (typeof m.text === 'string' && m.text.trim()) plan.days[k] = { text: m.text };
           else return;
           pAdded++;
-          if (data.plan.sat && (data.plan.sat[k] === 'lunch' || data.plan.sat[k] === 'supper')) plan.sat[k] = data.plan.sat[k];
+          if (data.plan.sat && Object.prototype.hasOwnProperty.call(SLOTS, data.plan.sat[k])) plan.sat[k] = data.plan.sat[k];
         });
         prunePlan(); savePlan();
       }
@@ -1515,10 +1815,7 @@
   // ---------- Vis (fishing) ----------
   // vis.js is saved for offline use with the rest of the app, but only runs when this page opens.
   var visLoading = null;
-  function viewVis() {
-    setTop('Vis', true, true);
-    app.dataset.view = 'vis';
-    app.innerHTML = '<div class="empty">Loading…</div>';
+  function loadVis() {
     if (!visLoading) {
       visLoading = new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
@@ -1528,7 +1825,13 @@
         document.body.appendChild(sc);
       });
     }
-    visLoading.then(function () {
+    return visLoading;
+  }
+  function viewVis() {
+    setTop('Vis', true, true);
+    app.dataset.view = 'vis';
+    app.innerHTML = '<div class="empty">Loading…</div>';
+    loadVis().then(function () {
       if (app.dataset.view === 'vis') window.HomeVis(app, { esc: esc, load: load, save: save });
     }, function () {
       if (app.dataset.view === 'vis') app.innerHTML = '<div class="empty">Couldn\'t load. Check your internet and try again.</div>';
@@ -1891,6 +2194,7 @@
   }
 
   function ringAlarm(done) {
+    closeDialogs(); // an open dialog would sit on top of the alarm and block its Stop button
     if (backupEl) { backupEl.remove(); backupEl = null; }
     if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
     if (!alarmEl) {
@@ -1943,6 +2247,7 @@
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
     stopTick();
+    closeDialogs();
     app.dataset.view = '';
     var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || (parts[0] === 'todo' && parts[1]);
     if (!keepsAwake && !hasRunning()) releaseWake();
