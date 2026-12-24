@@ -78,7 +78,8 @@
   var hideGrocery = load('groceryHideTicked', false);
   var hideRecipe = load('recipeHideTicked', false);
   var groceryCombined = load('groceryCombined', false);
-  // meal plan: { days: { 'YYYY-MM-DD': { recipe: id, have: [ingredients not needed] } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'breakfast' | 'lunch' | 'supper' } }
+  // meal plan: { days: { 'YYYY-MM-DD': { recipe: id, have: [ingredients not needed], x: 2 } | { left: recipe id } | { text: '...' } }, sat: { 'YYYY-MM-DD': 'breakfast' | 'lunch' | 'supper' } }
+  // x: 2 is a double batch, and left is a day that eats its leftovers.
   // sat holds the meal time picked for any day. The name is from when only Saturday had a choice.
   var plan = load('plan', null);
   if (!plan || typeof plan.days !== 'object') plan = { days: {}, sat: {} };
@@ -185,7 +186,7 @@
   function viewHub() {
     setTop('', false, true);
     app.innerHTML =
-      '<img class="cover" src="img/cover-home.jpg" alt="Home">' + backupNudge() +
+      '<img class="cover" src="img/cover-home.jpg" alt="Home">' + backupNudge() + '<div id="ahead"></div>' +
       '<div class="tiles">' +
         '<a class="tile c-meals" href="#/recipes"><div class="big-title">Kook</div><div class="script">Recipes</div></a>' +
         '<a class="tile c-stuff" href="#/list"><div class="big-title">Lys</div><div class="script">Grocery List</div></a>' +
@@ -205,8 +206,19 @@
       tile.innerHTML = '<div class="mini-ring">' + ringSvg(el / goal, 64, 12) +
         '<span>' + fmtHM(el) + '</span></div><div class="script small">Fasting</div>';
     }
-    paintTile();
-    startTick(paintTile);
+    var ahead = document.getElementById('ahead'), aheadShown = '';
+    function paintAhead() {
+      var h = aheadHtml(); if (h === aheadShown) return;
+      ahead.innerHTML = aheadShown = h;
+    }
+    ahead.addEventListener('click', function (e) {
+      if (!e.target.closest('button')) return;
+      var was = load('aheadDone', '');
+      save('aheadDone', aheadKey()); paintAhead();
+      undoToast('Reminder done', function () { save('aheadDone', was); viewHub(); });
+    });
+    paintTile(); paintAhead();
+    startTick(function () { paintTile(); paintAhead(); });
   }
 
   function matches(r) {
@@ -1153,6 +1165,7 @@
   function mealName(m) {
     if (!m) return '';
     if (m.recipe && byId[m.recipe]) return recipeLabel(byId[m.recipe]);
+    if (m.left && byId[m.left]) return byId[m.left].title + ' leftovers';
     return m.text || '';
   }
   var SLOTS = { breakfast: 'Breakfast', lunch: 'Lunch', supper: 'Supper' };
@@ -1188,14 +1201,27 @@
     r.sections.forEach(function (s) { if (s.type === 'ing') s.items.forEach(function (t) { items.push(t); }); });
     return items;
   }
+  // An ingredient for a double batch. Lines without an amount ("Pasta") get a (×2) instead.
+  function doubleText(t) { var d = scaleText(t, 2); return d === t ? t + ' (×2)' : d; }
   // skip: ingredients to leave out because they were unticked when the meal was planned.
-  function addRecipeToGrocery(r, skip) {
-    var label = recipeLabel(r), have = {}, n = 0;
-    grocery.forEach(function (g) { have[g.recipe + '|' + g.text] = 1; });
-    (skip || []).forEach(function (t) { have[label + '|' + t] = 1; });
+  // batch: 2 for a double batch. Items on the list for a single batch are changed to double.
+  // fresh: ticked items were bought for an earlier meal, so they don't count as on the list.
+  function addRecipeToGrocery(r, skip, batch, fresh) {
+    var label = recipeLabel(r), n = 0;
+    function find(t, done) {
+      return grocery.filter(function (g) { return g.recipe === label && g.text === t && !!g.done === done; })[0];
+    }
+    function has(t) { return find(t, false) || (!fresh && find(t, true)); }
     ingredientsOf(r).forEach(function (t) {
-      if (have[label + '|' + t]) return;
-      grocery.push({ id: uid(), text: t, recipe: label, done: false }); n++;
+      if (skip && skip.indexOf(t) > -1) return;
+      var dbl = doubleText(t), single;
+      if (has(dbl)) return;
+      if (batch === 2) {
+        if (!fresh && find(t, true)) return;
+        single = find(t, false);
+        if (single) { single.text = dbl; n++; return; }
+      } else if (has(t)) return;
+      grocery.push({ id: uid(), text: batch === 2 ? dbl : t, recipe: label, done: false }); n++;
     });
     return n;
   }
@@ -1212,7 +1238,7 @@
 
   // ---------- Eet: fasting and mussel tides ----------
   // On the day the running fast ends, show when, and when to start cooking a recipe planned for then.
-  var COOK_MIN = 30;
+  var COOK_MIN = 30; // for recipes without a cooking time
   function fastLine(k, date, m) {
     if (!fasting.active) return '';
     var end = fasting.active.start + fasting.active.goal * HOUR;
@@ -1220,23 +1246,32 @@
     var h = new Date(end).getHours(), slot = slotOf(date), extra = '';
     var hours = { breakfast: [5, 10], lunch: [10, 15], supper: [16, 24] }[slot];
     if (m && m.recipe && byId[m.recipe] && h >= hours[0] && h < hours[1]) {
-      var cook = end - COOK_MIN * 60000;
+      var cook = end - (byId[m.recipe].mins || COOK_MIN) * 60000;
       extra = Date.now() >= cook ? '<b>Time to start cooking</b>' : 'Start cooking <b>' + fmtTime(cook) + '</b>';
     } else if (h >= hours[1]) extra = 'After ' + slot;
     return '<a class="fastline" href="#/fast"><span>' + (Date.now() < end ? 'Fast ends' : 'Fast goal reached') + ' <b>' + fmtTime(end) + '</b></span><span>' + extra + '</span></a>';
   }
 
-  // Mussel ideas are for holidays at the coast, so they switch themselves off after the last day.
-  // mussels: { on: true, until: 'YYYY-MM-DD', no: { 'YYYY-MM-DD': 1 } }
+  // Mussel ideas are part of Holiday mode, so they stop after the last day of the holiday.
+  // mussels: { on: true, no: { 'YYYY-MM-DD': 1 } }
   var MUSSELS = 'mussels-white-wine';
   var mussels = load('musselIdeas', null);
-  if (!mussels || typeof mussels !== 'object') mussels = { on: false, until: '', no: {} };
+  if (!mussels || typeof mussels !== 'object') mussels = { on: true, no: {} };
   if (!mussels.no) mussels.no = {};
   var tides = null;       // { at, spot, lows, place } or { at, spot, error }
   var tidesLoading = false;
   var planShown = '';     // Monday of the week on screen
+  // Work week or Holiday. holiday: { from: 'YYYY-MM-DD', until: 'YYYY-MM-DD' }, or empty for Work week.
+  var holiday = load('holiday', null);
+  if (!holiday || typeof holiday !== 'object') {
+    // Mussel ideas used to have their own last day at the coast. That becomes the holiday.
+    holiday = mussels.on && mussels.until >= ymd(new Date()) ? { from: ymd(new Date()), until: mussels.until } : {};
+    save('holiday', holiday);
+  }
+  function isHoliday(k) { return !!holiday.until && k >= holiday.from && k <= holiday.until; }
+  function onHoliday() { return isHoliday(ymd(new Date())); }
   function saveMussels() { save('musselIdeas', mussels); }
-  function musselsOn() { return !!mussels.on && ymd(new Date()) <= mussels.until; }
+  function musselsOn() { return !!mussels.on && onHoliday(); }
   function spotName() { var s = load('visSpot', null); return s ? s.name : ''; }
   function loadMusselTides() {
     if (!musselsOn() || tidesLoading) return;
@@ -1262,7 +1297,7 @@
     var from = ymd(mon), to = ymd(addDays(mon, 6));
     tides.lows.forEach(function (low) {
       var d = new Date(low.at), day = ymd(d), end = new Date(low.to);
-      if (day < from || day > to || day > mussels.until || plan.days[day] || mussels.no[day]) return;
+      if (day < from || day > to || day > holiday.until || plan.days[day] || mussels.no[day]) return;
       if (low.at < Date.now() || low.unsafe || low.guess || low.wave == null || low.wind == null || low.gust == null) return;
       if (end.getHours() + end.getMinutes() / 60 > { breakfast: 8, lunch: 12, supper: 18 }[slotOf(d)]) return;
       if (!best || low.h < best.low.h) best = { day: day, low: low };
@@ -1292,9 +1327,9 @@
         why ? 'Couldn’t get the tides. Check your internet and open this page again.' :
         tides && tides.place ? 'Tides for ' + esc(tides.place.name) + (tides.place.manual ? ', picked in Vis' : ', the spot nearest to you') + '.' : '';
     }
-    var u = on ? parseYmd(mussels.until) : null;
-    return '<div class="musfoot"><button class="linkbtn" id="musselBtn">' + (on ? '🦪 Mussel ideas on until ' + u.getDate() + ' ' + MONTHS[u.getMonth()] :
-      '🦪 At the coast? Get mussel ideas') + '</button>' + (note ? '<p>' + note + '</p>' : '') + '</div>';
+    if (!onHoliday()) return '';
+    return '<div class="musfoot"><button class="linkbtn" id="musselBtn">' + (on ? '🦪 Mussel ideas are on' : '🦪 At the coast? Get mussel ideas') + '</button>' +
+      (note ? '<p>' + note + '</p>' : '') + '</div>';
   }
 
   // A pop-up built on the browser's own <dialog>, so focus, Esc and the page behind are handled.
@@ -1330,24 +1365,263 @@
     document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
   }
 
-  function openMusselSettings() {
-    var on = musselsOn(), today = ymd(new Date()), spot = spotName();
-    openDialog('musTitle', '<h1 id="musTitle">Mussel ideas</h1>' +
-      '<p>When a low tide falls on a day with no meal, and the wind and swell aren’t marked unsafe, Eet suggests mussels. It stops by itself after your last day at the coast.</p>' +
-      '<label class="musdate">Last day at the coast<input type="date" name="until" required min="' + today + '" value="' + (on ? mussels.until : ymd(addDays(new Date(), 14))) + '"></label>' +
-      '<p>' + (spot ? 'Using <b>' + esc(spot) + '</b>, the spot you picked in Vis. To follow your phone instead, tap 📍 Me in <a href="#/vis">Vis</a>.' :
-        'Uses your phone’s location to find the nearest spot on the coast. You can also pick a spot in <a href="#/vis">Vis</a>.') + '</p>' +
-      '<div class="row"><button type="button" class="btn" data-close="' + (on ? 'off' : '') + '">' + (on ? 'Turn off' : 'Cancel') + '</button>' +
-      '<button class="btn primary" value="on">' + (on ? 'Save' : 'Turn on') + '</button></div>',
+  // ---------- Eet: Work week and Holiday ----------
+  var QUICK_MIN = 40; // the longest supper that still counts as quick
+  var LEFT_DAYS = 3;  // leftovers keep this many days in the fridge
+  var AHEAD_HOUR = 16;
+  function dayName(k) { return WEEKDAY[(parseYmd(k).getDay() + 6) % 7]; }
+  function minsText(n) {
+    if (n < 60) return 'about ' + n + ' min';
+    var q = Math.round(n / 15), h = Math.floor(q / 4);
+    return 'about ' + h + ['', '¼', '½', '¾'][q % 4] + (q === 4 ? ' hour' : ' hours');
+  }
+  function quickSuppers() {
+    return RECIPES.filter(function (r) { return r.supper && r.mins <= QUICK_MIN; }).sort(function (a, b) { return a.mins - b.mins; });
+  }
+  function isWorkNight(d) { var wd = d.getDay(); return wd >= 1 && wd <= 4 && !isHoliday(ymd(d)); }
+  function redrawPlan() { if (app.dataset.view === 'plan') viewPlan(planShown); }
+
+  function modeHtml() {
+    var on = onHoliday(), u = on ? parseYmd(holiday.until) : null;
+    return '<div class="modes" role="group" aria-label="Kind of week">' +
+      '<button data-mode="work" aria-pressed="' + !on + '">💼 Work week</button>' +
+      '<button data-mode="holiday" aria-pressed="' + on + '">🌴 Holiday</button></div>' +
+      '<p class="modenote">' + (on ? 'Until ' + dayName(holiday.until) + ' ' + u.getDate() + ' ' + MONTHS[u.getMonth()] + ', then back to Work week' : 'Quick suppers Monday to Thursday') + '</p>';
+  }
+  function openHoliday() {
+    var on = onHoliday(), today = ymd(new Date()), spot = spotName();
+    openDialog('holTitle', '<h1 id="holTitle">Holiday</h1>' +
+      '<p>Eet stops looking for quick suppers until your holiday is over, then goes back to Work week by itself.</p>' +
+      '<label class="musdate">Last day of your holiday<input type="date" name="until" required min="' + today + '" value="' + (on ? holiday.until : ymd(addDays(new Date(), 7))) + '"></label>' +
+      '<label class="check"><input type="checkbox" name="mussels"' + (mussels.on ? ' checked' : '') + '><span>🦪 I’m at the coast, suggest mussels</span></label>' +
+      '<p>Suggested when a low tide falls on a day with no meal, and the wind and swell aren’t marked unsafe. ' +
+      (spot ? 'Using <b>' + esc(spot) + '</b>, the spot you picked in Vis. To follow your phone instead, tap 📍 Me in <a href="#/vis">Vis</a>.' :
+        'Uses your phone’s location to find the nearest spot. You can also pick one in <a href="#/vis">Vis</a>.') + '</p>' +
+      '<div class="row"><button type="button" class="btn" data-close="">Cancel</button><button class="btn primary" value="on">' + (on ? 'Save' : 'Start holiday') + '</button></div>',
       function (choice, dlg) {
-        if (choice === 'on') {
-          mussels.on = true; mussels.until = dlg.querySelector('[name=until]').value;
-          if (tides && tides.error) tides = null; // try again straight away
-        } else mussels.on = false;
-        saveMussels();
-        if (app.dataset.view === 'plan') viewPlan(planShown);
-        toast(choice === 'on' ? 'Mussel ideas are on' : 'Mussel ideas are off');
+        holiday = { from: on ? holiday.from : today, until: dlg.querySelector('[name=until]').value };
+        save('holiday', holiday);
+        mussels.on = dlg.querySelector('[name=mussels]').checked; saveMussels();
+        if (tides && tides.error) tides = null; // try again straight away
+        redrawPlan();
+        toast(on ? 'Holiday saved' : 'Enjoy your holiday!');
       });
+  }
+  function endHoliday() {
+    var was = holiday;
+    holiday = {}; save('holiday', holiday); redrawPlan();
+    undoToast('Back to Work week', function () { holiday = was; save('holiday', holiday); redrawPlan(); });
+  }
+
+  // Undo for a change to both the plan and the grocery list. Call before the change; the function
+  // it returns is called after the change and gives the undo. Anything changed since is kept.
+  function planChange() {
+    var days = JSON.parse(JSON.stringify(plan.days)), had = {};
+    grocery.forEach(function (g) { had[g.id] = g.text; });
+    return function () {
+      var keys = Object.keys(Object.assign({}, days, plan.days)).filter(function (k) { return JSON.stringify(days[k]) !== JSON.stringify(plan.days[k]); });
+      var added = {}, texts = {};
+      grocery.forEach(function (g) { if (!(g.id in had)) added[g.id] = 1; else if (had[g.id] !== g.text) texts[g.id] = had[g.id]; });
+      savePlan(); save('grocery', grocery); updateCartBadge();
+      return function () {
+        keys.forEach(function (k) { if (days[k]) plan.days[k] = days[k]; else delete plan.days[k]; });
+        grocery = grocery.filter(function (g) { return !added[g.id]; });
+        grocery.forEach(function (g) { if (texts[g.id]) g.text = texts[g.id]; });
+        savePlan(); save('grocery', grocery); updateCartBadge(); redrawPlan();
+      };
+    };
+  }
+
+  // The double batch that a day can eat leftovers from: { day, recipe }, or null.
+  function batchBefore(k, rid) {
+    for (var i = 1; i <= LEFT_DAYS; i++) {
+      var b = ymd(addDays(parseYmd(k), -i)), m = plan.days[b];
+      if (m && m.x === 2 && byId[m.recipe] && (!rid || m.recipe === rid)) return { day: b, recipe: m.recipe };
+    }
+    return null;
+  }
+  // The days that eat the leftovers of the double batch cooked on day k.
+  function leftoverDays(k) {
+    var out = [];
+    for (var i = 1; i <= LEFT_DAYS; i++) {
+      var d = ymd(addDays(parseYmd(k), i)), m = plan.days[d], src = m && m.left && batchBefore(d, m.left);
+      if (src && src.day === k) out.push(d);
+    }
+    return out;
+  }
+  function cookLine(k, d, m) {
+    if (!m) return '';
+    if (m.left && byId[m.left]) {
+      var src = batchBefore(k, m.left);
+      return src ? '<div class="cookline"><span>🍲 From ' + dayName(src.day) + '</span><span>Just warm up</span></div>' :
+        '<div class="cookline bad"><span>No double batch in the ' + LEFT_DAYS + ' days before this. Pick another meal or day.</span></div>';
+    }
+    var r = m.recipe && byId[m.recipe];
+    if (!r || !r.mins) return '';
+    var quick = r.mins <= QUICK_MIN, btn = '';
+    if (m.x === 2) {
+      var days = leftoverDays(k);
+      btn = days.length ? 'Leftovers ' + days.map(dayName).join(', ') : 'Pick a leftovers day';
+    } else if (r.batch && k >= ymd(new Date()) && (d.getDay() === 0 || d.getDay() === 6) &&
+      [1, 2, 3].some(function (i) { return isWorkNight(addDays(d, i)); })) btn = 'Cook double?';
+    return '<div class="cookline"><span>' + (m.x === 2 ? '🍲 Double, ' : quick ? '⚡ ' : '🐢 ') + minsText(r.mins) +
+      (!quick && isWorkNight(d) ? ', long for a work night' : '') + '</span>' +
+      (btn ? '<button data-batch="' + k + '">' + btn + '</button>' : '') + '</div>';
+  }
+  function openBatch(k) {
+    var m = plan.days[k], r = byId[m.recipe], now = leftoverDays(k), html = '';
+    for (var i = 1; i <= LEFT_DAYS; i++) {
+      var d = ymd(addDays(parseYmd(k), i)), there = plan.days[d], mine = now.indexOf(d) > -1;
+      html += '<button class="mopt' + (mine ? ' on' : '') + '" value="' + d + '"' + (there && !mine ? ' disabled' : '') + '><span>' + dayName(d) + '</span>' +
+        '<small>' + (mine ? 'Leftovers now' : there ? esc(mealName(there)) : 'Open') + '</small></button>';
+    }
+    openDialog('batTitle', '<h1 id="batTitle">Cook once, eat twice</h1>' +
+      '<p>Cook ' + esc(recipeLabel(r)) + ' double on ' + dayName(k) + '. Which day gets the leftovers? When you cook, set the recipe to <b>2×</b>.</p>' +
+      '<div class="mvlist">' + html + '</div><div class="row">' + (m.x === 2 ? '<button type="button" class="btn" data-close="single">Cook a single batch</button>' : '') +
+      '<button type="button" class="btn" data-close="">Cancel</button></div>', function (to) {
+      var finish = planChange(), label = recipeLabel(r), wasDouble = m.x === 2;
+      now.forEach(function (x) { delete plan.days[x]; });
+      plan.days[k] = Object.assign({}, m);
+      if (to === 'single') delete plan.days[k].x;
+      else { plan.days[k].x = 2; plan.days[to] = { left: r.id }; }
+      // Keep the grocery list in step, if this meal is already on it.
+      if (recipeOnGrocery(r) && wasDouble !== (to !== 'single')) ingredientsOf(r).forEach(function (t) {
+        if (m.have && m.have.indexOf(t) > -1) return;
+        var dbl = doubleText(t);
+        function on(text) { return grocery.filter(function (g) { return g.recipe === label && g.text === text; }); }
+        function open(g) { return !g.done; }
+        if (to === 'single') on(dbl).filter(open).forEach(function (g) { g.text = t; });
+        else if (on(t).some(open)) on(t).filter(open)[0].text = dbl;
+        // One batch is already bought, so buy one more.
+        else if (on(t).length && !on(dbl).length) grocery.push({ id: uid(), text: t, recipe: label, done: false });
+      });
+      var undo = finish(); redrawPlan();
+      undoToast(to === 'single' ? 'Single batch' : 'Leftovers on ' + dayName(to), undo);
+    });
+  }
+
+  // "Plan it for me": Sunday's double batch and the work nights, from the week on screen.
+  // Returns { mon, days, label } or null when there is nothing to plan.
+  function planTarget(mon) {
+    var today = new Date(), todayKey = ymd(today), thisMon = mondayOf(today), t = mon, label = 'Plan this week for me';
+    function nights(m) {
+      return [0, 1, 2, 3].map(function (i) { return addDays(m, i); }).filter(function (d) { return ymd(d) >= todayKey && isWorkNight(d); }).map(ymd);
+    }
+    function open(m) { return nights(m).filter(function (k) { return !plan.days[k]; }).length; }
+    if (ymd(mon) < ymd(thisMon)) return null;
+    if (ymd(mon) === ymd(thisMon)) {
+      if (onHoliday()) return null;
+      if (open(mon) >= 2) label = today.getDay() === 1 ? label : 'Plan the rest of this week for me';
+      else { t = addDays(mon, 7); label = 'Plan next week for me'; }
+    }
+    if (!open(t)) return null;
+    var sun = addDays(t, -1), sunKey = ymd(sun);
+    return { mon: t, label: label, nights: nights(t), sun: sunKey >= todayKey && !isHoliday(sunKey) ? sunKey : '' };
+  }
+  function openPlanWeek(target) {
+    var last = {}, picks = {}, days = (target.sun ? [target.sun] : []).concat(target.nights);
+    Object.keys(plan.days).forEach(function (k) {
+      var id = plan.days[k].recipe;
+      if (id && (!last[id] || k > last[id])) last[id] = k;
+    });
+    // Longest ago first, so the same suppers don't come up every week.
+    function rested(list) {
+      return list.slice().sort(function (a, b) { var x = last[a.id] || '', y = last[b.id] || ''; return x < y ? -1 : x > y ? 1 : 0; }).map(function (r) { return r.id; });
+    }
+    var quick = rested(quickSuppers());
+    var batches = rested(RECIPES.filter(function (r) { return r.batch && r.mins > QUICK_MIN; }))
+      .concat(rested(RECIPES.filter(function (r) { return r.batch && r.mins <= QUICK_MIN; })));
+    function used(id, not) {
+      return days.some(function (k) { return k !== not && (plan.days[k] ? plan.days[k].recipe === id : picks[k] === id); });
+    }
+    function firstFree(pool, k) { return pool.filter(function (id) { return !used(id, k); })[0] || ''; }
+    // Tuesday is the usual leftovers day, otherwise Wednesday or Monday.
+    var leftDay = '', sunMeal = target.sun && plan.days[target.sun];
+    if (target.sun && (!sunMeal || (sunMeal.x === 2 && !leftoverDays(target.sun).length))) {
+      leftDay = [1, 2, 0].map(function (i) { return ymd(addDays(target.mon, i)); })
+        .filter(function (k) { return target.nights.indexOf(k) > -1 && !plan.days[k]; })[0] || '';
+    }
+    if (leftDay && !sunMeal) picks[target.sun] = firstFree(batches, target.sun);
+    if (!leftDay && !sunMeal) days = target.nights;
+    function leftId() { return leftDay && (sunMeal ? sunMeal.recipe : picks[target.sun]); }
+    target.nights.forEach(function (k) {
+      if (!plan.days[k] && !(k === leftDay && leftId())) picks[k] = firstFree(quick, k);
+    });
+    // What each open day gets, as plan entries.
+    function chosen() {
+      var out = {};
+      days.forEach(function (k) {
+        if (plan.days[k]) return;
+        if (k === leftDay && leftId()) out[k] = { left: leftId() };
+        else if (picks[k]) out[k] = k === target.sun ? { recipe: picks[k], x: 2 } : { recipe: picks[k] };
+      });
+      return out;
+    }
+    // Groceries for these days, and for anything else already planned up to Saturday.
+    function addAll(add) {
+      var n = 0, end = ymd(addDays(target.mon, 5));
+      Object.keys(plan.days).filter(function (k) { return k >= days[0] && k <= end && !add[k]; }).forEach(function (k) {
+        var m = plan.days[k]; if (byId[m.recipe]) n += addRecipeToGrocery(byId[m.recipe], m.have, m.x);
+      });
+      Object.keys(add).forEach(function (k) { if (add[k].recipe) n += addRecipeToGrocery(byId[add[k].recipe], null, add[k].x, true); });
+      return n;
+    }
+    function countItems() {
+      var real = grocery;
+      grocery = real.map(function (g) { return Object.assign({}, g); });
+      var n = addAll(chosen()); grocery = real;
+      return n;
+    }
+    var dlg = openDialog('pwTitle', '<h1 id="pwTitle">' + (target.label.indexOf('next') > -1 ? 'Next week’s suppers' : 'This week’s suppers') + '</h1>' +
+      '<p>One shop covers all of it. Tap Swap for another idea.</p><div id="pwRows" aria-live="polite"></div>' +
+      '<div class="row"><button type="button" class="btn" data-close="">Cancel</button><button class="btn primary" value="use" id="pwUse"></button></div>',
+      function () {
+        var add = chosen(), finish = planChange(), n = addAll(add);
+        Object.keys(add).forEach(function (k) { plan.days[k] = add[k]; });
+        var undo = finish(), to = ymd(target.mon);
+        if (planShown === to) redrawPlan(); else location.hash = '#/plan/' + to;
+        setTimeout(function () { undoToast('Planned, ' + n + ' added to grocery list', undo); }, 50);
+      });
+    function paint() {
+      var add = chosen();
+      dlg.querySelector('#pwRows').innerHTML = days.map(function (k) {
+        var kept = plan.days[k], m = kept || add[k], r = m && byId[m.recipe], name = dayName(k), note;
+        if (kept) note = 'Already planned';
+        else if (!m) note = 'Pick something later';
+        else if (m.left) note = '🍲 Just warm up';
+        else note = (m.x === 2 ? '🍲 Double batch, ' : '⚡ ') + minsText(r.mins);
+        return '<div class="wrow"><span>' + name.slice(0, 3) + '</span><div>' + (m ? esc(mealName(m)) : 'Open') + '<small>' + note + '</small></div>' +
+          (kept || (m && m.left) ? '' : '<button type="button" class="btn" data-swap="' + k + '" aria-label="Swap ' + name + '">Swap</button>') + '</div>';
+      }).join('');
+      var n = countItems(), use = dlg.querySelector('#pwUse');
+      use.textContent = n ? 'Use it, add ' + n + (n === 1 ? ' item' : ' items') : 'Use it';
+      use.disabled = !Object.keys(add).length;
+    }
+    // Swap goes round the suppers that aren't on another day, and then to an open day.
+    dlg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-swap]'); if (!b) return;
+      var k = b.dataset.swap, pool = (k === target.sun ? batches : quick).concat(['']), at = pool.indexOf(picks[k]);
+      do { at = (at + 1) % pool.length; } while (pool[at] && used(pool[at], k));
+      picks[k] = pool[at];
+      if (k === target.sun && leftDay) picks[leftDay] = picks[k] ? '' : firstFree(quick, leftDay);
+      paint();
+      dlg.querySelector('[data-swap="' + k + '"]').focus();
+    });
+    paint();
+  }
+
+  // The evening before a work-week meal: what to take out of the freezer or start tonight.
+  function aheadMeal() {
+    var now = new Date(), k = ymd(addDays(now, 1)), m = plan.days[k], r = m && byId[m.recipe];
+    return now.getHours() >= AHEAD_HOUR && !isHoliday(k) && r && (r.thaw || r.prep) ? { key: k + '|' + r.id, r: r } : null;
+  }
+  function aheadKey() { var a = aheadMeal(); return a ? a.key : ''; }
+  function aheadHtml() {
+    var a = aheadMeal();
+    if (!a || load('aheadDone', '') === a.key) return '';
+    return '<div class="ahead"><span aria-hidden="true">' + (a.r.thaw ? '🧊' : '🥣') + '</span><div>' +
+      (a.r.thaw ? 'Move the ' + a.r.thaw + ' from the freezer to the fridge' : esc(a.r.prep)) +
+      '<small>For ' + esc(recipeLabel(a.r)) + ' tomorrow</small></div><button class="btn">Done</button></div>';
   }
 
   function openMusselSheet(idea) {
@@ -1499,28 +1773,30 @@
     planShown = ymd(mon);
     loadMusselTides();
     var idea = musselIdea(mon);
-    var html = '<div class="weeknav">' +
+    var target = planTarget(mon);
+    var html = modeHtml() + '<div class="weeknav">' +
       '<button class="iconbtn" id="prevWeek" aria-label="Previous week"' + (mon <= minMon ? ' disabled' : '') + '>‹</button>' +
       '<div class="weektitle"><b>' + (ymd(mon) === ymd(thisMon) ? 'This week' : ymd(mon) === ymd(addDays(thisMon, 7)) ? 'Next week' :
         ymd(mon) === ymd(addDays(thisMon, -7)) ? 'Last week' : 'Week of') + '</b><span>' +
         mon.getDate() + ' ' + MONTHS[mon.getMonth()] + ' – ' + addDays(mon, 6).getDate() + ' ' + MONTHS[addDays(mon, 6).getMonth()] + '</span></div>' +
       '<button class="iconbtn" id="nextWeek" aria-label="Next week">›</button></div>' +
       (ymd(mon) !== ymd(thisMon) ? '<div class="center"><button class="linkbtn" id="thisWeek">Back to this week</button></div>' : '') +
+      (target ? '<button class="btn primary bigbtn wide planweek" id="planWeek">' + target.label + '</button>' : '') +
       '<div class="days">';
     for (var i = 0; i < 7; i++) {
       var d = addDays(mon, i), k = ymd(d), m = plan.days[k], slot = slotOf(d);
       var r = m && m.recipe && byId[m.recipe];
-      html += '<div class="card day c-' + (r ? r.cat : 'meals') + (k === todayKey ? ' today' : '') + (idea && idea.day === k ? ' idea' : '') + '" data-day="' + k + '">' +
+      html += '<div class="card day c-' + (r ? r.cat : 'meals') + (k === todayKey ? ' today' : '') + (idea && idea.day === k ? ' idea' : '') + (m && m.left ? ' left' : '') + '" data-day="' + k + '">' +
         '<div class="dayhead"><span class="dname">' + WEEKDAY[i] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (k === todayKey ? ' · Today' : '') + '</span>' +
         '<select class="slotpick" data-slot="' + k + '" aria-label="Meal time for ' + WEEKDAY[i] + '">' + Object.keys(SLOTS).map(function (x) {
           return '<option value="' + x + '"' + (x === slot ? ' selected' : '') + '>' + SLOTS[x] + '</option>';
         }).join('') + '</select></div>' +
         '<div class="mealrow"><button class="meal" data-pick="' + k + '">' + (m ? esc(mealName(m)) : '<span class="placeholder">+ Choose a meal</span>') + '</button>' +
         (m ? '<button class="grip" data-grip="' + k + '" aria-label="Move ' + esc(mealName(m)) + ' to another day. Tap to pick a day, drag, or use the up and down arrow keys.">' + GRIP_SVG + '</button>' : '') + '</div>' +
-        (idea && idea.day === k ? ideaHtml(idea.low) : '') + tideLine(k, m) + fastLine(k, d, m) + '</div>';
+        (idea && idea.day === k ? ideaHtml(idea.low) : '') + cookLine(k, d, m) + tideLine(k, m) + fastLine(k, d, m) + '</div>';
     }
     html += '</div><button class="btn primary bigbtn wide" id="weekToList">Add this week to grocery list</button>' +
-      '<p class="hint">Free-text meals (like “Braai”) are skipped.</p>' + musselFooter();
+      '<p class="hint">Free-text meals (like “Braai”) and leftovers are skipped.</p>' + musselFooter();
     app.innerHTML = html;
 
     app.querySelector('.days').addEventListener('change', function (e) {
@@ -1530,6 +1806,11 @@
       var again = app.querySelector('[data-slot="' + key + '"]'); if (again) again.focus({ preventScroll: true });
     });
     wireMealMove(app.querySelector('.days'));
+    app.querySelector('.modes').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mode]'); if (!b) return;
+      if (b.dataset.mode === 'holiday') openHoliday(); else if (onHoliday()) endHoliday();
+    });
+    if (target) document.getElementById('planWeek').addEventListener('click', function () { openPlanWeek(target); });
     document.getElementById('prevWeek').addEventListener('click', function () { location.hash = '#/plan/' + ymd(addDays(mon, -7)); });
     document.getElementById('nextWeek').addEventListener('click', function () { location.hash = '#/plan/' + ymd(addDays(mon, 7)); });
     var tw = document.getElementById('thisWeek');
@@ -1543,18 +1824,20 @@
         undoToast('Mussel idea hidden', function () { delete mussels.no[no]; saveMussels(); viewPlan(ymd(mon)); });
         return;
       }
+      var bt = e.target.closest('[data-batch]');
+      if (bt) { openBatch(bt.dataset.batch); return; }
       var pk = e.target.closest('[data-pick]');
       if (pk) openMealPicker(pk.dataset.pick, function () { viewPlan(ymd(mon)); });
     });
-    document.getElementById('musselBtn').addEventListener('click', openMusselSettings);
+    var mb = document.getElementById('musselBtn');
+    if (mb) mb.addEventListener('click', openHoliday);
     document.getElementById('weekToList').addEventListener('click', function () {
-      var meals = 0, items = 0, seen = {};
+      var meals = 0, items = 0, week = {};
       for (var i = 0; i < 7; i++) {
         var m = plan.days[ymd(addDays(mon, i))];
-        if (m && m.recipe && byId[m.recipe] && !seen[m.recipe]) {
-          seen[m.recipe] = 1; meals++; items += addRecipeToGrocery(byId[m.recipe], m.have);
-        }
+        if (m && m.recipe && byId[m.recipe] && (!week[m.recipe] || m.x === 2)) week[m.recipe] = m;
       }
+      Object.keys(week).forEach(function (id) { meals++; items += addRecipeToGrocery(byId[id], week[id].have, week[id].x); });
       save('grocery', grocery); updateCartBadge();
       toast(!meals ? 'No recipes planned this week' : !items ? 'Already on your list' :
         'Added ' + items + ' items from ' + meals + (meals === 1 ? ' meal' : ' meals'));
@@ -1581,10 +1864,22 @@
     function paint() {
       var v = q.value.trim(), nv = norm(v);
       var list = sorted.filter(function (r) { return !nv || norm(recipeLabel(r)).indexOf(nv) > -1; });
-      opts.innerHTML = (v ? '<button class="mopt free" data-text="1">Use “' + esc(v) + '”</button>' : '') +
-        list.map(function (r) {
-          return '<button class="mopt c-' + r.cat + (cur && cur.recipe === r.id ? ' on' : '') + '" data-r="' + r.id + '">' +
-            (r.method ? '<img src="icons/' + r.method + '.png" alt="">' : '') + esc(recipeLabel(r)) + '</button>';
+      function opt(r) {
+        return '<button class="mopt c-' + r.cat + (cur && cur.recipe === r.id ? ' on' : '') + '" data-r="' + r.id + '">' +
+          (r.method ? '<img src="icons/' + r.method + '.png" alt="">' : '') + '<span>' + esc(recipeLabel(r)) + '</span>' +
+          (r.mins ? '<small>' + minsText(r.mins) + '</small>' : '') + '</button>';
+      }
+      if (v) {
+        opts.innerHTML = '<button class="mopt free" data-text="1">Use “' + esc(v) + '”</button>' + list.map(opt).join('');
+        return;
+      }
+      // Suppers come first: the quick ones on a work night, the slow ones when there's time.
+      var work = isWorkNight(d), quick = ['⚡ ' + (work ? 'Quick for a work night' : 'Quick'), quickSuppers()];
+      var slow = [work ? 'Better for the weekend' : '🐢 Time to cook slowly', RECIPES.filter(function (r) { return r.supper && r.mins > QUICK_MIN; })];
+      var left = batchBefore(dayKey);
+      opts.innerHTML = (left ? '<button class="mopt left" data-left="' + left.recipe + '"><span>🍲 ' + esc(byId[left.recipe].title) + ' leftovers</span><small>from ' + dayName(left.day) + '</small></button>' : '') +
+        (work ? [quick, slow] : [slow, quick]).concat([['Everything else', list.filter(function (r) { return !r.supper; })]]).map(function (g) {
+          return g[1].length ? '<h3 class="mopth">' + g[0] + '</h3>' + g[1].map(opt).join('') : '';
         }).join('');
     }
     paint();
@@ -1598,6 +1893,7 @@
       var b = e.target.closest('.mopt'); if (!b) return;
       close();
       if (b.dataset.r) setMeal(dayKey, { recipe: b.dataset.r }, done);
+      else if (b.dataset.left) setMeal(dayKey, { left: b.dataset.left }, done);
       else setMeal(dayKey, { text: q.value.trim() }, done);
     });
     setTimeout(function () { if (!cur) q.focus(); }, 50);
@@ -1607,6 +1903,7 @@
     var old = plan.days[dayKey];
     var oldR = old && old.recipe && byId[old.recipe];
     var newR = meal && meal.recipe && byId[meal.recipe];
+    if (oldR && newR && newR.id === oldR.id) meal = old; // same meal picked again: keep its double batch
     if (meal) plan.days[dayKey] = meal; else delete plan.days[dayKey];
     savePlan(); done();
     if (!oldR || (newR && newR.id === oldR.id) || !recipeOnGrocery(oldR)) return;
@@ -1741,7 +2038,9 @@
           if (typeof m.recipe === 'string' && byId[m.recipe]) {
             plan.days[k] = { recipe: m.recipe };
             if (Array.isArray(m.have)) plan.days[k].have = m.have.filter(function (t) { return typeof t === 'string'; });
+            if (m.x === 2) plan.days[k].x = 2;
           }
+          else if (typeof m.left === 'string' && byId[m.left]) plan.days[k] = { left: m.left };
           else if (typeof m.text === 'string' && m.text.trim()) plan.days[k] = { text: m.text };
           else return;
           pAdded++;
