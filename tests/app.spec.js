@@ -82,7 +82,7 @@ test('open recipes keep their place, ticks, size and timers when paging between 
 });
 
 test('swiping pages between open recipes, but not from the edge or while scrolling', async ({ page }) => {
-  const kept = ['roast-leg-of-lamb', 'mustard-gammon', 'christmas-lunch'].map((id) => ({ id, y: 0, k: 1 }));
+  const kept = ['roast-leg-of-lamb', 'mustard-gammon', 'pork-banger-pasta'].map((id) => ({ id, y: 0, k: 1 }));
   await open(page, '#/r/roast-leg-of-lamb', { openRecipes: kept });
   const swipe = (x1, y1, x2, y2) => page.locator('.section').first().evaluate((el, [x1, y1, x2, y2]) => {
     const fire = (type, x, y) => {
@@ -102,7 +102,7 @@ test('swiping pages between open recipes, but not from the edge or while scrolli
   await swipe(100, 300, 250, 310);
   await expect(title).toContainText('Roast Leg of Lamb');
   await swipe(100, 300, 250, 310);
-  await expect(title).toContainText('Christmas Lunch');
+  await expect(title).toContainText('Pork Banger Pasta');
 });
 
 test('grocery items can be added, ticked, removed and brought back', async ({ page }) => {
@@ -211,8 +211,19 @@ test('every file the app loads is in the saved copy', async ({ request }) => {
 
 test('the Eet tile shows only the meal name, on one line even on a small iPhone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
-  await open(page, '', { plan: { days: { '2026-12-23': { recipe: 'christmas-lunch' } }, sat: {} } });
+  await open(page, '', { plan: { days: { '2026-12-23': { recipe: 'pork-banger-pasta' } }, sat: {} } });
   const label = page.locator('.plantile .script');
-  await expect(label).toHaveText('Tonight: Christmas Lunch');
+  await expect(label).toHaveText('Tonight: Pork Banger Pasta');
   expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('a recipe that was taken out of the app leaves saved data working', async ({ page }) => {
+  const gone = 'christmas-lunch';
+  await open(page, '#/plan', { plan: { days: { '2026-12-23': { recipe: gone, extra: ['green-beans'] } }, sat: {} }, openRecipes: [{ id: gone, y: 0, k: 1 }, { id: 'roast-leg-of-lamb', y: 0, k: 1 }], ['ticks:' + gone]: { '0.0': 1 } });
+  await expect(page.locator('.savedplan', { hasText: 'Christmas Lunch' })).toContainText('5 dishes');
+  await page.goto('index.html#/r/' + gone);
+  await expect(page).toHaveURL(/#\/recipes$/);
+  await page.goto('index.html');
+  await expect(page.locator('.plantile')).toBeVisible();
+  expect(page.problems).toEqual([]);
 });
