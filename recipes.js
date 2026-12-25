@@ -807,15 +807,15 @@ window.RECIPES = [
       hold: 20,
       ahead: [
         { do: "Make the paste: chop the rosemary and mix it with the garlic, oil, salt and pepper. Make about 20 deep slits in the lamb, push the paste in, cover and put it back in the fridge. The night before is best.", mins: 15 },
-        { do: "Slice the onions thickly and put them in the roasting tin.", mins: 5 }
+        { do: "Slice the onions thickly and put them in a shallow roasting tray (not a deep pot, or the lamb stays pale).", mins: 5 }
       ],
       steps: [
         { t: 145, do: "Take the lamb out of the fridge.", hands: 1 },
         { t: 120, do: "Oven on at 220°C (fan 200°C).", hands: 1, oven: [220, 20] },
-        { t: 100, do: "Wipe the garlic bits off the top of the lamb, put it on the onions and roast for 20 minutes.", hands: 5, timer: 20, oven: [220, 20] },
-        { t: 80, do: "Pour 1 cup water or stock around the lamb, not over it. Turn the oven down to 180°C (fan 160°C).", hands: 2, timer: 40, oven: [180, 55] },
-        { t: 40, do: "Start checking the lamb: about 55°C in the thickest part, away from the bone, for pink.", hands: 2 },
-        { t: 25, do: "Lamb out. Rest it on a board under loose foil. Keep the tin and its juices for the gravy.", hands: 3 },
+        { t: 100, do: "Wipe only the loose garlic bits off the top of the lamb (leave the garlic in the slits). Put it on the onions, top shelf, for 20 minutes.", hands: 5, timer: 20, oven: [220, 20] },
+        { t: 80, do: "Only now, pour 1 cup water or stock around the lamb, not over it. Turn the oven down to 180°C (fan 160°C).", hands: 2, timer: 40, oven: [180, 40] },
+        { t: 40, do: "Oven to its highest setting for colour. Start checking the lamb: about 55°C in the thickest part, away from the bone, for pink, or the fork test.", hands: 2, oven: [250, 15] },
+        { t: 25, do: "Lamb out. Rest it in a warmed pot under loose foil, not the lid. Keep the tin and its juices for the gravy.", hands: 3 },
         { t: 10, do: "Carve the lamb across the grain.", hands: 8, last: true }
       ]
     },
@@ -834,10 +834,11 @@ window.RECIPES = [
         "Make the paste (can be done the night before): chop the rosemary and mix it with the garlic, oil, salt and pepper.",
         "Pat the lamb dry and make about 20 small, deep slits all over. Push most of the paste into the slits and rub the rest over the lamb. Cover and keep in the fridge.",
         "Take the lamb out of the fridge 45 minutes before roasting. Heat the oven to 220°C (fan 200°C).",
-        "Wipe any garlic bits off the top of the lamb so they don't burn.",
-        "Put the onions in a roasting tin with the lamb on top. Roast for 20 minutes.",
-        "Pour the water or stock around the lamb, not over it. Turn the oven down to 180°C (fan 160°C) and roast for about 55 minutes for pink. Start checking after 40 minutes: it's ready at about 55°C in the thickest part, away from the bone.",
-        "Rest the lamb under loose foil for 25 minutes. Don't skip this, it keeps the juices in.",
+        "Wipe only the loose garlic bits off the top of the lamb so they don't burn. Leave the garlic in the slits.",
+        "Put the onions in a shallow roasting tray with the lamb on top. Don't use a deep pot: the lamb stays pale. Roast on the top shelf for 20 minutes.",
+        "Only after the first 20 minutes, pour the water or stock around the lamb, not over it. Turn the oven down to 180°C (fan 160°C) and roast for about 60 minutes for pink. Start checking after 45 minutes: it's ready at about 55°C in the thickest part, away from the bone, or use the fork test in the notes.",
+        "For colour, turn the oven to its highest setting for the last 15 minutes.",
+        "Move the lamb to a warmed pot and cover it loosely with foil, not the lid, for 25 minutes. Don't skip this, it keeps the juices in.",
         "Make the gravy while it rests: see the Lamb Gravy recipe.",
         "Carve across the grain and serve with the gravy."
       ]},
@@ -845,7 +846,10 @@ window.RECIPES = [
         "With fresh garlic: use 6 cloves, cut into slivers. Push a sliver and a tuft of rosemary into each slit, then rub the lamb with the oil, salt and pepper just before roasting.",
         "Medium: roast for about 70 minutes at 180°C and take it out at 60°C.",
         "Well done: roast for 90 to 100 minutes at 180°C and take it out at 70°C.",
-        "Frozen lamb needs a day or two in the fridge to thaw."
+        "Frozen lamb needs a day or two in the fridge to thaw.",
+        "No thermometer? Push a metal fork into the thickest part for 10 seconds, then touch the prongs to your wrist. Warm means pink and ready, hot means well done. Pinkish juice means medium.",
+        "Too pink when you carve? Sear the slices for 1 to 2 minutes a side in a hot pan, or put the lamb back in the oven for 10 minutes.",
+        "Small oven that only heats from below: use a shallow tray on the top shelf, and the highest setting at the end for colour."
       ]}
     ]
   },
@@ -859,8 +863,8 @@ window.RECIPES = [
         { do: "Check that the gammon fits in your pot with room for water to cover it.", mins: 2 }
       ],
       steps: [
-        { t: 185, do: "Gammon into the pot and cover with cold water. No salt. Bring to a gentle simmer (20 to 30 minutes), then keep it just simmering. Top up with hot water if it's no longer covered.", hands: 5 },
-        { t: 55, do: "Check the gammon is 70°C in the middle (if not, simmer longer). Lift it out, peel off the skin, pat dry, score the fat and rub the mustard mix all over.", hands: 10 },
+        { t: 185, do: "Gammon into the pot, net still on, and cover with cold water. No salt. Bring to a gentle simmer (20 to 30 minutes), then keep it just simmering with the lid ajar. Top up with hot water if it's no longer covered.", hands: 5 },
+        { t: 55, do: "Check the gammon is 70°C in the middle or passes the fork test (if not, simmer longer). Lift it out, cut off the net, peel off the skin, pat dry, score the fat and rub the mustard mix all over. If the fat came off with the skin, brush the mix on twice.", hands: 10 },
         { t: 45, do: "Oven up to 200°C (fan 180°C). Gammon in for 20 to 25 minutes, until browned.", hands: 2, timer: 25, oven: [200, 25] },
         { t: 20, do: "Gammon out to rest for 10 minutes.", hands: 1, timer: 10 },
         { t: 10, do: "Carve the gammon.", hands: 8 }
@@ -878,10 +882,10 @@ window.RECIPES = [
       ]},
       { h: "Steps", type: "step", items: [
         "Check the packet: this method is for raw (uncooked) gammon. If yours is already cooked, see the notes.",
-        "Put the gammon in a large pot and cover it with cold water. Don't add salt. Bring to a gentle simmer, which takes 20 to 30 minutes.",
-        "Once it simmers, cook for 20 minutes per 500 g plus 20 minutes extra (1 hour 40 minutes for 2 kg). It's done at 70°C in the middle. If it isn't there yet, simmer it longer.",
+        "Put the gammon in a large pot, with its net still on, and cover it with cold water. Don't add salt. Bring to a gentle simmer, which takes 20 to 30 minutes. Keep the lid ajar.",
+        "Once it simmers, cook for 20 minutes per 500 g plus 20 minutes extra (1 hour 40 minutes for 2 kg). It's done at 70°C in the middle. No thermometer: a fork slides in easily, the juices run clear and the prongs feel hot on your wrist after 10 seconds. If it isn't there yet, simmer it longer.",
         "Mix the mustard, oil, garlic powder, paprika, herbs and pepper. Heat the oven to 200°C (fan 180°C).",
-        "Take the gammon out of the pot. Peel off the skin, pat it dry and score the fat. Rub the mustard mix all over.",
+        "Take the gammon out of the pot and cut off the net. Peel off the skin, pat it dry and score the fat. Rub the mustard mix all over. If the fat came off with the skin, brush the mix on twice and watch it so it doesn't burn.",
         "Brown in the oven for 20 to 25 minutes.",
         "Rest for 10 minutes, then carve."
       ]},
@@ -890,9 +894,9 @@ window.RECIPES = [
         "10:15: lamb out of the fridge.",
         "10:40: oven on at 220°C (fan 200°C).",
         "11:00: lamb in.",
-        "11:20: add the water or stock to the lamb, turn down to 180°C (fan 160°C).",
-        "12:00: start checking the lamb, about 55°C for pink.",
-        "12:05: gammon out of the pot if it's 70°C in the middle. Peel, dry, score and rub.",
+        "11:20: only now add the water or stock to the lamb, turn down to 180°C (fan 160°C).",
+        "12:00: start checking the lamb, about 55°C for pink or the fork test. Oven to its highest setting for colour.",
+        "12:05: gammon out of the pot if it's 70°C in the middle (or the fork test). Cut off the net, peel, dry, score and rub.",
         "12:15: lamb out to rest. Oven up to 200°C (fan 180°C), gammon in.",
         "12:40: gammon out to rest, carve the lamb.",
         "12:50: carve the gammon."
@@ -961,16 +965,16 @@ window.RECIPES = [
         "GAMMON: keep it in the fridge. Check that it fits in your pot with room for water to cover it."
       ]},
       { h: "On the day (lunch at 13:00)", type: "step", items: [
-        "09:55 GAMMON: put it in the pot and cover with cold water. Don't add salt. Bring to a gentle simmer (20 to 30 minutes), then keep it just simmering until 12:05. Top up with hot water if it's no longer covered.",
-        "10:15 LAMB: take it out of the fridge. Slice 2 onions thickly and put them in the roasting tin.",
+        "09:55 GAMMON: put it in the pot and cover with cold water. Don't add salt. Leave the net on. Bring to a gentle simmer (20 to 30 minutes), then keep it just simmering, lid ajar, until 12:05. Top up with hot water if it's no longer covered.",
+        "10:15 LAMB: take it out of the fridge. Slice 2 onions thickly and put them in a shallow roasting tray (not a deep pot, or the lamb stays pale).",
         "10:30 GAMMON: mix the rub: 3 tbsp mustard, 2½ tbsp olive oil, 2½ tsp garlic powder, 1⅓ tsp smoked paprika, 1⅓ tsp dried thyme or rosemary and black pepper. Set aside.",
         "10:40 OVEN: on at 220°C (fan 200°C).",
-        "10:55 LAMB: wipe any garlic bits off the top so they don't burn. Put the lamb on the onions.",
-        "11:00 LAMB: into the oven for 20 minutes.",
-        "11:20 LAMB: pour 1 cup water or stock around it, not over it. Turn the oven down to 180°C (fan 160°C).",
-        "12:00 LAMB: start checking. It's ready for pink at about 55°C in the thickest part, away from the bone. If it gets there early, take it out and start resting it.",
-        "12:05 GAMMON: check that it's 70°C in the middle. If not, simmer it longer. Then lift it out, peel off the skin, pat dry, score the fat and rub the mustard mix all over. Put it in a clean oven tray.",
-        "12:15 LAMB: out of the oven. Move it to a board and cover loosely with foil to rest. Keep the tin and its juices for the gravy.",
+        "10:55 LAMB: wipe only the loose garlic bits off the top so they don't burn. Leave the garlic in the slits. Put the lamb on the onions.",
+        "11:00 LAMB: onto the top shelf for 20 minutes.",
+        "11:20 LAMB: only now, pour 1 cup water or stock around it, not over it. Turn the oven down to 180°C (fan 160°C).",
+        "12:00 LAMB: turn the oven to its highest setting for colour. Start checking: it's ready for pink at about 55°C in the thickest part, away from the bone, or use the fork test in the notes. If it gets there early, take it out and start resting it.",
+        "12:05 GAMMON: check that it's 70°C in the middle (or the fork test). If not, simmer it longer. Then lift it out, cut off the net, peel off the skin, pat dry, score the fat and rub the mustard mix all over. Put it in a clean oven tray. If the fat came off with the skin, brush the mix on twice and watch it so it doesn't burn.",
+        "12:15 LAMB: out of the oven. Move it to a warmed pot and cover loosely with foil, not the lid, to rest. Keep the tin and its juices for the gravy.",
         "12:15 GAMMON: turn the oven up to 200°C (fan 180°C) and put the gammon in for 20 to 25 minutes, until browned.",
         "12:15 GRAVY: tip the lamb tin a little and spoon off most of the fat, leaving about 1 tbsp. Put the tin on the stove on medium heat (or scrape everything into a pot if the tin can't go on the stove). Stir in 1 tbsp flour and cook for 1 minute, squashing the onions.",
         "12:17 GRAVY: add a splash of red wine if you're using it and let it bubble for a minute, scraping up the sticky bits. Slowly stir in 1½ cups stock, then add 1 tsp jar garlic, a rosemary sprig and 1 tsp redcurrant jelly or chutney.",
@@ -987,7 +991,8 @@ window.RECIPES = [
       ]},
       { h: "Notes", type: "note", items: [
         "Lunch at another time? Move every time by the same amount.",
-        "No meat thermometer? Push a skewer into the thickest part of the lamb: pink juices mean pink lamb. For the gammon, stick to the full simmering time, and it should be hot all the way through and firm, not jelly-like, in the middle.",
+        "No meat thermometer? Push a metal fork into the thickest part of the lamb for 10 seconds, then touch the prongs to your wrist. Warm means pink and ready, hot means well done. Pinkish juice means medium. The gammon is done when a fork slides in easily, the juices run clear and the prongs feel hot.",
+        "Lamb too pink when you carve? Sear the slices for 1 to 2 minutes a side in a hot pan, or put it back in the oven for 10 minutes.",
         "If the lamb needs longer, leave it in and keep the gammon in its warm pot. Lunch just moves a little later."
       ]}
     ]

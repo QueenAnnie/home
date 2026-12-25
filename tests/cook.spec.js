@@ -63,7 +63,7 @@ test('an oven clash that can’t be sorted is shown as a warning', async ({ page
     route.fulfill({ response: res, body: (await res.text()).replace('hold: 20,', 'hold: 0,') });
   });
   await open(page, '#/cook/2026-12-25', XMAS_PLAN());
-  await expect(page.locator('.cooknote.bad')).toHaveText('Oven clash: Roast Leg of Lamb needs 180°C and Gammon needs 200°C from 12:15 to 12:35. Use another oven or the air fryer for one of them.');
+  await expect(page.locator('.cooknote.bad')).toHaveText('Oven clash: Roast Leg of Lamb needs 180°C and Gammon needs 200°C from 12:15 to 12:20. Use another oven or the air fryer for one of them.');
 });
 
 test('a recipe without cooking times starts at its rough time', async ({ page }) => {
@@ -77,7 +77,7 @@ test('saving a plan, then putting it on another day', async ({ page }) => {
   await page.getByRole('button', { name: 'Save this plan' }).click();
   await page.locator('#spName').fill('Big lunch');
   await page.locator('dialog[open]').getByRole('button', { name: 'Save' }).click();
-  expect((await stored(page, 'cookPlans')).map((p) => p.name)).toEqual(['Big lunch']);
+  await expect.poll(async () => (await stored(page, 'cookPlans') || []).map((p) => p.name)).toEqual(['Big lunch']);
   await expect(page.locator('h1 .big-title')).toHaveText('Big lunch');
   await page.goto('index.html#/plan');
   const sp = page.locator('.savedplan', { hasText: 'Big lunch' });

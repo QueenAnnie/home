@@ -1282,8 +1282,10 @@
   function planTileLabel() {
     var today = new Date(), m = plan.days[ymd(today)];
     if (!m) return 'Meal Plan';
-    var more = dishesOf(m).length - 1;
-    return ({ breakfast: 'Breakfast: ', lunch: 'Lunch: ' }[slotOf(today)] || 'Tonight: ') + (m.name || mealName(m) + (more > 0 ? ' +' + more : ''));
+    // Only the recipe's title, not its subtitle ("Lamb, Gammon & Sides"), so it fits on one line.
+    var name = m.recipe && byId[m.recipe] ? byId[m.recipe].title : mealName(m);
+    if (m.name) name = m.name; // a saved plan, like Christmas Lunch
+    return ({ breakfast: 'Breakfast: ', lunch: 'Lunch: ' }[slotOf(today)] || 'Tonight: ') + name;
   }
   function ingredientsOf(r) {
     var items = [];
