@@ -208,3 +208,11 @@ test('every file the app loads is in the saved copy', async ({ request }) => {
   const used = [...html.matchAll(/(?:src|href)="([^":#]+)"/g), ...css.matchAll(/url\(['"]?([^'")]+)/g)].map((m) => m[1].replace(/^\.\//, ''));
   expect(used.filter((f) => f && !files.includes(f))).toEqual([]);
 });
+
+test('the Eet tile shows only the meal name, on one line even on a small iPhone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await open(page, '', { plan: { days: { '2026-12-23': { recipe: 'christmas-lunch' } }, sat: {} } });
+  const label = page.locator('.plantile .script');
+  await expect(label).toHaveText('Tonight: Christmas Lunch');
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
