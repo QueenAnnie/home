@@ -3,6 +3,14 @@
 // For the meal plan (all optional):
 //   supper: true = Eet may suggest it as a supper      mins: rough cooking time, start to finish
 //   batch: true = good to cook double for leftovers    thaw / prep: reminder the evening before
+// For Cook Plan, when several dishes are cooked for one meal (all optional):
+//   cook: {
+//     hold: minutes the dish can be ready early and wait (resting, keeping warm), so the oven can be shared
+//     ahead: [{ do: "prep that can be done any time before cooking starts", mins: hands-on minutes }]
+//     steps: [{ t: minutes before serving, do: "what to do", hands: hands-on minutes (default 2),
+//               timer: minutes for a timer button, oven: [°C, minutes the oven is used at that heat],
+//               last: true = stays just before serving when the dish is made ready early (like carving) }]
+//   }
 // Section type: ing (ingredients, can go on the grocery list) | step (tickable) | note
 window.RECIPES = [
   {
@@ -795,6 +803,22 @@ window.RECIPES = [
   {
     id: "roast-leg-of-lamb", title: "Roast Leg of Lamb", sub: "Garlic & Rosemary", cat: "meals", method: "oven",
     mins: 150, prep: "Push the garlic and rosemary paste into the lamb, cover it and put it back in the fridge",
+    cook: {
+      hold: 20,
+      ahead: [
+        { do: "Make the paste: chop the rosemary and mix it with the garlic, oil, salt and pepper. Make about 20 deep slits in the lamb, push the paste in, cover and put it back in the fridge. The night before is best.", mins: 15 },
+        { do: "Slice the onions thickly and put them in the roasting tin.", mins: 5 }
+      ],
+      steps: [
+        { t: 145, do: "Take the lamb out of the fridge.", hands: 1 },
+        { t: 120, do: "Oven on at 220°C (fan 200°C).", hands: 1, oven: [220, 20] },
+        { t: 100, do: "Wipe the garlic bits off the top of the lamb, put it on the onions and roast for 20 minutes.", hands: 5, timer: 20, oven: [220, 20] },
+        { t: 80, do: "Pour 1 cup water or stock around the lamb, not over it. Turn the oven down to 180°C (fan 160°C).", hands: 2, timer: 40, oven: [180, 55] },
+        { t: 40, do: "Start checking the lamb: about 55°C in the thickest part, away from the bone, for pink.", hands: 2 },
+        { t: 25, do: "Lamb out. Rest it on a board under loose foil. Keep the tin and its juices for the gravy.", hands: 3 },
+        { t: 10, do: "Carve the lamb across the grain.", hands: 8, last: true }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 kg leg of lamb, bone in",
@@ -828,6 +852,20 @@ window.RECIPES = [
   {
     id: "mustard-gammon", title: "Gammon", sub: "Garlic & Mustard", cat: "meals", method: "oven",
     mins: 170,
+    cook: {
+      hold: 10,
+      ahead: [
+        { do: "Mix the rub: mustard, oil, garlic powder, paprika, herbs and pepper. Cover and keep it aside.", mins: 5 },
+        { do: "Check that the gammon fits in your pot with room for water to cover it.", mins: 2 }
+      ],
+      steps: [
+        { t: 185, do: "Gammon into the pot and cover with cold water. No salt. Bring to a gentle simmer (20 to 30 minutes), then keep it just simmering. Top up with hot water if it's no longer covered.", hands: 5 },
+        { t: 55, do: "Check the gammon is 70°C in the middle (if not, simmer longer). Lift it out, peel off the skin, pat dry, score the fat and rub the mustard mix all over.", hands: 10 },
+        { t: 45, do: "Oven up to 200°C (fan 180°C). Gammon in for 20 to 25 minutes, until browned.", hands: 2, timer: 25, oven: [200, 25] },
+        { t: 20, do: "Gammon out to rest for 10 minutes.", hands: 1, timer: 10 },
+        { t: 10, do: "Carve the gammon.", hands: 8 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 kg smoked gammon, raw",
@@ -957,6 +995,15 @@ window.RECIPES = [
   {
     id: "green-beans", title: "Green Beans", sub: "Butter, Garlic & Chili", cat: "meals", method: "stove",
     mins: 25,
+    cook: {
+      ahead: [
+        { do: "Put the beans, onion, garlic, chili flakes, butter, salt, pepper and water in a wide pan. Cover it and keep it in the fridge until it's time.", mins: 15 }
+      ],
+      steps: [
+        { t: 35, do: "Beans on the stove: bring to the boil and keep bubbling on medium-high, uncovered, stirring now and then, until the water is gone (about 20 minutes).", hands: 2, timer: 20 },
+        { t: 12, do: "Let the beans fry in the butter for 2 to 3 minutes, until the onion starts to brown. Taste, then lid on to keep warm.", hands: 4 }
+      ]
+    },
     sections: [
       { h: "Ingredients (serves 6)", type: "ing", items: [
         "750 g green beans, tops trimmed",
@@ -987,6 +1034,13 @@ window.RECIPES = [
   {
     id: "lamb-gravy", title: "Lamb Gravy", sub: "From the Roasting Tin", cat: "meals", method: "stove",
     mins: 15,
+    cook: {
+      steps: [
+        { t: 35, do: "Gravy: spoon most of the fat off the lamb tin, leaving about 1 tbsp. Tin on the stove on medium heat. Stir in the flour and cook for 1 minute, squashing the onions.", hands: 3 },
+        { t: 32, do: "Gravy: add the wine and let it bubble for a minute, scraping up the sticky bits. Slowly stir in the stock, then add the garlic, rosemary and jelly or chutney.", hands: 3 },
+        { t: 29, do: "Gravy: simmer for 5 to 8 minutes until it coats a spoon. Pour in the juices from the resting meat, season, strain into a jug and keep it warm.", hands: 4, timer: 8 }
+      ]
+    },
     sections: [
       { h: "Ingredients (about 2 cups)", type: "ing", items: [
         "Onions and juices left in the lamb's roasting tin",
@@ -1015,6 +1069,17 @@ window.RECIPES = [
   {
     id: "coconut-rice", title: "Coconut Rice", sub: "In the Microwave", cat: "meals", method: "stove",
     mins: 25,
+    cook: {
+      ahead: [
+        { do: "Rinse the rice until the water runs clear, then drain it.", mins: 5 }
+      ],
+      steps: [
+        { t: 30, do: "Rice: in a big microwave bowl, crumble the stock cube into the boiling water and stir. Add the rice, coconut milk and salt and stir.", hands: 4 },
+        { t: 26, do: "Rice into the microwave, uncovered, on high for 16 minutes. Stir once halfway.", hands: 1, timer: 8 },
+        { t: 18, do: "Stir the rice and microwave it for the last 8 minutes.", hands: 1, timer: 8 },
+        { t: 10, do: "Fluff the rice with a fork, cover with a plate and let it stand until serving.", hands: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients (serves 6)", type: "ing", items: [
         "2 cups basmati rice",

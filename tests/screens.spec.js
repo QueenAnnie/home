@@ -4,6 +4,7 @@ const { AxeBuilder } = require('@axe-core/playwright');
 const { NOW, open, GROCERY, TODOS, VIS, HOLIDAY } = require('./helpers');
 
 const plan = { days: { '2026-12-23': { recipe: 'mussels-white-wine' }, '2026-12-24': { text: 'Braai' } }, slots: {} };
+const xmas = { days: { '2026-12-23': { recipe: 'roast-leg-of-lamb', extra: ['mustard-gammon', 'lamb-gravy', 'green-beans', 'coconut-rice'] } }, sat: { '2026-12-23': 'lunch' } };
 const fast = { plan: 16, active: null, history: [{ start: Date.parse(NOW) - 9e7, end: Date.parse(NOW) - 3e7, goal: 16 }] };
 const SCREENS = {
   home: ['', { grocery: GROCERY }],
@@ -19,6 +20,8 @@ const SCREENS = {
   'fasting, busy': ['#/fast', { fasting: { ...fast, active: { start: Date.parse(NOW) - 3e7, goal: 16 } } }],
   'work week': ['#/plan', { plan }],
   holiday: ['#/plan', { plan, ...HOLIDAY, ...VIS }],
+  'meal with several dishes': ['#/plan', { plan: xmas }],
+  'cook plan': ['#/cook/2026-12-23', { plan: xmas, 'cookTicks': { '2026-12-23': { 'mustard-gammon.0': 1 } } }],
   fishing: ['#/vis', VIS],
   mussels: ['#/vis', { ...VIS, visMode: 'mussels' }],
   settings: ['#/settings']
@@ -28,7 +31,11 @@ const POPUPS = {
   'add to list': ['#/r/lemon-poppy-muffins', '#addList'],
   'send to to-do': ['#/list', '[data-tolist=a]', { grocery: GROCERY, todos: TODOS }],
   'send to grocery': ['#/todo/todo', '[data-shop=q]', { todos: TODOS }],
-  'pick a meal': ['#/plan', '.meal']
+  'pick a meal': ['#/plan', '.meal'],
+  'add a dish': ['#/plan', '[data-adddish]', { plan }],
+  'serve time': ['#/plan', '[data-cook]', { plan: xmas }],
+  'put a saved plan on a day': ['#/plan', '[data-useplan]'],
+  'save a cook plan': ['#/cook/2026-12-23', '#cookSave', { plan: xmas }]
 };
 
 async function check(page) {

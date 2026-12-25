@@ -584,3 +584,39 @@ dialog .toast { top: calc(var(--safe-top) + 10px); bottom: auto; }
 .ahead div { flex: 1; line-height: 1.35; }
 .ahead small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .ahead .btn { min-height: 44px; }
+
+/* ---------- Eet: several dishes and Cook Plan ---------- */
+.dishes { list-style: none; margin: 0; padding: 0; }
+.dishes li { display: flex; align-items: center; gap: 8px; font-size: 16px; min-height: 44px; }
+.dishes li span { flex: 1; min-width: 0; }
+.dishx { width: 44px; height: 44px; flex: 0 0 44px; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.dishrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dishrow .linkbtn { font-size: 14px; font-style: italic; color: var(--muted); text-decoration: none; }
+.dishrow .btn { min-height: 44px; }
+.sech { font-family: 'Archivo Black', sans-serif; font-weight: 400; color: var(--tan); text-transform: uppercase; font-size: 16px; letter-spacing: 0.5px; margin: 22px 4px 8px; }
+.savedplan { display: flex; align-items: center; gap: 8px; padding: 10px 6px 10px 14px; margin-bottom: 8px; border-style: dashed; background: rgba(255, 255, 255, 0.5); }
+.savedplan .sptxt { flex: 1; min-width: 0; }
+.savedplan small { display: block; color: var(--muted); font-size: 12px; }
+.savedplan .btn { min-height: 44px; }
+.servebox { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
+.servebox input { font-family: 'Archivo Black', sans-serif; font-size: 30px; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; min-height: 56px; }
+.servebox span { font-size: 13px; color: var(--muted); }
+.servebox b { color: var(--slate); }
+.servelist { list-style: none; margin: 0 0 6px; padding: 0; }
+.servelist li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 6px 2px; border-bottom: 1px solid rgba(0, 0, 0, 0.07); }
+.servelist small { color: var(--muted); white-space: nowrap; }
+.cooknote { border: 2px solid var(--teal); border-radius: 14px; padding: 8px 12px; font-size: 13px; background: #fff; margin: 8px 0; color: var(--ink); }
+.cooknote.bad { border-color: #c0704f; color: #8c3f22; }
+.cookplan .chips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 10px 0 4px; }
+.cookplan .chip { border-radius: 12px; padding: 4px 10px; font-size: 13px; border: 2px solid var(--border); background: #fff; }
+.cookplan .chip.hands { background: var(--slate); border-color: var(--slate); color: #fff; }
+.cookplan .chip.wait { background: var(--sage); }
+.cookhint { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+.cooklist li { align-items: flex-start; }
+.cooklist .ctime { flex: 0 0 48px; font-family: 'Archivo Black', sans-serif; font-size: 14px; color: var(--slate); padding-top: 2px; }
+.cooklist .txt { flex: 1; min-width: 0; font-size: 15px; }
+.cooklist .txt small { display: block; color: var(--muted); font-size: 12px; font-style: italic; }
+.cooklist .ctimer { flex: 0 0 auto; min-height: 44px; min-width: 56px; margin: -8px 0 -8px; padding: 0 10px; border: 2px solid var(--teal); border-radius: 14px; background: #fff; color: var(--slate); font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.cooklist li.next { background: #fff; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--slate); }
+.cooklist li.sit { cursor: default; background: var(--sage); border-radius: 12px; font-style: italic; font-size: 13px; padding: 8px 10px; margin: 4px 0; border-bottom: 0; }
+.cooklist li.serve { cursor: default; font-weight: 700; }
