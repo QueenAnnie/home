@@ -67,9 +67,9 @@ test('an oven clash that can’t be sorted is shown as a warning', async ({ page
 });
 
 test('a recipe without cooking times starts at its rough time', async ({ page }) => {
-  await open(page, '#/cook/2026-12-25', { plan: { days: { '2026-12-25': { recipe: 'green-beans', extra: ['butternut-sop'] } }, sat: { '2026-12-25': 'lunch' } } });
-  await expect(page.locator('.cooknote', { hasText: 'Butternut Sop has no cooking times yet' })).toContainText('its oven heat isn’t checked');
-  await expect(page.locator('.cooklist li', { hasText: 'Start Butternut Sop' }).locator('.ctime')).toHaveText('11:15');
+  await open(page, '#/cook/2026-12-25', { plan: { days: { '2026-12-25': { recipe: 'green-beans', extra: ['kombucha'] } }, sat: { '2026-12-25': 'lunch' } } });
+  await expect(page.locator('.cooknote', { hasText: 'Kombucha has no cooking times yet' })).toBeVisible();
+  await expect(page.locator('.cooklist li', { hasText: 'Start Kombucha' }).locator('.ctime')).toHaveText('12:30');
 });
 
 test('saving a plan, then putting it on another day', async ({ page }) => {
@@ -87,6 +87,12 @@ test('saving a plan, then putting it on another day', async ({ page }) => {
   await expect.poll(async () => (await stored(page, 'plan')).days['2026-12-27']).toEqual({ recipe: 'roast-leg-of-lamb', extra: ['mustard-gammon', 'lamb-gravy', 'green-beans', 'coconut-rice'], serve: '13:00', name: 'Big lunch' });
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(async () => (await stored(page, 'plan')).days['2026-12-27']).toBeUndefined();
+});
+
+test('every meal recipe has Cook Plan times', async ({ page }) => {
+  await open(page, '#/recipes');
+  const missing = await page.evaluate(() => window.RECIPES.filter((r) => !r.cook && r.method !== 'ferment' && r.id !== 'olywe').map((r) => r.id));
+  expect(missing).toEqual([]);
 });
 
 test('Christmas Lunch is a starter saved plan, and recipes are untouched', async ({ page }) => {

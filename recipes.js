@@ -49,6 +49,13 @@ window.RECIPES = [
   },
   {
     id: "lemon-poppy-muffins", title: "Lemon Poppy", sub: "Muffins", cat: "nommies", method: "airfryer",
+    cook: {
+      steps: [
+        { t: 35, do: "Muffins: whisk the eggs, oil, sour cream, sugar and vanilla. Gently stir in the flour, baking powder and salt (don't over mix). Fold in the blueberries, lemon and poppy seeds. Spoon into the moulds.", hands: 10 },
+        { t: 25, do: "Muffins into the air fryer at 165°C for 15 minutes.", hands: 1, timer: 15 },
+        { t: 10, do: "Muffins out. Let them cool for 5 to 10 minutes, then move them to a rack.", hands: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 cups flour",
@@ -108,6 +115,13 @@ window.RECIPES = [
   },
   {
     id: "savory-muffins", title: "Savory", sub: "Muffins", cat: "nommies", method: "airfryer",
+    cook: {
+      steps: [
+        { t: 30, do: "Savoury muffins: beat the eggs, mix in everything else and scoop into the moulds, only 1/3 full.", hands: 8 },
+        { t: 17, do: "Muffins into the air fryer at 175°C for 14 minutes.", hands: 1, timer: 14 },
+        { t: 3, do: "Muffins out.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1.5 cup flour",
@@ -131,6 +145,14 @@ window.RECIPES = [
   },
   {
     id: "pannekoek", title: "Pannekoek", sub: "Dis al", cat: "nommies", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Make the pancake batter: sift the dry ingredients, whisk the eggs with the milk, water, lemon juice and oil, and stir it all together. Keep it in the fridge.", mins: 10 }
+      ],
+      steps: [
+        { t: 30, do: "Pan on and start baking the pancakes. Keep the baked ones warm on a plate over a pot of simmering water.", hands: 28 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "240g (500ml) meel (2k)",
@@ -152,6 +174,14 @@ window.RECIPES = [
   },
   {
     id: "liver-pate", title: "Liver", sub: "Pate", cat: "meals", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Make the pâté (about 2 hours, mostly simmering), put it into containers and let it set in the fridge. A day ahead is fine.", mins: 30 }
+      ],
+      steps: [
+        { t: 10, do: "Pâté out of the fridge.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "4 large onions, diced",
@@ -179,6 +209,13 @@ window.RECIPES = [
   },
   {
     id: "apple-cinnamon-muffins", title: "Apple Cinnamon", sub: "Muffins", cat: "nommies", method: "airfryer",
+    cook: {
+      steps: [
+        { t: 35, do: "Muffins: mix the dry ingredients. Whisk the wet ingredients and stir in the dry ones. Fold in the apple, zest and lemon juice. Spoon into the moulds.", hands: 10 },
+        { t: 25, do: "Muffins into the air fryer at 165°C for 15 minutes.", hands: 1, timer: 15 },
+        { t: 10, do: "Muffins out. Let them cool for 5 to 10 minutes, then move them to a rack.", hands: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 cups flour",
@@ -203,6 +240,15 @@ window.RECIPES = [
   },
   {
     id: "cheesy-carrot-mash", title: "Cheesy Carrot", sub: "Mash", cat: "meals", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Peel and chop the carrots and potatoes. Keep them covered in cold water in the pot.", mins: 15 }
+      ],
+      steps: [
+        { t: 35, do: "Carrots and potatoes on to boil until tender (about 20 minutes).", hands: 2, timer: 20 },
+        { t: 12, do: "Drain, stir in the butter, cheese and nutmeg, and mash. Lid on to keep warm.", hands: 7 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 potatoes, diced",
@@ -220,6 +266,14 @@ window.RECIPES = [
   },
   {
     id: "onion-pickles", title: "Onion", sub: "Pickles", cat: "stuff", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Make the onion pickles at least 3 days before, so they're ready.", mins: 15 }
+      ],
+      steps: [
+        { t: 2, do: "Onion pickles out of the fridge.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "Onions",
@@ -241,6 +295,14 @@ window.RECIPES = [
   },
   {
     id: "plaatkoekies", title: "Plaat", sub: "Koekies", cat: "nommies", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Mix the plaatkoekie batter until there are no lumps.", mins: 10 }
+      ],
+      steps: [
+        { t: 25, do: "Very hot pan with a little oil. Spoon in the batter, flip when bubbles show on top, and take off when they puff up. Keep going until the batter is used.", hands: 23 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "500 ml koekmeel",
@@ -264,6 +326,15 @@ window.RECIPES = [
   },
   {
     id: "egg-salad", title: "Egg Salad", sub: "Keto", cat: "meals", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Hard boil, peel and chop the eggs.", mins: 20 },
+        { do: "Mix everything in a bowl, season, and keep it in the fridge.", mins: 10 }
+      ],
+      steps: [
+        { t: 2, do: "Egg salad out of the fridge. Garnish with extra green onions.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "7 large whole eggs (hard boiled, peeled, finely chopped)",
@@ -285,6 +356,14 @@ window.RECIPES = [
   },
   {
     id: "piesangbrood", title: "Piesang", sub: "Brood", cat: "nommies", method: "oven",
+    cook: {
+      hold: 60,
+      steps: [
+        { t: 85, do: "Oven on at 180°C. Cream the margarine and sugar, beat in the eggs one by one, fold in the banana, then add the dry ingredients and milk in turns.", hands: 15, oven: [180, 15] },
+        { t: 70, do: "Banana bread into the oven for about an hour.", hands: 2, timer: 60, oven: [180, 60] },
+        { t: 10, do: "Banana bread out. Let it cool a little before slicing.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "125 g margarien",
@@ -308,6 +387,14 @@ window.RECIPES = [
   },
   {
     id: "hawermoutkoekies", title: "Hawermout", sub: "Koekies", cat: "nommies", method: "oven",
+    cook: {
+      hold: 60,
+      steps: [
+        { t: 45, do: "Oven on at 180°C. Mix the dry ingredients and sugar, melt in the butter and syrup, add the bicarb and milk, and press it into the pan.", hands: 12, oven: [180, 10] },
+        { t: 35, do: "Oat squares into the oven for 15 to 20 minutes.", hands: 1, timer: 18, oven: [180, 20] },
+        { t: 15, do: "Out. Cut into squares while warm and soft, and leave in the pan for 10 to 15 minutes to firm up.", hands: 3, timer: 12 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "250 ml margarien (1k)",
@@ -334,6 +421,15 @@ window.RECIPES = [
   {
     id: "butternut-sop", title: "Butternut", sub: "Sop", cat: "meals", method: "oven",
     supper: true, mins: 105, batch: true,
+    cook: {
+      hold: 30,
+      steps: [
+        { t: 105, do: "Oven on at 180°C.", hands: 1, oven: [180, 15] },
+        { t: 90, do: "Butternut cut side up on a tray, oil, salt and pepper. Roast for 70 to 90 minutes, until very tender.", hands: 5, timer: 75, oven: [180, 75] },
+        { t: 15, do: "Scoop out the seeds, then scoop the flesh into the blender with the ginger and coconut milk. Blend until smooth.", hands: 8 },
+        { t: 7, do: "Heat the soup in a pot, adding water or coconut milk until it's how you like it.", hands: 4, last: true }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1 butternut squash (1.5kg / 3-pound), halved lengthwise",
@@ -354,6 +450,18 @@ window.RECIPES = [
   {
     id: "pork-banger-pasta", title: "Pork Banger Pasta", sub: "With Basil Pesto", cat: "meals", method: "stove",
     supper: true, mins: 40, batch: true, thaw: "bangers",
+    cook: {
+      ahead: [
+        { do: "Squeeze the meat out of the sausages, mix in the breadcrumbs and roll small balls. Keep them in the fridge.", mins: 15 },
+        { do: "Dice the onion and red pepper.", mins: 5 }
+      ],
+      steps: [
+        { t: 30, do: "Fry the onion and red pepper in olive oil until cooked.", hands: 6 },
+        { t: 22, do: "Add the boiling water, cream and pesto. Medium heat, add the pork balls and turn them now and then.", hands: 4 },
+        { t: 18, do: "Pasta into boiling water.", hands: 2, timer: 12 },
+        { t: 4, do: "Break a ball open to check it's cooked through. Add the Parmesan and the sauce to the pasta and mix.", hands: 4 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1 packet Eskort pork bangers",
@@ -382,6 +490,13 @@ window.RECIPES = [
   },
   {
     id: "chocolate-muffins", title: "Chocolate", sub: "Muffins", cat: "nommies", method: "airfryer",
+    cook: {
+      steps: [
+        { t: 35, do: "Muffins: whisk the eggs, oil, sour cream, sugar, cacao and vanilla. Gently stir in the flour, baking powder and salt (don't over mix). Fold in the chocolate chips. Spoon into the moulds.", hands: 10 },
+        { t: 25, do: "Muffins into the air fryer at 165°C for 15 minutes.", hands: 1, timer: 15 },
+        { t: 10, do: "Muffins out. Let them cool for 5 to 10 minutes, then move them to a rack.", hands: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 cups flour",
@@ -406,6 +521,17 @@ window.RECIPES = [
   {
     id: "frikadelle", title: "Frikadelle", sub: "Met Sous", cat: "meals", method: "stove",
     supper: true, mins: 60, batch: true, thaw: "mince",
+    cook: {
+      ahead: [
+        { do: "Blend the bread, onion, stock cube, thyme, chili and soup powder. Mix into the mince, roll the balls and leave them in the fridge for at least 30 minutes.", mins: 20 }
+      ],
+      steps: [
+        { t: 45, do: "High heat, cover the bottom of the pan with oil and brown the frikkadelle on both sides.", hands: 12 },
+        { t: 33, do: "Arrange the balls in a circle with a space in the middle. Add the sauce ingredients and salt, bring to the boil, then medium heat.", hands: 4 },
+        { t: 25, do: "Spoon sauce from the middle over the balls.", hands: 2 },
+        { t: 12, do: "Sauce thicker? Turn the heat to low until serving.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Frikadelle", type: "ing", items: [
         "1 pakkie mince",
@@ -442,6 +568,15 @@ window.RECIPES = [
   },
   {
     id: "appeltert", title: "Appeltert", sub: "Ouma Nelia", cat: "nommies", method: "oven",
+    cook: {
+      hold: 30,
+      steps: [
+        { t: 70, do: "Oven on at 180°C. Cream the butter and sugar, add the dry ingredients, eggs and milk. Pour into a greased dish and spoon the chopped apples over.", hands: 15, oven: [180, 15] },
+        { t: 55, do: "Apple tart into the oven for about 40 minutes, until cooked.", hands: 1, timer: 40, oven: [180, 40] },
+        { t: 15, do: "Boil the sauce ingredients together.", hands: 5 },
+        { t: 12, do: "Tart out. Pour the hot sauce over.", hands: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "37.5 ml (3e) botter",
@@ -466,6 +601,15 @@ window.RECIPES = [
   },
   {
     id: "mixed-veggies", title: "Mixed Veggies", sub: "a la Mamma", cat: "meals", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Shred the cabbage and carrot and slice the onion. Keep them in the fridge.", mins: 15 }
+      ],
+      steps: [
+        { t: 25, do: "Veggies into a large pan with the olive oil, soy sauce, pepper, butter and a little water. Steam on medium heat.", hands: 3 },
+        { t: 10, do: "Water gone and veggies tender: add butter and fry on high until done. Salt to taste.", hands: 8 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "Chopped cabbage",
@@ -487,6 +631,19 @@ window.RECIPES = [
   {
     id: "hoender-pasta-sous", title: "Hoender Pasta", sub: "Sous", cat: "meals", method: "stove",
     supper: true, mins: 30, batch: true, thaw: "chicken",
+    cook: {
+      ahead: [
+        { do: "Chop the onions and cut up the chicken. Keep the chicken in the fridge.", mins: 10 },
+        { do: "Stir the flour with a little milk or cream into a smooth paste, then stir in the rest of the milk. Keep it in the fridge.", mins: 5 }
+      ],
+      steps: [
+        { t: 30, do: "Pasta on, so it's ready with the sauce.", hands: 2, timer: 12 },
+        { t: 28, do: "Fry the onions in oil with black pepper and thyme.", hands: 5 },
+        { t: 22, do: "Add the chicken and fry until cooked.", hands: 8 },
+        { t: 12, do: "Add a little milk and the stock cube and stir until melted. Pour in the flour mix and stir all the time until thick enough.", hands: 10 },
+        { t: 2, do: "Pour the sauce over the pasta and mix.", hands: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "Pasta",
@@ -514,6 +671,19 @@ window.RECIPES = [
   },
   {
     id: "brood", title: "Brood", sub: "Met Kits Gis", cat: "stuff", method: "oven",
+    cook: {
+      hold: 60,
+      ahead: [
+        { do: "Mix the flour, yeast, salt and water. Cover and let it rise for 2 to 3 hours (or keep it in the fridge for up to 3 days).", mins: 5 }
+      ],
+      steps: [
+        { t: 85, do: "Dough from the fridge? Take it out now. Dutch oven into the oven with the lid on, oven on at 230°C (220°C fan).", hands: 2, oven: [230, 30] },
+        { t: 55, do: "Shape the dough with about 6 folds and flip it onto baking paper, seam side down.", hands: 5 },
+        { t: 52, do: "Dough into the hot pot with the paper, lid on. Bake for 30 minutes.", hands: 3, timer: 30, oven: [230, 30] },
+        { t: 22, do: "Lid off. Bake for 12 more minutes, until deep golden.", hands: 1, timer: 12, oven: [230, 12] },
+        { t: 10, do: "Bread out. Cool on a rack for 10 minutes before slicing.", hands: 1, timer: 10 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "3 cups (450g) flour",
@@ -560,6 +730,14 @@ window.RECIPES = [
   {
     id: "korean-mayak-eggs", title: "Korean", sub: "Mayak Eggs", cat: "meals", method: "stove",
     prep: "Make the eggs tonight, they go in the fridge overnight",
+    cook: {
+      ahead: [
+        { do: "The day before: soft boil and peel the eggs. Mince and chop everything else, mix it in a container that seals, add the eggs and leave them in the fridge overnight.", mins: 25 }
+      ],
+      steps: [
+        { t: 5, do: "Mayak eggs out of the fridge. Serve with rice.", hands: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "½ cup water",
@@ -584,6 +762,12 @@ window.RECIPES = [
   },
   {
     id: "koek-in-n-koppie", title: "Koek", sub: "In 'n Koppie", cat: "nommies", method: "oven",
+    cook: {
+      steps: [
+        { t: 8, do: "Mix the wet and dry ingredients separately, then together.", hands: 4 },
+        { t: 4, do: "Microwave for 2 minutes.", hands: 1, timer: 2 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "3 eetlepels meel",
@@ -605,6 +789,14 @@ window.RECIPES = [
   },
   {
     id: "wortelslaai", title: "Wortel", sub: "Slaai", cat: "salads",
+    cook: {
+      ahead: [
+        { do: "Shred the carrots, chop the onion finely and mix everything. Keep it in the fridge.", mins: 15 }
+      ],
+      steps: [
+        { t: 2, do: "Wortelslaai out of the fridge. Stir it once.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "4 groot wortels",
@@ -626,6 +818,14 @@ window.RECIPES = [
   },
   {
     id: "melktert", title: "Melktert", sub: "Celeste", cat: "nommies", method: "oven",
+    cook: {
+      ahead: [
+        { do: "Make the melktert at least 3 hours before: it needs 2 to 3 hours in the fridge to set.", mins: 25 }
+      ],
+      steps: [
+        { t: 5, do: "Melktert out of the fridge.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1 litre milk",
@@ -652,6 +852,15 @@ window.RECIPES = [
   },
   {
     id: "blomkoolrys", title: "Blomkool", sub: "Rys", cat: "meals", method: "stove",
+    cook: {
+      ahead: [
+        { do: "Pulse the cauliflower to a couscous texture. Chop the onion and garlic.", mins: 10 }
+      ],
+      steps: [
+        { t: 15, do: "Fry the onion and garlic in oil and butter until the onion is soft.", hands: 6 },
+        { t: 8, do: "Add the cauliflower, salt and pepper and fry for 5 minutes on medium.", hands: 5, timer: 5 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1/2 klein blomkoolkop",
@@ -671,6 +880,19 @@ window.RECIPES = [
   },
   {
     id: "bread-rolls", title: "Bread Rolls", sub: "Air Fryer Pull Apart", cat: "nommies", method: "airfryer",
+    cook: {
+      hold: 30,
+      ahead: [
+        { do: "Rub the butter into the flour with your fingers.", mins: 5 }
+      ],
+      steps: [
+        { t: 45, do: "Warm the oil and butter until lukewarm. Add with the yeast to the dough and knead for 5 minutes.", hands: 10 },
+        { t: 35, do: "Proof in the air fryer for 10 minutes at 60°C.", hands: 1, timer: 10 },
+        { t: 25, do: "Shape balls, pack them into the basket and brush with egg wash.", hands: 8 },
+        { t: 17, do: "Rolls into the air fryer for 15 minutes at 180°C.", hands: 1, timer: 15 },
+        { t: 2, do: "Rolls out.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "450 g plain flour",
@@ -695,6 +917,15 @@ window.RECIPES = [
   },
   {
     id: "broccoli-slaai", title: "Broccoli", sub: "Slaai", cat: "salads",
+    cook: {
+      ahead: [
+        { do: "Rinse, dry and finely chop the veggies. Fry the bacon and mix it with the broccoli and cauliflower while warm. Let it cool.", mins: 20 },
+        { do: "Warm the sauce on the stove, mix everything, and season with white pepper and Aromat. Keep it in the fridge.", mins: 10 }
+      ],
+      steps: [
+        { t: 2, do: "Broccoli slaai out of the fridge. Stir it once.", hands: 1 }
+      ]
+    },
     sections: [
       { h: "Slaai", type: "ing", items: [
         "1 kop broccoli",
@@ -721,6 +952,18 @@ window.RECIPES = [
   {
     id: "coconut-chicken-rice", title: "Coconut", sub: "Chicken & Rice", cat: "meals", method: "stove",
     supper: true, mins: 35, thaw: "chicken",
+    cook: {
+      ahead: [
+        { do: "Slice the onions.", mins: 5 }
+      ],
+      steps: [
+        { t: 35, do: "Fry the chicken until golden on both sides. Take it out and chop into bite-size pieces.", hands: 10 },
+        { t: 25, do: "Fry the onions in the same pan until done.", hands: 5 },
+        { t: 20, do: "Add half the coconut milk, the stock cubes, chili paste and flakes and stir. Then the rest of the coconut milk, the water, rice and chicken.", hands: 4 },
+        { t: 16, do: "Once it boils, heat to low, lid on, for 10 minutes.", hands: 1, timer: 10 },
+        { t: 6, do: "Stir, lid back on, 5 more minutes.", hands: 1, timer: 5 }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "4 chicken breasts or 8 deboned chicken thighs",
@@ -746,6 +989,15 @@ window.RECIPES = [
   {
     id: "pan-fried-kob", title: "Pan-Fried Kob", sub: "Lemon Garlic Butter", cat: "meals", method: "stove",
     supper: true, mins: 15, thaw: "kob",
+    cook: {
+      steps: [
+        { t: 12, do: "Pat the fish very dry, season it, and lightly dust the skin side with flour.", hands: 4 },
+        { t: 8, do: "Heat the oil in a large pan over medium-high heat until shimmering.", hands: 1 },
+        { t: 7, do: "Fish in skin side down, press for 10 seconds, and fry without moving for 4 minutes.", hands: 4, timer: 4 },
+        { t: 3, do: "Flip, add the butter and garlic, and spoon the foaming butter over for 2 minutes.", hands: 2, timer: 2 },
+        { t: 1, do: "Lemon juice and parsley over, and serve straight away.", hands: 1, last: true }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "2 kob fillets, skin on",
@@ -773,6 +1025,18 @@ window.RECIPES = [
     id: "mussels-white-wine", title: "Mussels", sub: "Garlic & White Wine", cat: "meals", method: "stove",
     mins: 30,
     pick: "1 kg fresh mussels in the shell",
+    cook: {
+      ahead: [
+        { do: "Check for red tide warnings first. Scrub the mussels, pull off the beards, and throw away cracked ones or ones that stay open. Keep them cold under a damp cloth.", mins: 15 },
+        { do: "Chop the onion, garlic and parsley.", mins: 5 }
+      ],
+      steps: [
+        { t: 15, do: "Melt the butter in a large pot on medium. Fry the onion for 5 minutes, then the garlic for 1 minute.", hands: 7 },
+        { t: 8, do: "Heat up, pour in the wine and boil for 2 minutes.", hands: 1, timer: 2 },
+        { t: 6, do: "Mussels in, lid on, steam for 4 to 6 minutes, shaking the pot now and then.", hands: 2, timer: 5 },
+        { t: 1, do: "Off the heat. Throw away any that stayed shut. Stir in the cream and parsley and serve with the lemon and bread.", hands: 2, last: true }
+      ]
+    },
     sections: [
       { h: "Ingredients", type: "ing", items: [
         "1 kg fresh mussels in the shell",
