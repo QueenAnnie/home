@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.14 (describes the app as built on `main`, 24 December 2026) |
+| Version | 1.15 (describes the app as built on `main`, 25 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #25 |
 
@@ -114,6 +114,12 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | MP-18 | A leftovers day shall show which day it was cooked, add nothing to the grocery list, and warn if there is no double batch in the 3 days before it. | v1.12 |
 | MP-19 | **Plan next week for me** (or this week, when it has open work nights) shall suggest a double batch for Sunday, its leftovers for a work night, and quick suppers for the other work nights, starting with those not planned for the longest time. Days with a meal and holidays are left alone. **Swap** gives another idea or leaves the day open. Using it plans the meals and adds everything for those days, and for meals already planned up to Saturday, to the grocery list, with Undo. | v1.12 |
 | MP-20 | From 16:00 on the evening before a planned meal that needs thawing or making ahead, the home screen shall show a reminder with **Done** (with Undo). It shall not show for holiday days. It only shows while the app is open. | v1.12 |
+| MP-21 | A planned recipe shall take more dishes with **+ Add a dish**. Each extra dish shows under the meal with a × to take it off (with Undo). Picking a new main dish keeps the others. Every dish counts for **Add this week to grocery list** and **Plan next week for me**. | v1.15 |
+| MP-22 | A meal with two or more dishes shall show **Plan the cook**. It asks when the meal is served (starting at 08:00, 13:00 or 18:30 for breakfast, lunch or supper), shows when to start and the hands-on time, then opens the Cook Plan. | v1.15 |
+| MP-23 | The Cook Plan shall work back from the serve time using each recipe's cooking times (`cook` in `recipes.js`). It shall list **Get ahead** first: prep that can be done any time before cooking starts, even the night before. Then **On the day**: every timed step of every dish in one list, ending with Serve. | v1.15 |
+| MP-24 | The Cook Plan shall show the hands-on and waiting time, a "Nothing to do until …" line for quiet spells of 20 minutes or more, and a ▶ timer button on steps that need one (KT-04 names it "<Recipe> · 20m"). Steps can be ticked off and are remembered per day. Today, the next step is outlined. | v1.15 |
+| MP-25 | When two dishes need the oven at different heats at once, the dish that comes out first shall be made ready earlier, as far as it can wait (for example resting meat), and the Cook Plan says so. If that isn't enough, it shall warn about the clash. A recipe without cooking times starts at its rough cooking time, and the Cook Plan says that it can't check it. | v1.15 |
+| MP-26 | **Save this plan** shall keep the dishes, meal time and serve time under a name, under **Saved plans** at the bottom of Eet, not with the recipes. **Put on a day** shall plan a saved plan on any of the next 14 days (with Undo); × deletes it (with Undo). Christmas Lunch comes as a starter. Saved plans are part of the backup. | v1.15 |
 
 ### 5.6 Kitchen timers
 

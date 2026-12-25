@@ -1265,7 +1265,7 @@
   // How many times a recipe is planned from the start of this week onwards (for the ×2 label).
   function plannedTimes(rid) {
     var from = ymd(mondayOf(new Date())), n = 0;
-    Object.keys(plan.days).forEach(function (k) { if (k >= from && plan.days[k].recipe === rid) n++; });
+    Object.keys(plan.days).forEach(function (k) { if (k >= from && dishesOf(plan.days[k]).indexOf(rid) > -1) n++; });
     return n;
   }
   // Sort key for "Combine A–Z": ignore leading amounts and units so "2 eggs" sits next to "3 eggs".
@@ -1284,6 +1284,7 @@
     if (!m) return 'Meal Plan';
     // Only the recipe's title, not its subtitle ("Lamb, Gammon & Sides"), so it fits on one line.
     var name = m.recipe && byId[m.recipe] ? byId[m.recipe].title : mealName(m);
+    if (m.name) name = m.name; // a saved plan, like Christmas Lunch
     return ({ breakfast: 'Breakfast: ', lunch: 'Lunch: ' }[slotOf(today)] || 'Tonight: ') + name;
   }
   function ingredientsOf(r) {
@@ -1682,6 +1683,7 @@
       var n = 0, end = ymd(addDays(target.mon, 5));
       Object.keys(plan.days).filter(function (k) { return k >= days[0] && k <= end && !add[k]; }).forEach(function (k) {
         var m = plan.days[k]; if (byId[m.recipe]) n += addRecipeToGrocery(byId[m.recipe], m.have, m.x);
+        dishesOf(m).slice(1).forEach(function (id) { n += addRecipeToGrocery(byId[id]); });
       });
       Object.keys(add).forEach(function (k) { if (add[k].recipe) n += addRecipeToGrocery(byId[add[k].recipe], null, add[k].x, true); });
       return n;
@@ -1913,11 +1915,12 @@
         }).join('') + '</select></div>' +
         '<div class="mealrow"><button class="meal" data-pick="' + k + '">' + (m ? esc(mealName(m)) : '<span class="placeholder">+ Choose a meal</span>') + '</button>' +
         (m ? '<button class="grip" data-grip="' + k + '" aria-label="Move ' + esc(mealName(m)) + ' to another day. Tap to pick a day, drag, or use the up and down arrow keys.">' + GRIP_SVG + '</button>' : '') + '</div>' +
-        (idea && idea.day === k ? ideaHtml(idea.low) : '') + cookLine(k, d, m) + tideLine(k, m) + fastLine(k, d, m) + '</div>';
+        dishHtml(k, m) + (idea && idea.day === k ? ideaHtml(idea.low) : '') + cookLine(k, d, m) + tideLine(k, m) + fastLine(k, d, m) + '</div>';
     }
     html += '</div><button class="btn primary bigbtn wide" id="weekToList">Add this week to grocery list</button>' +
-      '<p class="hint">Free-text meals (like “Braai”) and leftovers are skipped.</p>' + musselFooter();
+      '<p class="hint">Free-text meals (like “Braai”) and leftovers are skipped.</p>' + savedPlansHtml() + musselFooter();
     app.innerHTML = html;
+    wireSavedPlans();
 
     app.querySelector('.days').addEventListener('change', function (e) {
       var sl = e.target.closest('[data-slot]'); if (!sl) return;
@@ -1946,6 +1949,12 @@
       }
       var bt = e.target.closest('[data-batch]');
       if (bt) { openBatch(bt.dataset.batch); return; }
+      var ad = e.target.closest('[data-adddish]');
+      if (ad) { openDishPicker(ad.dataset.adddish); return; }
+      var ud = e.target.closest('[data-undish]');
+      if (ud) { removeDish(ud.dataset.undish, ud.dataset.id); return; }
+      var ck = e.target.closest('[data-cook]');
+      if (ck) { openServe(ck.dataset.cook, true); return; }
       var pk = e.target.closest('[data-pick]');
       if (pk) openMealPicker(pk.dataset.pick, function () { viewPlan(ymd(mon)); });
     });
@@ -1956,6 +1965,7 @@
       for (var i = 0; i < 7; i++) {
         var m = plan.days[ymd(addDays(mon, i))];
         if (m && m.recipe && byId[m.recipe] && (!week[m.recipe] || m.x === 2)) week[m.recipe] = m;
+        dishesOf(m).slice(1).forEach(function (id) { if (!week[id]) week[id] = {}; });
       }
       Object.keys(week).forEach(function (id) { meals++; items += addRecipeToGrocery(byId[id], week[id].have, week[id].x); });
       save('grocery', grocery); updateCartBadge();
@@ -2020,11 +2030,17 @@
     var oldR = old && old.recipe && byId[old.recipe];
     var newR = meal && meal.recipe && byId[meal.recipe];
     if (oldR && newR && newR.id === oldR.id) meal = old; // same meal picked again: keep its double batch
+    else if (newR && old && (old.extra || old.serve)) {
+      // A new main dish keeps the other dishes and the serve time.
+      var extra = (old.extra || []).filter(function (id) { return id !== newR.id; });
+      if (extra.length) meal.extra = extra;
+      if (old.serve) meal.serve = old.serve;
+    }
     if (meal) plan.days[dayKey] = meal; else delete plan.days[dayKey];
     savePlan(); done();
     if (!oldR || (newR && newR.id === oldR.id) || !recipeOnGrocery(oldR)) return;
     // Is the old recipe still planned on another day? Then keep its groceries.
-    var stillPlanned = Object.keys(plan.days).some(function (k) { return plan.days[k].recipe === oldR.id; });
+    var stillPlanned = Object.keys(plan.days).some(function (k) { return dishesOf(plan.days[k]).indexOf(oldR.id) > -1; });
     if (stillPlanned) return;
     hideToast();
     var bg = openSheet('Update grocery list',
@@ -2038,6 +2054,286 @@
       var removed = removeRecipeFromGrocery(oldR), added = newR ? addRecipeToGrocery(newR) : 0;
       save('grocery', grocery); updateCartBadge(); close();
       toast('Removed ' + removed + ', added ' + added + ' items');
+    });
+  }
+
+  // ---------- Eet: Cook Plan (several dishes for one meal) ----------
+  // A planned meal can hold more dishes: plan.days[k].extra = [recipe ids], serve = 'HH:MM', name = saved plan name.
+  // Cook Plan works back from the serve time using each recipe's cook data (see recipes.js).
+  var SERVE_AT = { breakfast: '08:00', lunch: '13:00', supper: '18:30' };
+  var SIT_GAP = 20; // a quiet spell of this many minutes gets a "go sit down" line
+  var XMAS = { id: 'xmas', name: 'Christmas Lunch', slot: 'lunch', serve: '13:00', dishes: ['roast-leg-of-lamb', 'mustard-gammon', 'lamb-gravy', 'green-beans', 'coconut-rice'] };
+  var cookPlans = load('cookPlans', null);
+  if (!Array.isArray(cookPlans)) cookPlans = [XMAS]; // a starter, saved once anything changes
+  function saveCookPlans() { save('cookPlans', cookPlans); }
+  var cookTicks = load('cookTicks', {});
+  (function () {
+    var cutoff = ymd(addDays(mondayOf(new Date()), -28)), old = Object.keys(cookTicks).filter(function (k) { return k < cutoff; });
+    old.forEach(function (k) { delete cookTicks[k]; });
+    if (old.length) save('cookTicks', cookTicks);
+  })();
+  function dishesOf(m) {
+    if (!m || !m.recipe || !byId[m.recipe]) return [];
+    return [m.recipe].concat((m.extra || []).filter(function (id) { return byId[id] && id !== m.recipe; }));
+  }
+  function serveOf(k, m) { return (m && m.serve) || SERVE_AT[slotOf(parseYmd(k))]; }
+  function hm(min) { min = ((Math.round(min) % 1440) + 1440) % 1440; return pad2(Math.floor(min / 60)) + ':' + pad2(min % 60); }
+  function toMin(s) { var p = String(s).split(':'); return +p[0] * 60 + +p[1]; }
+  function durText(n) { var h = Math.floor(n / 60), m = n % 60; return h ? h + 'h' + (m ? ' ' + m + 'm' : '') : m + ' min'; }
+
+  // The plan for these dishes, served at serve ('HH:MM'):
+  // { ahead: [...], steps: [...] sorted by time, notes: [{ text, bad }], start, serve, hands, wait, aheadMins }
+  function cookPlan(ids, serve) {
+    var at = toMin(serve), shift = {}, why = {}, notes = [];
+    ids.forEach(function (id) { shift[id] = 0; });
+    function when(id, s) { return at - s.t - (s.last ? 0 : shift[id]); }
+    function ovenUse(id) {
+      var c = byId[id].cook;
+      return !c ? [] : c.steps.filter(function (s) { return s.oven; }).map(function (s) {
+        return { id: id, temp: s.oven[0], from: when(id, s), to: when(id, s) + s.oven[1] };
+      });
+    }
+    // Two dishes that need the oven at different heats at the same time: the one that comes out
+    // first is made ready earlier, if it can wait (resting meat, say). Otherwise it's a warning.
+    for (var round = 0; round < 10; round++) {
+      var uses = [].concat.apply([], ids.map(ovenUse)), clash = null;
+      uses.forEach(function (a) {
+        uses.forEach(function (b) {
+          if (!clash && a.id !== b.id && a.temp !== b.temp && a.from < b.to && b.from < a.to && a.to <= b.to) clash = [a, b];
+        });
+      });
+      if (!clash) break;
+      var a = clash[0], b = clash[1], need = a.to - b.from;
+      if (shift[a.id] + need <= (byId[a.id].cook.hold || 0)) { shift[a.id] += need; why[a.id] = b; continue; }
+      notes.push({ bad: true, text: 'Oven clash: ' + byId[a.id].title + ' needs ' + a.temp + '°C and ' + byId[b.id].title + ' needs ' + b.temp +
+        '°C from ' + hm(Math.max(a.from, b.from)) + ' to ' + hm(a.to) + '. Use another oven or the air fryer for one of them.' });
+      break;
+    }
+    ids.forEach(function (id) {
+      if (shift[id]) notes.push({ text: 'Oven sorted: ' + byId[id].title + ' comes out ' + shift[id] + ' minutes early to rest, so the oven can go to ' +
+        why[id].temp + '°C for the ' + byId[why[id].id].title.toLowerCase() + '.' });
+    });
+    var ahead = [], steps = [];
+    ids.forEach(function (id) {
+      var r = byId[id], c = r.cook, name = recipeLabel(r), dish = r.title;
+      if (!c) {
+        var mins = r.mins || COOK_MIN;
+        notes.push({ text: name + ' has no cooking times yet, so it just starts ' + mins + ' minutes before serving' + (r.method === 'oven' ? ' and its oven heat isn’t checked.' : '.') });
+        steps.push({ key: id + '.0', at: at - mins, text: 'Start ' + name + '. Follow the recipe from here.', id: id, dish: name, hands: 10, link: true });
+        return;
+      }
+      (c.ahead || []).forEach(function (s, i) { ahead.push({ key: id + '.a' + i, text: s.do, id: id, dish: dish, mins: s.mins || 5 }); });
+      c.steps.forEach(function (s, i) {
+        steps.push({ key: id + '.' + i, at: when(id, s), text: s.do, id: id, dish: dish, hands: s.hands || 2, timer: s.timer });
+      });
+    });
+    steps.sort(function (x, y) { return x.at - y.at; });
+    var start = steps.length ? steps[0].at : at, hands = 0, aheadMins = 0;
+    steps.forEach(function (s) { hands += s.hands; });
+    ahead.forEach(function (s) { aheadMins += s.mins; });
+    hands = Math.min(hands, at - start);
+    return { ahead: ahead, steps: steps, notes: notes, start: start, serve: at, hands: hands, wait: at - start - hands, aheadMins: aheadMins };
+  }
+
+  // The extra dishes on a planned day, and the buttons to add one or plan the cook.
+  function dishHtml(k, m) {
+    var ids = dishesOf(m);
+    if (!ids.length) return '';
+    return (ids.length > 1 ? '<ul class="dishes">' + ids.slice(1).map(function (id) {
+      var n = recipeLabel(byId[id]);
+      return '<li><span>+ ' + esc(n) + '</span><button class="dishx" data-undish="' + k + '" data-id="' + id + '" aria-label="Take ' + esc(n) + ' off this meal">×</button></li>';
+    }).join('') + '</ul>' : '') +
+      '<div class="dishrow"><button class="linkbtn" data-adddish="' + k + '">+ Add a dish</button>' +
+      (ids.length > 1 ? '<button class="btn primary" data-cook="' + k + '">⏱ Plan the cook' + (m.serve ? ' · ' + m.serve : '') + '</button>' : '') + '</div>';
+  }
+  function openDishPicker(k) {
+    var m = plan.days[k], have = dishesOf(m);
+    var bg = openSheet('Add a dish',
+      '<h2>Add a dish</h2><p>To go with ' + esc(mealName(m)) + '.</p>' +
+      '<input class="search" id="dishQ" aria-label="Search recipes" placeholder="Search recipes…" autocomplete="off">' +
+      '<div id="dishOpts" class="mealopts"></div><div class="row"><button class="btn" id="dCancel">Cancel</button></div>');
+    var q = bg.querySelector('#dishQ'), opts = bg.querySelector('#dishOpts');
+    var list = RECIPES.filter(function (r) { return have.indexOf(r.id) < 0; }).sort(function (a, b) {
+      var ca = a.cat === 'meals' || a.cat === 'salads' ? 0 : 1, cb = b.cat === 'meals' || b.cat === 'salads' ? 0 : 1;
+      return ca - cb || recipeLabel(a).localeCompare(recipeLabel(b));
+    });
+    function paint() {
+      var nv = norm(q.value.trim());
+      opts.innerHTML = list.filter(function (r) { return !nv || norm(recipeLabel(r)).indexOf(nv) > -1; }).map(function (r) {
+        return '<button class="mopt c-' + r.cat + '" data-r="' + r.id + '">' + (r.method ? '<img src="icons/' + r.method + '.png" alt="">' : '') +
+          '<span>' + esc(recipeLabel(r)) + '</span>' + (r.cook ? '<small>⏱ timed</small>' : r.mins ? '<small>' + minsText(r.mins) + '</small>' : '') + '</button>';
+      }).join('') || '<p>No recipes found.</p>';
+    }
+    paint();
+    q.addEventListener('input', paint);
+    bg.querySelector('#dCancel').addEventListener('click', function () { bg.close(); });
+    opts.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-r]'); if (!b) return;
+      bg.close();
+      m.extra = (m.extra || []).concat([b.dataset.r]); savePlan(); redrawPlan();
+      toast(byId[b.dataset.r].title + ' added');
+    });
+  }
+  function removeDish(k, id) {
+    var m = plan.days[k], was = (m.extra || []).slice();
+    m.extra = was.filter(function (x) { return x !== id; });
+    if (!m.extra.length) delete m.extra;
+    savePlan(); redrawPlan();
+    undoToast(byId[id].title + ' taken off', function () { if (plan.days[k] === m) { m.extra = was; savePlan(); redrawPlan(); } });
+  }
+  // Asks when the meal is served. go: open the Cook Plan after.
+  function openServe(k, go) {
+    var m = plan.days[k], d = parseYmd(k), slot = slotOf(d), ids = dishesOf(m);
+    var dlg = openDialog('serveTitle', '<h1 id="serveTitle">When is ' + SLOTS[slot].toLowerCase() + '?</h1>' +
+      '<p>Cook Plan works back from this time.</p>' +
+      '<div class="servebox"><input type="time" id="serveAt" aria-label="Serve at" value="' + serveOf(k, m) + '"><span id="serveInfo"></span></div>' +
+      '<ul class="servelist">' + ids.map(function (id) {
+        var r = byId[id];
+        return '<li><span>' + esc(recipeLabel(r)) + '</span><small>' + (r.cook ? '⏱ timed' : r.mins ? minsText(r.mins) : '') + '</small></li>';
+      }).join('') + '</ul><div id="serveNotes"></div>' +
+      '<div class="row"><button type="button" class="btn" data-close="">Cancel</button><button class="btn primary" value="go">' + (go ? 'Make my plan' : 'Change time') + '</button></div>',
+    function () {
+      var v = dlg.querySelector('#serveAt').value;
+      if (!/^\d\d:\d\d$/.test(v)) return;
+      m.serve = v; savePlan();
+      if (go) location.hash = '#/cook/' + k; else route();
+    });
+    var input = dlg.querySelector('#serveAt');
+    function paint() {
+      if (!/^\d\d:\d\d$/.test(input.value)) return;
+      var p = cookPlan(ids, input.value);
+      dlg.querySelector('#serveInfo').innerHTML = 'Start at <b>' + hm(p.start) + '</b><br>about ' + durText(p.hands) + ' hands-on';
+      dlg.querySelector('#serveNotes').innerHTML = p.notes.map(function (n) { return '<p class="cooknote' + (n.bad ? ' bad' : '') + '">' + esc(n.text) + '</p>'; }).join('');
+    }
+    paint();
+    input.addEventListener('input', paint);
+  }
+
+  function viewCook(k) {
+    var m = plan.days[k], ids = dishesOf(m);
+    setTop('', true, true);
+    document.title = 'Cook Plan · Home';
+    app.dataset.view = 'cook';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !ids.length) {
+      app.innerHTML = '<h1 class="center">Nothing to cook</h1><p class="empty">This meal isn’t planned any more. <a href="#/plan">Back to Eet</a></p>';
+      return;
+    }
+    var d = parseYmd(k), slot = slotOf(d), serve = serveOf(k, m), p = cookPlan(ids, serve);
+    var ticks = cookTicks[k] || {}, today = k === ymd(new Date()), next = today && p.steps.filter(function (s) { return !ticks[s.key]; })[0];
+    function row(s, time, extra) {
+      var done = !!ticks[s.key];
+      return '<li data-k="' + esc(s.key) + '" class="' + (done ? 'done' : '') + (next === s ? ' next' : '') + '">' + tickHtml(s.key, done) +
+        (time ? '<span class="ctime">' + time + '</span>' : '') +
+        '<span class="txt" id="x-' + esc(s.key) + '">' + esc(s.text) + '<small>' + esc(s.dish) + extra + '</small></span>' +
+        (s.timer ? '<button class="ctimer" data-timer="' + s.timer + '" data-name="' + esc(byId[s.id].title) + '" aria-label="' + s.timer + 'm timer for ' + esc(byId[s.id].title) + '"><span aria-hidden="true">▶&nbsp;</span>' + s.timer + 'm</button>' : '') +
+        (s.link ? '<a class="ctimer" href="#/r/' + s.id + '">Recipe</a>' : '') + '</li>';
+    }
+    var html = '<article class="card rdetail c-meals cookplan"><h1 class="title-block"><span class="big-title">' + esc(m.name || SLOTS[slot]) + '</span> ' +
+      '<span class="script">' + WEEKDAY[(d.getDay() + 6) % 7] + ' at ' + serve + '</span></h1>' +
+      '<div class="actions"><button class="btn" id="cookTime">Change time</button><button class="btn" id="cookSave">Save this plan</button><button class="btn" id="wakeBtn"></button></div>' +
+      '<div class="chips"><span class="chip hands">Hands-on ' + durText(p.hands) + '</span><span class="chip wait">Waiting ' + durText(p.wait) + '</span></div>' +
+      p.notes.map(function (n) { return '<p class="cooknote' + (n.bad ? ' bad' : '') + '">' + esc(n.text) + '</p>'; }).join('');
+    if (p.ahead.length) {
+      html += '<section class="section"><h2>Get ahead:</h2><p class="cookhint">Any time before ' + hm(p.start) + ', even the night before. About ' + durText(p.aheadMins) + '.</p>' +
+        '<ul class="ticklist cooklist">' + p.ahead.map(function (s) { return row(s, '', ' · ' + s.mins + ' min'); }).join('') + '</ul></section>';
+    }
+    html += '<section class="section"><h2>On the day:</h2><ul class="ticklist cooklist">';
+    p.steps.forEach(function (s, i) {
+      html += row(s, hm(s.at), '');
+      var free = s.at + s.hands, then = i + 1 < p.steps.length ? p.steps[i + 1].at : p.serve;
+      p.steps.slice(0, i).forEach(function (x) { free = Math.max(free, x.at + x.hands); });
+      if (then - free >= SIT_GAP) html += '<li class="sit">☕ Nothing to do until ' + hm(then) + '. Go sit down.</li>';
+    });
+    html += '<li class="serve"><span class="ctime">' + serve + '</span><span>Serve. Enjoy!</span></li></ul></section>' +
+      '<p class="hint">Tap a step to tick it off. ▶ starts a kitchen timer.</p></article>';
+    app.innerHTML = html;
+    wireWakeBtn();
+    document.getElementById('cookTime').addEventListener('click', function () { openServe(k, false); });
+    document.getElementById('cookSave').addEventListener('click', function () { openSavePlan(k); });
+    app.querySelectorAll('.cooklist').forEach(function (ul) {
+      ul.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-timer]');
+        if (t) { startTimer(+t.dataset.timer * 60, t.dataset.name + ' · ' + t.dataset.timer + 'm'); return; }
+        if (e.target.closest('a')) return;
+        var li = e.target.closest('li[data-k]'); if (!li) return;
+        var key = li.dataset.k, now = !(cookTicks[k] && cookTicks[k][key]);
+        if (!cookTicks[k]) cookTicks[k] = {};
+        if (now) cookTicks[k][key] = 1; else delete cookTicks[k][key];
+        save('cookTicks', cookTicks);
+        setTick(li, now);
+        if (today) {
+          var was = app.querySelector('.cooklist li.next'); if (was) was.classList.remove('next');
+          var first = Array.prototype.filter.call(app.querySelectorAll('.cooklist li[data-k]'), function (x) {
+            return !x.classList.contains('done') && x.querySelector('.ctime');
+          })[0];
+          if (first) first.classList.add('next');
+        }
+      });
+    });
+  }
+
+  // ---------- Eet: Saved plans ----------
+  function savedPlansHtml() {
+    return '<section class="savedplans" aria-labelledby="spTitle"><h2 class="sech" id="spTitle">Saved plans</h2>' + cookPlans.map(function (sp) {
+      var n = sp.dishes.filter(function (id) { return byId[id]; }).length;
+      return '<div class="card savedplan"><div class="sptxt"><b>' + esc(sp.name) + '</b><small>' + n + (n === 1 ? ' dish' : ' dishes') + ' · ' + SLOTS[sp.slot] + ' at ' + sp.serve + '</small></div>' +
+        '<button class="btn primary" data-useplan="' + esc(sp.id) + '">Put on a day</button>' +
+        '<button class="dishx" data-delplan="' + esc(sp.id) + '" aria-label="Delete ' + esc(sp.name) + '">×</button></div>';
+    }).join('') + '<p class="hint">' + (cookPlans.length ? '' : 'Nothing saved yet. ') + 'Save a meal with several dishes from its Cook Plan, then put it on any day in one tap.</p></section>';
+  }
+  function wireSavedPlans() {
+    var box = app.querySelector('.savedplans'); if (!box) return;
+    box.addEventListener('click', function (e) {
+      var u = e.target.closest('[data-useplan]'), x = e.target.closest('[data-delplan]');
+      var id = u ? u.dataset.useplan : x ? x.dataset.delplan : null;
+      var sp = cookPlans.filter(function (p) { return p.id === id; })[0];
+      if (!sp) return;
+      if (u) { openUsePlan(sp); return; }
+      var at = cookPlans.indexOf(sp);
+      cookPlans.splice(at, 1); saveCookPlans(); redrawPlan();
+      undoToast(sp.name + ' deleted', function () { cookPlans.splice(Math.min(at, cookPlans.length), 0, sp); saveCookPlans(); redrawPlan(); });
+    });
+  }
+  function openUsePlan(sp) {
+    var ids = sp.dishes.filter(function (id) { return byId[id]; }), today = new Date(), rows = '';
+    if (!ids.length) { toast('Those recipes aren’t in Kook any more'); return; }
+    for (var i = 0; i < 14; i++) {
+      var d = addDays(today, i), k = ymd(d), m = plan.days[k];
+      rows += '<button class="mopt" value="' + k + '"><span>' + WEEKDAY[(d.getDay() + 6) % 7].slice(0, 3) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] +
+        '</span><small>' + (m ? 'Replaces ' + esc(mealName(m)) : 'Free') + '</small></button>';
+    }
+    openDialog('upTitle', '<h1 id="upTitle">' + esc(sp.name) + ' on…</h1><p>' + SLOTS[sp.slot] + ' at ' + sp.serve + ', ' + ids.length + ' dishes. Use “Add this week to grocery list” for the shopping.</p>' +
+      '<div class="mvlist">' + rows + '</div><div class="row"><button type="button" class="btn" data-close="">Cancel</button></div>',
+    function (k) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      var finish = planChange(), slotWas = plan.sat[k];
+      plan.days[k] = { recipe: ids[0], serve: sp.serve, name: sp.name };
+      if (ids.length > 1) plan.days[k].extra = ids.slice(1);
+      plan.sat[k] = sp.slot;
+      var undo = finish(), to = ymd(mondayOf(parseYmd(k)));
+      if (planShown === to) redrawPlan(); else location.hash = '#/plan/' + to;
+      setTimeout(function () {
+        undoToast(sp.name + ' planned for ' + dayName(k), function () {
+          if (slotWas) plan.sat[k] = slotWas; else delete plan.sat[k];
+          undo();
+        });
+      }, 50);
+    });
+  }
+  function openSavePlan(k) {
+    var m = plan.days[k], d = parseYmd(k), slot = slotOf(d), ids = dishesOf(m);
+    var dlg = openDialog('spSave', '<h1 id="spSave">Save this plan</h1><p>It goes under Saved plans in Eet. Your recipes stay as they are.</p>' +
+      '<input class="search" id="spName" aria-label="Name" maxlength="40" value="' + esc(m.name || dayName(k) + ' ' + SLOTS[slot].toLowerCase()) + '">' +
+      '<div class="row"><button type="button" class="btn" data-close="">Cancel</button><button class="btn primary" value="save">Save</button></div>',
+    function () {
+      var name = dlg.querySelector('#spName').value.trim();
+      if (!name) return;
+      var sp = cookPlans.filter(function (p) { return norm(p.name) === norm(name); })[0];
+      if (!sp) { sp = { id: uid() }; cookPlans.push(sp); }
+      sp.name = name; sp.slot = slot; sp.serve = serveOf(k, m); sp.dishes = ids;
+      m.name = name; savePlan(); saveCookPlans();
+      route();
+      toast(name + ' saved');
     });
   }
 
@@ -2066,7 +2362,7 @@
   function backupData() {
     return {
       app: 'home', version: 1, exported: new Date().toISOString(),
-      notes: notes, grocery: grocery, fasting: fasting, todos: todos, plan: plan,
+      notes: notes, grocery: grocery, fasting: fasting, todos: todos, plan: plan, cookPlans: cookPlans,
       timerPresets: presets, visSpot: load('visSpot', null), visRecent: load('visRecent', [])
     };
   }
@@ -2151,6 +2447,12 @@
             plan.days[k] = { recipe: m.recipe };
             if (Array.isArray(m.have)) plan.days[k].have = m.have.filter(function (t) { return typeof t === 'string'; });
             if (m.x === 2) plan.days[k].x = 2;
+            if (Array.isArray(m.extra)) {
+              var extra = m.extra.filter(function (id) { return typeof id === 'string' && byId[id] && id !== m.recipe; });
+              if (extra.length) plan.days[k].extra = extra;
+            }
+            if (/^\d\d:\d\d$/.test(m.serve)) plan.days[k].serve = m.serve;
+            if (typeof m.name === 'string' && m.name.trim()) plan.days[k].name = m.name.slice(0, 40);
           }
           else if (typeof m.left === 'string' && byId[m.left]) plan.days[k] = { left: m.left };
           else if (typeof m.text === 'string' && m.text.trim()) plan.days[k] = { text: m.text };
@@ -2159,6 +2461,18 @@
           if (data.plan.sat && Object.prototype.hasOwnProperty.call(SLOTS, data.plan.sat[k])) plan.sat[k] = data.plan.sat[k];
         });
         prunePlan(); savePlan();
+      }
+      if (Array.isArray(data.cookPlans)) {
+        var cpAdded = 0;
+        data.cookPlans.forEach(function (sp) {
+          if (!sp || typeof sp.name !== 'string' || !sp.name.trim() || !Array.isArray(sp.dishes)) return;
+          var ids = sp.dishes.filter(function (id) { return typeof id === 'string' && byId[id]; });
+          if (!ids.length || cookPlans.some(function (p) { return norm(p.name) === norm(sp.name); })) return;
+          cookPlans.push({ id: typeof sp.id === 'string' ? sp.id : uid(), name: sp.name.slice(0, 40), dishes: ids,
+            slot: Object.prototype.hasOwnProperty.call(SLOTS, sp.slot) ? sp.slot : 'supper', serve: /^\d\d:\d\d$/.test(sp.serve) ? sp.serve : '18:30' });
+          cpAdded++;
+        });
+        if (cpAdded) saveCookPlans();
       }
       var tpAdded = 0;
       if (Array.isArray(data.timerPresets)) {
@@ -2657,7 +2971,7 @@
     stopTick();
     closeDialogs();
     app.dataset.view = '';
-    var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || (parts[0] === 'todo' && parts[1]);
+    var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || parts[0] === 'cook' || (parts[0] === 'todo' && parts[1]);
     if (!keepsAwake && !hasRunning()) releaseWake();
     if (parts[0] === 'recipes') viewRecipes();
     else if (parts[0] === 'r' && parts[1]) viewRecipe(decodeURIComponent(parts[1]));
@@ -2667,6 +2981,7 @@
     else if (parts[0] === 'todo' && parts[1]) viewTodo(decodeURIComponent(parts[1]));
     else if (parts[0] === 'todo') viewTodoLists();
     else if (parts[0] === 'plan') viewPlan(parts[1] || null);
+    else if (parts[0] === 'cook' && parts[1]) viewCook(parts[1]);
     else if (parts[0] === 'vis') viewVis();
     else viewHub();
     tbarKey = ''; paintTimerBar();
@@ -2679,6 +2994,7 @@
     var h = location.hash;
     if (h.indexOf('#/r/') === 0) location.hash = '#/recipes';
     else if (h.indexOf('#/todo/') === 0) location.hash = '#/todo';
+    else if (h.indexOf('#/cook/') === 0) location.hash = '#/plan/' + h.slice(7);
     else location.hash = '#/';
   });
   window.addEventListener('hashchange', route);
