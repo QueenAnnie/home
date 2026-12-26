@@ -1,7 +1,7 @@
 // Offline support: saves the whole app on the phone the first time it's opened.
 // ALWAYS bump VERSION when any file changes. Files open straight from the saved copy,
 // so without a bump phones keep using the old ones.
-var VERSION = 'home-v56';
+var VERSION = 'home-v57';
 var PAGE_WAIT = 3000; // how long to wait for the internet before opening the saved page
 var FILES = [
   "./",
@@ -13,9 +13,9 @@ var FILES = [
   "fonts/LibreBaskerville-700.woff2",
   "fonts/MrDafoe-400.woff2",
   "icons/airfryer.png",
-  "icons/home-180.png",
-  "icons/home-192.png",
-  "icons/home-512.png",
+  "icons/home-pot-180.png",
+  "icons/home-pot-192.png",
+  "icons/home-pot-512.png",
   "icons/ferment.png",
   "icons/oven.png",
   "icons/stove.png",
