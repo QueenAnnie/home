@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.15 (describes the app as built on `main`, 25 December 2026) |
+| Version | 1.16 (describes the app as built on `main`, 27 December 2026) |
 | Owner | Ané |
-| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #25 |
+| Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #35 |
 
 ## 1. Purpose
 
@@ -22,7 +22,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | ID | Requirement |
 |---|---|
 | UR-01 | The app is used by one person on their own iPhone, held in one hand while cooking or shopping. |
-| UR-02 | The app shall be installable on the phone's home screen ("Add to Home Screen") and open full screen, named **Home**, with its own icon. |
+| UR-02 | The app shall be installable on the phone's home screen ("Add to Home Screen") and open full screen, named **Home**, with its own icon (a steaming pot under a roof line, in the app's teal). |
 | UR-03 | The app shall work without an internet connection after it has been opened once online. |
 | UR-04 | The app shall need no sign-in. |
 
@@ -37,7 +37,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | GR-05 | Destructive actions (delete a list, delete a fast, remove or clear grocery items, cancel a fast, move items, delete a timer preset) shall offer **Undo**. Undo shall also work after moving to another page, without leaving that page. | #2, #3, #4, #6, #18 |
 | GR-06 | Short confirmations shall appear as a toast message (for example "3 added to grocery list"). A toast shall only catch taps while it shows an Undo button. | all, #18 |
 | GR-07 | A **Keep screen on** button shall be available on recipes, the grocery list and each to-do list. The choice is shared across these pages. The screen shall also stay on while a kitchen timer runs. Other pages let the screen sleep. | #7, #9 |
-| GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped, otherwise phones keep the old files. New files shall be added to the `FILES` list there. | README, #17 |
+| GR-08 | After any file change, the offline cache version (`VERSION` in `sw.js`) shall be bumped, otherwise phones keep the old files. New files shall be added to the `FILES` list there. A changed icon or image shall get a new file name, because phones keep showing a cached picture with the same name. | README, #17, #35 |
 | GR-09 | Recipes, the grocery list and to-do lists shall each have a **Hide ticked / Show ticked (n)** button that hides or shows ticked items without removing them. Each of the three remembers its own choice. To-do lists start hidden; recipes and the grocery list start shown. Fully ticked grocery groups are hidden too, and a fully ticked recipe section shows "All ticked ✓". | #19 |
 | GR-10 | List buttons shall sit in the same place on every list: above the items, with the add box (where there is one) above them. On a recipe they sit under the title. They come in the same order: send or add, hide/show ticked, clear, then **Keep screen on**. Recipes end with **Keep recipe open**. | #20 |
 | GR-11 | Pop-ups shall use the browser's own dialog. They shall close with their button, by tapping beside them, or when going back, and the page behind shall not scroll or be tappable. Undo messages shall stay tappable above an open pop-up. | v1.13 |
@@ -99,7 +99,7 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | MP-03 | The user shall be able to browse back up to 4 weeks and plan ahead without limit. Older weeks shall be removed automatically. | #4 |
 | MP-04 | **Add this week to grocery list** shall add the ingredients of every planned recipe, skipping free-text meals, leftovers and items already on the list. A double batch adds doubled amounts. | #4, v1.12 |
 | MP-05 | When a planned meal whose items are on the grocery list is changed or cleared, the app shall ask "Update grocery list?". Yes removes the old meal's unticked items (unless the recipe is still planned on another day) and adds the new meal's. Ticked items stay. **Not now** changes nothing. | #4 |
-| MP-06 | The Eet tile shall show today's meal ("Tonight: …", "Lunch: …" or "Breakfast: …"). | #4, v1.10 |
+| MP-06 | The Eet tile shall show today's meal ("Tonight: …", "Lunch: …" or "Breakfast: …"), using only the recipe's title and not its subtitle, so it fits on one line. | #4, v1.10, v1.16 |
 | MP-07 | On the day the running fast reaches its goal, Eet shall show that time, linked to Vas. If a recipe is planned and the goal falls around that meal (05:00 to 10:00 for breakfast, 10:00 to 15:00 for lunch, from 16:00 for supper), it shall also show when to start cooking: the recipe's cooking time earlier, or 30 minutes if it has none. | v1.9 |
 | MP-08 | Mussel ideas shall be part of Holiday mode (MP-15), switched on or off with **I’m at the coast, suggest mussels**. They stop when the holiday ends. A last day at the coast set in an earlier version becomes the holiday. | v1.9, v1.12 |
 | MP-09 | While on, each week shall show at most one mussel idea: the lowest daylight tide that is not marked unsafe (VS-13), has a full swell and wind forecast, ends its picking time by 08:00 for breakfast, 12:00 for lunch or 18:00 for supper, and falls on a day with no meal. A week that already has the mussel recipe gets no idea. **No thanks** hides that day's idea, with Undo. | v1.9 |
@@ -116,10 +116,10 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | MP-20 | From 16:00 on the evening before a planned meal that needs thawing or making ahead, the home screen shall show a reminder with **Done** (with Undo). It shall not show for holiday days. It only shows while the app is open. | v1.12 |
 | MP-21 | A planned recipe shall take more dishes with **+ Add a dish**. Each extra dish shows under the meal with a × to take it off (with Undo). Picking a new main dish keeps the others. Every dish counts for **Add this week to grocery list** and **Plan next week for me**. | v1.15 |
 | MP-22 | A meal with two or more dishes shall show **Plan the cook**. It asks when the meal is served (starting at 08:00, 13:00 or 18:30 for breakfast, lunch or supper), shows when to start and the hands-on time, then opens the Cook Plan. | v1.15 |
-| MP-23 | The Cook Plan shall work back from the serve time using each recipe's cooking times (`cook` in `recipes.js`). It shall list **Get ahead** first: prep that can be done any time before cooking starts, even the night before. Then **On the day**: every timed step of every dish in one list, ending with Serve. | v1.15 |
-| MP-24 | The Cook Plan shall show the hands-on and waiting time, a "Nothing to do until …" line for quiet spells of 20 minutes or more, and a ▶ timer button on steps that need one (KT-04 names it "<Recipe> · 20m"). Steps can be ticked off and are remembered per day. Today, the next step is outlined. | v1.15 |
+| MP-23 | The Cook Plan shall work back from the serve time using each recipe's cooking times (`cook` in `recipes.js`). It shall list **Get ahead** first: prep that can be done any time before cooking starts, even the night before. Then **On the day**: every timed step of every dish in one list, ending with Serve. Every meal recipe shall have cooking times and get-ahead steps. | v1.15, v1.16 |
+| MP-24 | The Cook Plan shall show the hands-on and waiting time, a "Nothing to do until …" line for quiet spells of 20 minutes or more, and a ▶ timer button on steps that need one (KT-04 names it "<Recipe> · 20m"). Steps can be ticked off and are remembered per day. Today, the next step is outlined. Timers shall never start by themselves: only tapping ▶ starts one. | v1.15, v1.16 |
 | MP-25 | When two dishes need the oven at different heats at once, the dish that comes out first shall be made ready earlier, as far as it can wait (for example resting meat), and the Cook Plan says so. If that isn't enough, it shall warn about the clash. A recipe without cooking times starts at its rough cooking time, and the Cook Plan says that it can't check it. | v1.15 |
-| MP-26 | **Save this plan** shall keep the dishes, meal time and serve time under a name, under **Saved plans** at the bottom of Eet, not with the recipes. **Put on a day** shall plan a saved plan on any of the next 14 days (with Undo); × deletes it (with Undo). Christmas Lunch comes as a starter. Saved plans are part of the backup. | v1.15 |
+| MP-26 | **Save this plan** shall keep the dishes, meal time and serve time under a name, under **Saved plans** at the bottom of Eet, not with the recipes. **Put on a day** shall plan a saved plan on any of the next 14 days (with Undo); × deletes it (with Undo). Christmas Lunch comes as a starter. Saved plans are part of the backup. A saved plan, planned day, open recipe or tick that points to a recipe since taken out of the app shall keep working without errors. | v1.15, v1.16 |
 
 ### 5.6 Kitchen timers
 
@@ -201,3 +201,5 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.12 | 2026-12-24 | Added Work week and Holiday modes: cooking times, double batches and leftovers, planning a week in one tap, and the evening-before reminder (MP-15 to MP-20). Mussel ideas moved into Holiday (MP-04, MP-07, MP-08). |
 | 1.13 | 2026-12-24 | Sturdier pop-ups, bigger tap areas, names for screen readers, and automatic tests (GR-11, NF-04, NF-05, NF-08). |
 | 1.14 | 2026-12-24 | Paging between open recipes (RC-09, RC-07, GR-10). |
+| 1.15 | 2026-12-25 | Cook Plan: several dishes per meal, a timed plan worked back from the serve time, oven clashes and saved plans (MP-21 to MP-26). |
+| 1.16 | 2026-12-27 | Cooking times for every meal recipe and timers only start on ▶ (MP-23, MP-24); removed recipes leave saved data working (MP-26); shorter Eet tile text (MP-06); new Pot at home icon and fresh icon file names (UR-02, GR-08). |
