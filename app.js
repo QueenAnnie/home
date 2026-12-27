@@ -263,6 +263,7 @@
       '<div class="pills methods" id="methods">' + METHODS.map(function (m) {
         return '<button class="pill mchip' + (filters.methods.indexOf(m.id) > -1 ? ' on' : '') + '" data-m="' + m.id + '" aria-pressed="' + (filters.methods.indexOf(m.id) > -1) + '"><img src="icons/' + m.id + '.png" alt="">' + m.label + '</button>';
       }).join('') + '</div>' +
+      '<a class="btn wide makebtn" href="#/make">What can I make?</a>' +
       '<div class="count" id="count"></div>' +
       '<div class="rlist" id="rlist"></div>';
 
@@ -1325,6 +1326,271 @@
   function recipeOnGrocery(r) {
     var label = recipeLabel(r);
     return grocery.some(function (g) { return g.recipe === label; });
+  }
+
+  // ---------- What can I make? ----------
+  // Shows the app what's in the fridge: tick the ingredients you have, and it lists the recipes
+  // you can make now, or with only 1 or 2 things missing.
+  // Each ingredient line is matched to the ingredients below, first match first, so the more
+  // specific names ("sesame oil", "coconut milk") must come before the general ones ("oil", "milk").
+  // A line that matches nothing becomes its own ingredient under Other.
+  var AISLES = [
+    { id: 'meat', label: 'Meat & fish' },
+    { id: 'veg', label: 'Veg & fruit' },
+    { id: 'dairy', label: 'Dairy & eggs' },
+    { id: 'baking', label: 'Baking' },
+    { id: 'pantry', label: 'Tins, jars & dry goods' },
+    { id: 'spice', label: 'Spices & herbs' },
+    { id: 'other', label: 'Other' }
+  ];
+  // [id, name, aisle, pattern]. Aisle 'always' means always there, so it never needs a tick.
+  var FOODS = [
+    ['stock', 'Stock cubes', 'pantry', /((chicken|beef|vegetable) )?stock( cubes?)?/],
+    ['onion-soup', 'Brown onion soup powder', 'pantry', /onion soup/],
+    ['coconut-milk', 'Coconut milk', 'pantry', /coconut (milk|cream)(\/cream)?/],
+    ['coconut-oil', 'Coconut oil', 'pantry', /coconut oil/],
+    ['sesame-oil', 'Sesame oil', 'pantry', /sesame oil/],
+    ['sesame-seeds', 'Sesame seeds', 'pantry', /sesame seeds?/],
+    ['chili-oil', 'Chili oil', 'pantry', /chil+i oil/],
+    ['chili-paste', 'Chili paste', 'pantry', /chil+i paste/],
+    ['chili-flakes', 'Chili flakes', 'spice', /chil+i flakes/],
+    ['rice-vinegar', 'Rice vinegar', 'pantry', /rice (wine )?vinegar/],
+    ['vinegar', 'Vinegar', 'pantry', /vinegar|asyn/],
+    ['garlic-powder', 'Garlic powder', 'spice', /garlic powder|knoffelpoeier/],
+    ['garlic', 'Garlic', 'veg', /(garlic|knoffel\w*)( cloves?)?|cloves (of )?garlic/],
+    ['seasoning', 'Lemon & herb seasoning', 'spice', /zesty lemon[\w &]*seasoning|\bseasoning\b/],
+    ['green-onion', 'Spring onions', 'veg', /(green|spring) onions?/],
+    ['red-pepper', 'Red pepper', 'veg', /(red|green|yellow|bell) pepper|soetrissie/],
+    ['brown-sugar', 'Brown sugar', 'baking', /brown sugar|bruinsuiker/],
+    ['sour-cream', 'Sour cream', 'dairy', /sour cream|suurroom/],
+    ['parmesan', 'Parmesan', 'dairy', /parmesan( cheese)?/],
+    ['chicken', 'Chicken', 'meat', /\bchicken\b|\bhoender\b/],
+    ['ham', 'Ham', 'meat', /\bham\b/],
+    ['mince', 'Mince', 'meat', /\bmince\b|maalvleis/],
+    ['bangers', 'Pork bangers', 'meat', /bangers?|sausages?|wors\b/],
+    ['bacon', 'Bacon', 'meat', /\bspek\b|\bbacon\b/],
+    ['gammon', 'Gammon', 'meat', /gammon/],
+    ['lamb', 'Leg of lamb', 'meat', /leg of lamb|\blamb\b/],
+    ['liver', 'Liver', 'meat', /\bliver\b|\blewer\b/],
+    ['kob', 'Kob or white fish', 'meat', /\bkob\b|fish fillets?/],
+    ['mussels', 'Mussels', 'meat', /mussels?|mossels?/],
+    ['onion', 'Onions', 'veg', /\bonions?\b|\buie?\b|\bshallots?\b/],
+    ['celery', 'Celery', 'veg', /celery|seldery/],
+    ['carrot', 'Carrots', 'veg', /carrots?|wortels?/],
+    ['potato', 'Potatoes', 'veg', /potato(es)?|aartappels?/],
+    ['cabbage', 'Cabbage', 'veg', /cabbage|\bkool\b/],
+    ['butternut', 'Butternut', 'veg', /butternut/],
+    ['broccoli', 'Broccoli', 'veg', /broccoli/],
+    ['cauliflower', 'Cauliflower', 'veg', /cauliflower|blomkool\w*/],
+    ['spinach', 'Spinach', 'veg', /spinach|spinasie/],
+    ['green-beans', 'Green beans', 'veg', /green beans|groenbone/],
+    ['ginger', 'Ginger', 'veg', /ginger|gemmer/],
+    ['lemon', 'Lemons', 'veg', /lemons?|suurlemoen\w*/],
+    ['apple', 'Apples', 'veg', /\bapples?\b|\bappels?\b/],
+    ['banana', 'Bananas', 'veg', /piesang\w*|bananas?/],
+    ['blueberries', 'Blueberries', 'veg', /blueberr(y|ies)/],
+    ['parsley', 'Parsley', 'spice', /parsley|pietersielie/],
+    ['cilantro', 'Coriander leaves', 'spice', /cilantro|dhania/],
+    ['thyme', 'Thyme', 'spice', /thyme|tiemie/],
+    ['rosemary', 'Rosemary', 'spice', /rosemary|roosmaryn/],
+    ['cloves', 'Ground cloves', 'spice', /cloves|naeltjies/],
+    ['coriander', 'Ground coriander', 'spice', /coriander( seeds?)?/],
+    ['cinnamon', 'Cinnamon', 'spice', /cinnamon|kaneel/],
+    ['nutmeg', 'Nutmeg', 'spice', /nutmeg|neutmuskaat/],
+    ['cumin', 'Cumin', 'spice', /cumin|komyn/],
+    ['paprika', 'Paprika', 'spice', /paprika/],
+    ['aromat', 'Aromat', 'spice', /aromat/],
+    ['egg', 'Eggs', 'dairy', /\beggs?\b|\beiers?\b/],
+    ['milk', 'Milk', 'dairy', /\bmilk\b|\bmelk\b/],
+    ['margarine', 'Margarine', 'dairy', /margarien|margarine/],
+    ['butter', 'Butter', 'dairy', /butter|botter/],
+    ['cream', 'Cream', 'dairy', /\bcream\b|\broom\b/],
+    ['yoghurt', 'Yoghurt', 'dairy', /yogh?urt|jogurt/],
+    ['cheese', 'Cheese', 'dairy', /cheese|kaas/],
+    ['maizena', 'Maizena', 'baking', /maizena|corn ?flour|cornstarch/],
+    ['flour', 'Flour', 'baking', /flour|meelblom|koekmeel|\bmeel\b/],
+    ['baking-powder', 'Baking powder', 'baking', /baking powder|bakpoeier/],
+    ['bicarb', 'Bicarb (koeksoda)', 'baking', /koeksoda|bicarb\w*|baking soda/],
+    ['yeast', 'Yeast', 'baking', /yeast|\bgis\b/],
+    ['vanilla', 'Vanilla', 'baking', /vanilla/],
+    ['cocoa', 'Cocoa', 'baking', /cacao|cocoa|kakao/],
+    ['choc-chips', 'Chocolate chips', 'baking', /chocolate chips/],
+    ['poppy-seeds', 'Poppy seeds', 'baking', /poppy seeds?/],
+    ['oats', 'Oats', 'baking', /hawermout|\boats\b/],
+    ['syrup', 'Golden syrup', 'baking', /stroop|syrup/],
+    ['tennis', 'Tennis biscuits', 'baking', /biscuits/],
+    ['sugar', 'Sugar', 'baking', /sugar|suiker/],
+    ['kombucha', 'Kombucha starter', 'other', /kombucha|scoby/],
+    ['tea', 'Black tea', 'pantry', /\btea\b|teabags/],
+    ['white-wine', 'White wine', 'pantry', /white wine|witwyn/],
+    ['red-wine', 'Red wine', 'pantry', /red wine|rooiwyn/],
+    ['chutney', 'Chutney or redcurrant jelly', 'pantry', /chutney|redcurrant jelly/],
+    ['soy-sauce', 'Soy sauce', 'pantry', /soya? sauce|sojasous/],
+    ['mustard', 'Mustard', 'pantry', /mustard|mosterd/],
+    ['mayo', 'Mayonnaise', 'pantry', /mayonnaise|\bmayo\b/],
+    ['pesto', 'Basil pesto', 'pantry', /pesto/],
+    ['cranberries', 'Dried cranberries', 'pantry', /cranberr(y|ies)/],
+    ['seeds', 'Seeds or nuts', 'pantry', /\bsade\b|\bseeds\b|\bnuts\b|neute/],
+    ['rice', 'Rice', 'pantry', /\brice\b|\brys\b/],
+    ['pasta', 'Pasta', 'pantry', /pasta/],
+    ['bread', 'Bread', 'pantry', /bread|\w*brood\b/],
+    ['salt', 'Salt', 'always', /\bsalt\b|\bsout\b/],
+    ['pepper', 'Pepper', 'always', /\bpep+er(corns)?\b/],
+    ['oil', 'Oil', 'always', /olive oil|olyfolie|\boil\b|\bolie\b/],
+    ['water', 'Water', 'always', /\bwater\b/]
+  ].map(function (f) { return { id: f[0], name: f[1], aisle: f[2], re: new RegExp(f[3].source, 'g') }; });
+  var foodById = {};
+  FOODS.forEach(function (f) { foodById[f.id] = f; });
+
+  // The ingredients one line needs: a list of needs, and each need is a list of foods where any one will do.
+  // "sour cream (OR Greek yoghurt) or milk" is one need with three choices; "Salt & black pepper" is two needs.
+  // Optional lines need nothing. So does a line that is left over from another dish ("juices left in the tin").
+  function lineNeeds(t) {
+    var s = norm(t).replace(/\([^)]*\b(unless|nie|not)\b[^)]*\)/g, ' '); // "(NIE MARGARIEN NIE)" isn't an ingredient
+    if (/\boptional\b|\bopsioneel\b|left in the/.test(s)) return [];
+    var found = [];
+    FOODS.forEach(function (f) {
+      s = s.replace(f.re, function () { if (found.indexOf(f.id) < 0) found.push(f.id); return ' '; });
+    });
+    if (!found.length) {
+      var name = String(t).replace(/\([^)]*\)/g, '').split(',')[0].replace(UNIT_RE, '').trim() || String(t);
+      var id = 'x:' + norm(name);
+      if (!foodById[id]) foodById[id] = { id: id, name: name.charAt(0).toUpperCase() + name.slice(1), aisle: 'other' };
+      found.push(id);
+    }
+    if (/\bor\b|\bof\b|\//.test(norm(t)) && found.length > 1) return [found];
+    return found.map(function (id) { return [id]; });
+  }
+  // For each recipe: its needs, each with the line it came from (that line goes on the grocery list).
+  var makeNeeds = {};
+  RECIPES.forEach(function (r) {
+    var needs = [];
+    ingredientsOf(r).forEach(function (t) {
+      lineNeeds(t).forEach(function (opts) {
+        if (opts.some(function (id) { return foodById[id].aisle === 'always'; })) return;
+        var key = opts.slice().sort().join('|');
+        if (!needs.some(function (n) { return n.key === key; })) needs.push({ key: key, opts: opts, line: t });
+      });
+    });
+    makeNeeds[r.id] = needs;
+  });
+  var makeHave = load('makeHave', []);
+  makeHave = (Array.isArray(makeHave) ? makeHave : []).filter(function (id) { return foodById[id]; });
+  var MAKE_MISS = 2; // recipes missing more than this many things are left out
+
+  // Recipes in order: ready to make first, then by fewest missing, then by most ingredients.
+  function makeResults() {
+    var have = {};
+    makeHave.forEach(function (id) { have[id] = 1; });
+    return RECIPES.map(function (r) {
+      var miss = makeNeeds[r.id].filter(function (n) { return !n.opts.some(function (id) { return have[id]; }); });
+      return { r: r, miss: miss, n: makeNeeds[r.id].length };
+    }).filter(function (x) { return x.n && x.miss.length <= MAKE_MISS; }).sort(function (a, b) {
+      return (a.miss.length - b.miss.length) || (b.n - a.n) || recipeLabel(a.r).localeCompare(recipeLabel(b.r));
+    });
+  }
+  function makeFoods() {
+    var used = {};
+    RECIPES.forEach(function (r) { makeNeeds[r.id].forEach(function (n) { n.opts.forEach(function (id) { used[id] = 1; }); }); });
+    return Object.keys(used).map(function (id) { return foodById[id]; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  function missText(miss) {
+    return miss.map(function (n) {
+      return n.opts.map(function (id) { return foodById[id].name; }).join(' or ');
+    }).join(', ');
+  }
+
+  var makeTab = makeHave.length ? 'make' : 'have'; // coming back later opens on the results
+  function viewMake() {
+    setTop('Kook', true, true);
+    if (!makeHave.length) makeTab = 'have';
+    var foods = makeFoods();
+    app.innerHTML =
+      '<h2 class="make-h">What can I make?</h2>' +
+      '<div class="viewtoggle"><span class="slottoggle" id="makeTabs">' +
+        '<button data-tab="have"></button><button data-tab="make"></button></span></div>' +
+      '<div id="makeHave">' +
+        '<input class="search" id="makeQ" type="search" aria-label="Search ingredients" placeholder="Search ingredients…" autocomplete="off">' +
+        '<div class="gactions"><button class="btn" id="makeClear">Clear</button></div>' +
+        '<p class="hint make-hint">Salt, pepper, oil and water are always there, so they aren’t listed.</p>' +
+        '<div class="glist" id="makeFoods">' + AISLES.map(function (a) {
+          var list = foods.filter(function (f) { return f.aisle === a.id; });
+          if (!list.length) return '';
+          return '<div class="card group c-stuff" data-aisle="' + a.id + '"><h2>' + esc(a.label) + '</h2><ul class="ticklist">' +
+            list.map(function (f) {
+              var on = makeHave.indexOf(f.id) > -1, fid = 'f-' + f.id.replace(/[^a-z0-9-]/g, '_');
+              return '<li data-food="' + esc(f.id) + '" data-name="' + esc(norm(f.name)) + '" class="' + (on ? 'done' : '') + '">' +
+                tickHtml(fid, on) + '<span class="txt" id="x-' + fid + '">' + esc(f.name) + '</span></li>';
+            }).join('') + '</ul></div>';
+        }).join('') + '</div>' +
+        '<div class="empty" id="makeNone" hidden>No ingredient matches.</div>' +
+      '</div>' +
+      '<div id="makeList"></div>';
+
+    var tabs = document.getElementById('makeTabs');
+    function paint() {
+      var res = makeResults(), ready = res.filter(function (x) { return !x.miss.length; }), almost = res.filter(function (x) { return x.miss.length; });
+      tabs.children[0].textContent = 'What I have' + (makeHave.length ? ' (' + makeHave.length + ')' : '');
+      tabs.children[1].textContent = 'What I can make' + (res.length ? ' (' + res.length + ')' : '');
+      [].forEach.call(tabs.children, function (b) {
+        var on = b.dataset.tab === makeTab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      });
+      document.getElementById('makeHave').hidden = makeTab !== 'have';
+      var out = document.getElementById('makeList');
+      out.hidden = makeTab !== 'make';
+      if (makeTab !== 'make') return;
+      function card(x) {
+        return '<div class="card rcard makecard c-' + x.r.cat + '"><a class="makelink" href="#/r/' + x.r.id + '">' + methodIcon(x.r.method) + titleHtml(x.r, 'h3') +
+          (x.miss.length ? '<span class="missing">Missing: ' + esc(missText(x.miss)) + '</span>' : '') + '</a>' +
+          (x.miss.length ? '<button class="btn" data-addmiss="' + x.r.id + '">Add missing to shopping</button>' : '') + '</div>';
+      }
+      out.innerHTML = !makeHave.length ? '<div class="empty">Tick what you have first.</div>' :
+        (ready.length ? '<h2 class="make-sec">Ready to make</h2><div class="rlist">' + ready.map(card).join('') + '</div>' : '') +
+        (almost.length ? '<h2 class="make-sec">Almost</h2><div class="rlist">' + almost.map(card).join('') + '</div>' : '') +
+        (res.length ? '' : '<div class="empty">Nothing yet. Every recipe needs 3 or more things you didn’t tick.</div>');
+    }
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tab]'); if (!b) return;
+      makeTab = b.dataset.tab; paint(); window.scrollTo(0, 0);
+    });
+    var q = document.getElementById('makeQ'), listEl = document.getElementById('makeFoods');
+    q.addEventListener('input', function () {
+      var words = norm(q.value).split(/\s+/).filter(Boolean), any = false;
+      listEl.querySelectorAll('.group').forEach(function (g) {
+        var left = 0;
+        g.querySelectorAll('li').forEach(function (li) {
+          var ok = words.every(function (w) { return li.dataset.name.indexOf(w) > -1; });
+          li.hidden = !ok; if (ok) left++;
+        });
+        g.hidden = !left; if (left) any = true;
+      });
+      document.getElementById('makeNone').hidden = any;
+    });
+    listEl.addEventListener('click', function (e) {
+      var li = e.target.closest('li[data-food]'); if (!li) return;
+      var id = li.dataset.food, i = makeHave.indexOf(id);
+      if (i > -1) makeHave.splice(i, 1); else makeHave.push(id);
+      save('makeHave', makeHave); setTick(li, i < 0); paint();
+    });
+    document.getElementById('makeClear').addEventListener('click', function () {
+      if (!makeHave.length) { toast('Nothing is ticked'); return; }
+      var prev = makeHave.slice();
+      makeHave = []; save('makeHave', makeHave); viewMake();
+      undoToast('Ticks cleared', function () { makeHave = prev; save('makeHave', makeHave); viewMake(); });
+    });
+    document.getElementById('makeList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-addmiss]'); if (!b) return;
+      var r = byId[b.dataset.addmiss], label = recipeLabel(r), x = makeResults().filter(function (y) { return y.r === r; })[0], added = 0;
+      if (!x) return;
+      x.miss.forEach(function (n) {
+        if (grocery.some(function (g) { return !g.done && g.recipe === label && g.text === n.line; })) return;
+        grocery.push({ id: uid(), text: n.line, recipe: label, done: false }); added++; // also stops a line going on twice
+      });
+      save('grocery', grocery); updateCartBadge();
+      toast(added ? added + ' added to grocery list' : 'Already on your list');
+    });
+    paint();
   }
 
   // ---------- Eet: fasting and mussel tides ----------
@@ -2964,6 +3230,7 @@
   });
 
   // ---------- Router ----------
+  var recipeBack = '#/recipes'; // Back on a recipe goes to the list it was opened from
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
@@ -2973,7 +3240,9 @@
     app.dataset.view = '';
     var keepsAwake = parts[0] === 'r' || parts[0] === 'list' || parts[0] === 'cook' || (parts[0] === 'todo' && parts[1]);
     if (!keepsAwake && !hasRunning()) releaseWake();
+    if (parts[0] === 'recipes' || parts[0] === 'make') recipeBack = '#/' + parts[0];
     if (parts[0] === 'recipes') viewRecipes();
+    else if (parts[0] === 'make') viewMake();
     else if (parts[0] === 'r' && parts[1]) viewRecipe(decodeURIComponent(parts[1]));
     else if (parts[0] === 'list') viewList();
     else if (parts[0] === 'settings') viewSettings();
@@ -2992,7 +3261,8 @@
   }
   backBtn.addEventListener('click', function () {
     var h = location.hash;
-    if (h.indexOf('#/r/') === 0) location.hash = '#/recipes';
+    if (h.indexOf('#/r/') === 0) location.hash = recipeBack;
+    else if (h === '#/make') location.hash = '#/recipes';
     else if (h.indexOf('#/todo/') === 0) location.hash = '#/todo';
     else if (h.indexOf('#/cook/') === 0) location.hash = '#/plan/' + h.slice(7);
     else location.hash = '#/';
