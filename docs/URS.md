@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | URS-HOME-001 |
-| Version | 1.16 (describes the app as built on `main`, 27 December 2026) |
+| Version | 1.17 (describes the app as built on `main`, 27 December 2026) |
 | Owner | Ané |
 | Sources | Code on `main` (`app.js`, `vis.js`, `recipes.js`, `sw.js`) and PRs #1 to #35 |
 
@@ -57,6 +57,9 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | RC-07 | Recipes with ingredients shall have a **Make ½× 1× 2× 3×** switch that scales ingredient amounts (whole numbers, decimals, fractions, ranges and amounts in brackets). Pack sizes after "x" stay the same, ml and g are rounded to kitchen-friendly numbers, and changed numbers are shown in bold. Steps and notes are not scaled. The switch starts at 1× each time a recipe opens, unless the recipe is kept open (RC-09). | #12, v1.14 |
 | RC-08 | **Add to grocery list** shall add the scaled amounts. | #12 |
 | RC-09 | **Keep recipe open** shall give a recipe a tab in a bar at the bottom of the home screen, the recipe list and recipe pages. One tap on a tab, or a swipe left or right on an open recipe, shall switch recipes. Each open recipe shall keep its ticks, its place on the page and its size (RC-07), also after the app closes. Tapping the button again removes the tab. Timers keep running when switching, and Back goes to the recipe list. | v1.14 |
+| RC-10 | The recipe list shall have a **What can I make?** button. It opens a page that lists every ingredient used in the recipes, once each, grouped as Meat & fish, Veg & fruit, Dairy & eggs, Baking, Tins, jars & dry goods, Spices & herbs and Other, with a search box. English and Afrikaans names count as one ingredient (eggs and eiers). Salt, pepper, oil and water are always there and are not listed. The user ticks what they have. | v1.17 |
+| RC-11 | **What I can make** shall list recipes from all categories: **Ready to make** (nothing missing) first, then **Almost** (1 or 2 things missing, named on the card). Recipes missing more are left out. A line with choices ("sour cream or milk") is met by any of them, and optional lines never count as missing. Tapping a recipe opens it, and Back returns to this page. | v1.17 |
+| RC-12 | **Add missing to shopping** shall put the missing ingredient lines on the grocery list under that recipe, without adding them twice. Ticks shall be remembered until **Clear** (with Undo), and the page opens on the results while anything is ticked. | v1.17 |
 
 ### 5.2 Grocery list (Lys)
 
@@ -203,3 +206,4 @@ Out of scope: user accounts, syncing between phones, a server or database, notif
 | 1.14 | 2026-12-24 | Paging between open recipes (RC-09, RC-07, GR-10). |
 | 1.15 | 2026-12-25 | Cook Plan: several dishes per meal, a timed plan worked back from the serve time, oven clashes and saved plans (MP-21 to MP-26). |
 | 1.16 | 2026-12-27 | Cooking times for every meal recipe and timers only start on ▶ (MP-23, MP-24); removed recipes leave saved data working (MP-26); shorter Eet tile text (MP-06); new Pot at home icon and fresh icon file names (UR-02, GR-08). |
+| 1.17 | 2026-12-27 | Added **What can I make?**: tick what you have and see the recipes you can make now or with 1 or 2 things missing (RC-10 to RC-12). |

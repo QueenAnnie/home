@@ -9,6 +9,8 @@ const fast = { plan: 16, active: null, history: [{ start: Date.parse(NOW) - 9e7,
 const SCREENS = {
   home: ['', { grocery: GROCERY }],
   recipes: ['#/recipes'],
+  'what can I make, ticking': ['#/make'],
+  'what can I make, results': ['#/make', { makeHave: ['onion', 'vinegar', 'sugar', 'flour', 'egg', 'milk'] }],
   recipe: ['#/r/lemon-poppy-muffins', { notes: { 'lemon-poppy-muffins': 'Less sugar' } }],
   'recipe on mauve, ticked': ['#/r/kombucha', { 'ticks:kombucha': { '0.0': 1 } }],
   'two open recipes': ['#/r/roast-leg-of-lamb', { openRecipes: [{ id: 'roast-leg-of-lamb', y: 0, k: 1 }, { id: 'mustard-gammon', y: 0, k: 1 }] }],

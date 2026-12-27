@@ -227,3 +227,45 @@ test('a recipe that was taken out of the app leaves saved data working', async (
   await expect(page.locator('.plantile')).toBeVisible();
   expect(page.problems).toEqual([]);
 });
+
+test('What can I make? lists recipes by what is ticked and adds the missing things', async ({ page }) => {
+  await open(page, '#/recipes');
+  await page.getByRole('link', { name: 'What can I make?' }).click();
+  await expect(page).toHaveURL(/#\/make$/);
+  await expect(page.locator('[data-food="salt"]')).toHaveCount(0); // always there, so not listed
+  await page.locator('#makeQ').fill('vineg');
+  await expect(page.locator('[data-food="vinegar"]')).toBeVisible();
+  await expect(page.locator('[data-food="egg"]')).toBeHidden();
+  await page.locator('[data-food="vinegar"]').click();
+  await page.locator('#makeQ').fill('');
+  for (const id of ['onion', 'sugar']) await page.locator(`[data-food="${id}"]`).click();
+  expect(await stored(page, 'makeHave')).toEqual(['vinegar', 'onion', 'sugar']);
+
+  await page.locator('[data-tab="make"]').click();
+  const ready = page.locator('.make-sec', { hasText: 'Ready to make' }).locator('+ .rlist');
+  await expect(ready.locator('.makecard').first()).toContainText('Onion');
+  await expect(ready).toContainText('Olywe');
+  const almost = page.locator('.make-sec', { hasText: 'Almost' }).locator('+ .rlist');
+  const cider = almost.locator('.makecard', { hasText: 'Apple Cider' });
+  await expect(cider).toContainText('Missing: Apples');
+  await expect(page.locator('#makeList')).not.toContainText('Frikadelle'); // missing far more than 2
+
+  await cider.getByRole('button', { name: 'Add missing to shopping' }).click();
+  await expect(page.locator('#toast')).toHaveText('1 added to grocery list');
+  expect((await stored(page, 'grocery')).map((g) => g.text)).toEqual(['6 apples']);
+  await cider.getByRole('button', { name: 'Add missing to shopping' }).click();
+  await expect(page.locator('#toast')).toHaveText('Already on your list');
+
+  await cider.locator('a').click();
+  await expect(page).toHaveURL(/#\/r\/apple-cider-vinegar$/);
+  await page.locator('#backBtn').click();
+  await expect(page).toHaveURL(/#\/make$/);
+  await page.reload();
+  await expect(page.locator('[data-tab="make"]')).toHaveAttribute('aria-pressed', 'true'); // ticks are remembered
+
+  await page.locator('[data-tab="have"]').click();
+  await page.locator('#makeClear').click();
+  expect(await stored(page, 'makeHave')).toEqual([]);
+  await page.locator('#toast .undo').click();
+  await expect(page.locator('[data-food="onion"]')).toHaveClass(/done/);
+});
